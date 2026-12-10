@@ -1,0 +1,1117 @@
+// Booster Pack Tamers client. Local mode: you vs 3 bots in this browser (M2).
+// Online mode (M3): the server runs the game; this client renders its view and sends actions.
+import { randomSeed } from '../shared/rng.js';
+import { CARDS, CARDS_BY_ID, ELEMENTS, ELEMENT_ORDER, ATTACK_ICONS } from '../shared/data/cards.js';
+import { BATTLEFIELDS_BY_ID, SET_BONUSES, SPELLS_BY_ID, allowedSpells, setBonusElement } from '../shared/data/rules.js';
+import { effectiveMana, validateLineup, cardAllowedOn } from '../shared/engine.js';
+import { cardOf, sortByRarity, nextPackFor, tinkerNow, pickpocketNow, darkPactNow } from '../shared/draft.js';
+import { TUNING, RARITY_RANK } from '../shared/tuning.js';
+import {
+  createGame, teamOf, botsPickTamers, startDraft, draftRound, poolOf, poolCards, playMatch, rivalOf, rollConditions,
+  botLineupFor, lineupOptions, afterDraftPerk, botsAfterDraft, affinityOf, spoilsOffer, takeSpoils,
+} from '../shared/game.js';
+import { botSpoilsPick, mostCommonElement } from '../shared/bots.js';
+import { ART, spriteImg, gemsHtml, installPixelStyles } from './sprites.js';
+import { BattleViewer } from './battle-view.js';
+import { describe, abilityBadge } from './battle-text.js';
+import { sayAt } from './pako-lines.js';
+import { setupDrag } from './drag.js';
+import { connect } from './net.js';
+import { TAMERS, TAMERS_BY_ID } from '../shared/data/tamers.js';
+import { simulate } from '../shared/engine.js';
+import { encodeReplay } from '../shared/replay.js';
+import { sfx, chirp, playMusic, stopMusic, installSound } from './audio/index.js';
+
+let ME = 0;
+// Online state: the connection, the seat session (for reconnects) and the latest server view.
+const net = { conn: null, session: null, view: null, deadlineAt: null, status: 'offline' };
+const online = () => !!net.view;
+const send = (msg) => { if (!net.conn?.send(msg)) toast('Not connected — retrying…'); };
+const app = document.getElementById('app');
+
+const state = {
+  screen: 'title',
+  game: null,
+  ui: {},          // per-screen scratch state (draft perk mode, picks in progress…)
+  lineup: null,    // { monsters: [iid], spells: [id], spellElement }
+  lineupError: '',
+  stage: 'semi',
+  key: null,
+  match: null,
+  otherSemi: null,
+  spoils: null,    // { offer, winnerId, loserId } waiting for my choice
+  news: [],        // short lines shown on the next screen (spoils taken, perks used…)
+  playback: null,
+};
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const me = () => state.game.players[ME];
+const player = (id) => state.game.players[id];
+const pako = (text) => `<div class="pako"><span class="face">${spriteImg('pako', 'px-pako', 'Pako')}</span><span class="bubble">Pako: ${text}</span></div>`;
+
+function cardHtml(inst, { mini = false, attrs = '', cls = '', note = '' } = {}) {
+  const card = cardOf(inst);
+  const cost = effectiveMana(card, state.game ? affinityOf(me()) : null);
+  const mana = cost !== card.mana ? `<s>${card.mana}</s>${cost}` : cost;
+  const tags = (inst.tags || []).map((t) => ({ poisonedGift: '🧪', spoils: '🎁', forged: '🔨' }[t] || '')).join('');
+  return `<div class="card el-${card.element} rarity-${card.rarity} ${mini ? 'mini' : ''} ${cls}" ${attrs}
+      title="${esc(card.name)} (${esc(card.beast)}) — ${card.rarity} ${card.type}">
+    <div class="top"><span class="mana">${mana}</span><span class="cname">${esc(card.name)}</span><span>${ELEMENTS[card.element].icon}</span></div>
+    <div class="art">${spriteImg(card.id, mini ? 'px-mini' : 'px-card', card.name)}${tags ? `<span class="tags">${tags}</span>` : ''}</div>
+    <div class="abs">${card.abilities.map((a) => abilityBadge(a)).join('')}</div>
+    <div class="stats"><span>${ATTACK_ICONS[card.type]}${card.attack}</span><span>⚡${card.speed}</span><span>🛡${card.armor}</span><span>❤${card.health}</span></div>
+    <div class="foot"><span>${card.type}</span><span class="gems">${gemsHtml(card.rarity)}</span></div>
+    ${note ? `<div class="note">${note}</div>` : ''}
+    <div class="quote">“${esc(card.quote)}”</div>
+  </div>`;
+}
+
+function tamerHtml(t, attrs = '', cls = '') {
+  return `<div class="tamer el-${t.element} ${cls}" ${attrs}>
+    <div class="art">${spriteImg(t.id, 'px-tamer', t.name)}</div>
+    <div class="tname">${esc(t.name)}</div>
+    <div class="race">${esc(t.race)} · ${ELEMENTS[t.element].icon} ${ELEMENTS[t.element].name}</div>
+    <div class="line"><b>Passive:</b> ${esc(t.passiveText)}</div>
+    <div class="line"><b>🌟 ${esc(t.signature.name)}:</b> ${esc(t.signature.text)}</div>
+    <div class="line"><b>🎴 ${esc(t.perk.name)}:</b> ${esc(t.perk.text)}</div>
+    <div class="muted small">Affinity: ${ELEMENTS[t.element].name} cards cost 1 less mana</div>
+    <div class="muted small"><i>“${esc(t.intro)}”</i></div>
+  </div>`;
+}
+
+function nameTag(id) {
+  const p = player(id);
+  return `${esc(p.name)}${p.tamer ? ` <span class="muted">(${ART[p.tamer.id] || ''} ${esc(p.tamer.name)})</span>` : ''}`;
+}
+
+const newsHtml = () => (state.news.length ? `<div class="news">${state.news.map((n) => `<div>📣 ${n}</div>`).join('')}</div>` : '');
+
+// ---------- Title, Tamer pick, bracket ----------
+
+function renderTitle() {
+  const name = localStorage.getItem('tamers.name') || '';
+  const code = new URLSearchParams(location.search).get('room') || '';
+  app.innerHTML = `<div class="panel center">
+    <h1>Booster Pack Tamers</h1>
+    ${pako('Welcome to the Sparkle Cup~! ✨ Rip packs, draft cute monsters, and battle your friends!')}
+    <div class="home">
+      <label>Your name <input id="name" maxlength="16" value="${esc(name)}" placeholder="Tamer"></label>
+      <div class="home-row">
+        <div class="home-box"><h3>🎮 Play with friends</h3>
+          <button data-action="create">Create a room</button>
+          <div class="join"><input id="code" maxlength="5" value="${esc(code)}" placeholder="CODE"><button class="ghost" data-action="join">Join</button></div>
+          <p class="muted small">Up to 4 players. Empty seats are filled by bots.</p>
+        </div>
+        <div class="home-box"><h3>🤖 Practice</h3>
+          <button class="ghost" data-action="new-game">Play vs 3 bots</button>
+          <p class="muted small">Runs in this browser only.</p>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderRoom() {
+  const v = net.view;
+  const meHost = v.host === v.you;
+  const link = `${location.origin}${location.pathname}?room=${v.code}`;
+  const slots = Array.from({ length: TUNING.PLAYERS }, (_, k) => {
+    const s = v.seats[k];
+    if (!s) return '<div class="seat empty">Empty seat — a bot will join 🤖</div>';
+    return `<div class="seat ${k === v.you ? 'me' : ''}">${k === v.host ? '👑' : '🙂'} <b>${esc(s.name)}</b>
+      ${k === v.host ? '<span class="muted small">host</span>' : s.ready ? '<span class="ok">✔ ready</span>' : '<span class="muted small">not ready</span>'}
+      ${s.connected ? '' : '<span class="error small">offline</span>'}</div>`;
+  }).join('');
+  const others = v.seats.filter((s, k) => k !== v.host);
+  const allReady = others.every((s) => s.ready);
+  app.innerHTML = `<div class="panel center">
+    ${pako('Gather your friends~! Share the code and press Start when everyone is ready.')}
+    <div class="room-code">Room code <b>${esc(v.code)}</b></div>
+    <p class="small"><span class="muted">Invite link:</span> <code>${esc(link)}</code> <button class="small ghost" data-action="copy-link">Copy</button></p>
+    <div class="seats">${slots}</div>
+    <div class="actions">
+      ${meHost
+        ? `<button data-action="start-online" ${allReady ? '' : 'disabled'}>Start! (${v.seats.length} ${v.seats.length === 1 ? 'player' : 'players'} + ${TUNING.PLAYERS - v.seats.length} bots)</button>`
+        : `<button data-action="ready">${v.seats[v.you].ready ? 'Not ready' : 'I’m ready!'}</button>`}
+      <button class="ghost" data-action="leave">Leave</button>
+    </div>
+    ${meHost && !allReady ? '<p class="muted small">Waiting for everyone to be ready…</p>' : ''}
+  </div>`;
+}
+
+const WAIT_TEXT = {
+  TAMER_PICK: 'Everyone is choosing a Tamer…',
+  BRACKET: 'Waiting for everyone to see the bracket…',
+  DRAFT: 'Pick locked in! Waiting for the others to pick…',
+  AFTER_DRAFT: 'Waiting for after-draft perks…',
+  SEMI_LINEUP: 'Lineup locked in! Waiting for the others…',
+  FINAL_LINEUP: 'The finalists are building their lineups…',
+  SEMI_BATTLE: 'Waiting for the others to finish watching…',
+  FINAL_BATTLE: 'Waiting for the others to finish watching…',
+  SPOILS: 'The winners are choosing their Spoils…',
+};
+
+function renderWaiting() {
+  const v = net.view;
+  const who = v.seats.map((s, k) => (v.pending[k] ? `${esc(s.name)}${s.connected || !s.human ? '' : ' (offline)'}` : null)).filter(Boolean);
+  const g = state.game;
+  const picks = g?.draft ? poolOf(g, ME) : [];
+  app.innerHTML = `<div class="panel">
+    ${pako(WAIT_TEXT[v.phase] || 'Just a moment~')}
+    <h2>${esc(v.phaseLabel)}</h2>
+    <p>Waiting for: <b>${who.join(', ') || '…'}</b></p>
+    ${newsHtml()}
+    ${g?.bracket && v.phase !== 'TAMER_PICK' ? bracketHtml() : ''}
+    ${picks.length ? `<h3>My cards (${picks.length}) · ${elementTally(picks)}</h3><div class="cards">${sortByRarity(picks).map((inst) => cardHtml(inst, { mini: true })).join('')}</div>` : ''}
+  </div>`;
+}
+
+function renderTamerPick() {
+  app.innerHTML = `<div class="panel">
+    ${pako('Pick your Tamer! You were dealt 3~')}
+    <div class="row">${me().dealt.map((t, i) => tamerHtml(t, `data-action="pick-tamer" data-i="${i}"`, 'pickable')).join('')}</div>
+  </div>`;
+}
+
+function bracketHtml() {
+  const b = state.game.bracket;
+  // No spoilers: while a battle is still playing, hide that round's results.
+  const watching = state.screen === 'battle' && viewer && !viewer.done ? state.match?.stage : null;
+  const semis = b.semis;
+  const semiWinners = watching === 'semi' ? [null, null] : b.semiWinners;
+  const champion = watching ? null : b.champion;
+  const who = (id, winner) => {
+    const cls = [id === ME ? 'me' : '', winner == null ? '' : winner === id ? 'won' : 'lost'].join(' ');
+    return `<div class="who ${cls}">${nameTag(id)}</div>`;
+  };
+  const cond = (key) => {
+    const c = state.game.conditions[key];
+    return c ? `<div class="muted small">${BATTLEFIELDS_BY_ID[c.battlefield].icon} ${BATTLEFIELDS_BY_ID[c.battlefield].name} · 💎${c.manaCap}</div>` : '';
+  };
+  const rounds = (key) => {
+    if (watching === 'semi' || (watching === 'final' && key === 'final')) return '';
+    const r = state.game.results.find((x) => x.key === key);
+    return r ? `<div class="muted small">${r.result?.rounds ?? r.rounds} rounds</div>` : '';
+  };
+  const semi = (pair, i) => `<div class="match"><div class="muted">Semifinal ${i + 1}</div>${cond(`semi${i}`)}${who(pair[0], semiWinners[i])}<div class="vs">vs</div>${who(pair[1], semiWinners[i])}${rounds(`semi${i}`)}</div>`;
+  const final = b.semiWinners.every((w) => w != null) && watching !== 'semi'
+    ? `<div class="match final"><div class="muted">🏆 Final</div>${cond('final')}${who(b.semiWinners[0], champion)}<div class="vs">vs</div>${who(b.semiWinners[1], champion)}${rounds('final')}</div>`
+    : '<div class="match final"><div class="muted">🏆 Final</div><div class="muted">Winners of each semi</div></div>';
+  const champ = champion != null ? `<div class="match champ">👑<div class="who">${nameTag(champion)}</div></div>` : '';
+  return `<div class="bracket"><div class="semis">${semis.map(semi).join('')}</div><div class="connector"></div><div class="final-col">${final}${champ}</div></div>`;
+}
+
+function renderBracket() {
+  const rival = player(rivalOf(state.game, ME));
+  app.innerHTML = `<div class="panel">
+    ${pako(`Bracket reveal! Your semifinal rival is <b>${esc(rival.name)}</b> with ${esc(rival.tamer.name)}. Draft wisely~`)}
+    ${bracketHtml()}
+    <div class="row center-row">${state.game.players.map((p) => `<div class="mini-tamer el-${p.tamer.element}">${ART[p.tamer.id]} <b>${esc(p.name)}</b><br><span class="muted small">${esc(p.tamer.name)} · ${esc(p.tamer.perk.name)}</span></div>`).join('')}</div>
+    ${newsHtml()}
+    <div class="actions"><button data-action="start-draft">Open my pack!</button></div>
+  </div>`;
+  if (!online()) state.news = [];
+}
+
+// ---------- Draft ----------
+
+const PERK_MODES = { encore: 'encore', intimidate: 'intimidate', poisonedGift: 'gift', pickpocket: 'pickpocket' };
+
+function perkPanel() {
+  const d = state.game.draft;
+  const perk = me().tamer.perk;
+  const used = d.perkUsed[ME];
+  const ui = state.ui;
+  let button = '';
+  let hint = '';
+  if (used) hint = '<span class="muted">Used ✔</span>';
+  else if (perk.id === 'keenEye') hint = d.pickNo === 0 ? 'Bonus cards are shown below — click one to take it instead.' : '<span class="muted">Only on pick 1.</span>';
+  else if (perk.id === 'tinker') button = '<button class="small" data-action="perk">🔧 Reroll the lowest-rarity card</button>';
+  else if (perk.id === 'darkPact') button = '<button class="small" data-action="perk">👁️ Peek at the next pack</button>';
+  else if (PERK_MODES[perk.id]) {
+    button = `<button class="small ${ui.mode ? '' : 'ghost'}" data-action="perk">${ui.mode ? 'Cancel' : `Use ${esc(perk.name)}`}</button>`;
+    if (ui.mode === 'encore') hint = ui.first == null ? 'Click your first card…' : 'Now click a second card to take too.';
+    if (ui.mode === 'intimidate') hint = ui.first == null ? 'Click the card you want…' : 'Now click a card to burn from the pack you pass.';
+    if (ui.mode === 'gift') hint = ui.first == null ? 'Click the card you want…' : 'Now click a card to mark with −1 health for the next player.';
+    if (ui.mode === 'pickpocket') hint = ui.give == null ? 'Click one of <b>your</b> picks to give away…' : 'Now click a card in the pack to take.';
+  } else hint = '<span class="muted">This perk works after the draft.</span>';
+  return `<div class="perkbar"><b>🎴 ${esc(perk.name)}</b> — ${esc(perk.text)} ${button} <span class="hint">${hint}</span></div>`;
+}
+
+function elementTally(insts) {
+  const counts = {};
+  for (const inst of insts) counts[CARDS_BY_ID[inst.id].element] = (counts[CARDS_BY_ID[inst.id].element] || 0) + 1;
+  return ELEMENT_ORDER.filter((el) => counts[el]).map((el) => `${ELEMENTS[el].icon}×${counts[el]}`).join(' ') || '—';
+}
+
+function renderDraft() {
+  const g = state.game;
+  const d = g.draft;
+  const pack = d.packs[ME];
+  const rival = player(rivalOf(g, ME));
+  const picks = poolOf(g, ME);
+  const ui = state.ui;
+  const myEvents = d.events.filter((e) => e.player !== ME && ['intimidate', 'poisonedGift', 'pickpocket', 'tinker'].includes(e.perk));
+  const bonus = !d.perkUsed[ME] && d.pickNo === 0 ? d.bonus[ME] : [];
+  const packKey = `${d.pickNo}:${pack.map((c) => c.iid).join(',')}`;
+  app.innerHTML = `<div class="panel">
+    ${pako(pack.some((c) => CARDS_BY_ID[c.id].rarity === 'legendary') ? sayAt('legendaryPull', d.pickNo)
+      : d.pickNo === 0 ? 'Pack time~! ✨ Pick 1 card, then pass the pack to the left.' : `${sayAt('draftPick', d.pickNo)} Here comes the next pack from the right!`)}
+    <h2>Pick ${d.pickNo + 1} of ${TUNING.PICKS_PER_PLAYER}</h2>
+    <p class="muted">You: ${nameTag(ME)} · Semifinal rival: ${nameTag(rival.id)}</p>
+    ${perkPanel()}
+    <div class="cards ${packKey !== lastPackKey ? 'pack-in' : ''}">${pack.map((inst, i) => cardHtml(inst, {
+      attrs: `data-action="draft-pick" data-i="${i}" style="--i:${i}"`,
+      cls: `pickable ${ui.first === i ? 'selected' : ''}`,
+    })).join('')}</div>
+    ${bonus.length ? `<h3>👀 Keen Eye bonus cards</h3><div class="cards">${bonus.map((inst, i) => cardHtml(inst, { attrs: `data-action="bonus-pick" data-i="${i}"`, cls: 'pickable bonus' })).join('')}</div>` : ''}
+    ${ui.peek ? `<h3>👁️ Dark Pact: the pack coming to you next (before your neighbor picks)</h3><div class="cards">${ui.peek.map((inst) => cardHtml(inst, { mini: true })).join('')}</div>` : ''}
+    ${myEvents.length ? `<p class="muted small">Rumors: someone used ${[...new Set(myEvents.map((e) => esc(e.text.split(':')[0])))].join(', ')} this draft…</p>` : ''}
+  </div>
+  <div class="panel"><h3>My picks (${picks.length}) · ${elementTally(picks)}</h3>
+    <div class="cards">${picks.map((inst) => cardHtml(inst, {
+      mini: true,
+      attrs: ui.mode === 'pickpocket' ? `data-action="my-pick" data-iid="${inst.iid}"` : '',
+      cls: ui.mode === 'pickpocket' ? `pickable ${ui.give === inst.iid ? 'selected' : ''}` : '',
+    })).join('') || '<span class="muted">Nothing yet~</span>'}</div>
+  </div>`;
+  if (packKey !== lastPackKey) {
+    lastPackKey = packKey;
+    sfx(d.pickNo === 0 ? 'packOpen' : 'flip');
+    const legend = pack.find((c) => CARDS_BY_ID[c.id].rarity === 'legendary' && !celebrated.has(c.iid));
+    if (legend) { celebrated.add(legend.iid); legendaryFanfare(CARDS_BY_ID[legend.id]); }
+  }
+}
+
+let lastPackKey = '';
+const celebrated = new Set();
+
+// Full-screen rainbow burst when a legendary shows up in your pack.
+function legendaryFanfare(card) {
+  const el = document.getElementById('fanfare');
+  if (!el) return;
+  const sparkles = Array.from({ length: 14 }, (_, k) => `<i style="--a:${k * 26}deg;--d:${(k % 5) * 90}ms"></i>`).join('');
+  el.innerHTML = `<div class="rays"></div><div class="fan-card">${sparkles}
+    ${spriteImg(card.id, 'px-big', card.name)}
+    <div class="fan-title">LEGENDARY!</div><div class="fan-name">${esc(card.name)}</div>
+    <div class="muted small">${esc(card.quote)}</div></div>`;
+  el.hidden = false;
+  sfx('legendaryPull');
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go');
+  clearTimeout(legendaryFanfare.t);
+  legendaryFanfare.t = setTimeout(() => { el.hidden = true; }, 2800);
+}
+
+function submitPick(choice) {
+  sfx('pick');
+  if (online()) { send({ type: 'draftPick', choice }); state.ui = {}; return; }
+  draftRound(state.game, { [ME]: choice });
+  state.ui = {};
+  if (state.game.draft.done) finishDraft(); else render();
+}
+
+function finishDraft() {
+  botsAfterDraft(state.game);
+  for (const p of state.game.players) {
+    if (p.isBot && ['heavyLifter', 'tidePool', 'forge', 'versatile'].includes(p.tamer.perk.id)) {
+      state.news.push(`${esc(p.name)} used ${esc(p.tamer.perk.name)}.`);
+    }
+  }
+  const perk = me().tamer.perk.id;
+  if (['forge', 'heavyLifter', 'tidePool', 'versatile'].includes(perk) && !state.game.draft.perkUsed[ME]) {
+    state.ui = {};
+    state.screen = 'perk';
+    render();
+  } else goLineup('semi');
+}
+
+// ---------- After-draft perk ----------
+
+function renderPerk() {
+  const perk = me().tamer.perk;
+  const pool = sortByRarity(poolOf(state.game, ME));
+  const done = state.game.draft.perkUsed[ME];
+  let body = '';
+  if (done) body = `<p>${state.ui.result || 'Done!'}</p>`;
+  else if (perk.id === 'forge') {
+    body = `<p>Click a common to give it +1 attack and +1 health.</p><div class="cards">${pool.map((inst) => {
+      const ok = CARDS_BY_ID[inst.id].rarity === 'common';
+      return cardHtml(inst, { mini: true, attrs: ok ? `data-action="after-perk" data-iid="${inst.iid}"` : '', cls: ok ? 'pickable' : 'used' });
+    }).join('')}</div>`;
+  } else if (perk.id === 'tidePool') {
+    body = `<p>Click a card to swap it for a random card of the same rarity.</p><div class="cards">${pool.map((inst) => cardHtml(inst, { mini: true, attrs: `data-action="after-perk" data-iid="${inst.iid}"`, cls: 'pickable' })).join('')}</div>`;
+  } else if (perk.id === 'heavyLifter') {
+    body = '<p>Grab a 7th card: a random common from the reserve.</p><div class="actions"><button data-action="after-perk">💪 Lift!</button></div>';
+  } else if (perk.id === 'versatile') {
+    const best = mostCommonElement(pool);
+    body = `<p>Choose which element gets your affinity (1 less mana). You have ${elementTally(pool)}.</p>
+      <div class="actions">${ELEMENT_ORDER.map((el) => `<button class="${el === best ? '' : 'ghost'}" data-action="after-perk" data-el="${el}">${ELEMENTS[el].icon} ${ELEMENTS[el].name}</button>`).join('')}</div>`;
+  }
+  app.innerHTML = `<div class="panel">
+    ${pako(`Draft done! Time for your ${esc(perk.name)}~`)}
+    <h2>🎴 ${esc(perk.name)}</h2><p class="muted">${esc(perk.text)}</p>
+    ${body}
+    <h3>My cards (${pool.length})</h3><div class="cards">${pool.map((inst) => cardHtml(inst, { mini: true })).join('')}</div>
+    <div class="actions">${done ? '<button data-action="to-lineup">Continue</button>' : '<button class="ghost" data-action="to-lineup">Skip</button>'}</div>
+  </div>`;
+}
+
+// ---------- Lineup ----------
+
+function opponentId() {
+  const g = state.game;
+  if (state.stage === 'semi') return rivalOf(g, ME);
+  return g.bracket.semiWinners.find((id) => id !== ME);
+}
+const myCond = () => state.game.conditions[state.key];
+
+function goLineup(stage) {
+  const g = state.game;
+  state.stage = stage;
+  state.key = stage === 'semi' ? `semi${g.bracket.semis.findIndex((p) => p.includes(ME))}` : 'final';
+  const cond = rollConditions(g, state.key, [ME, opponentId()]);
+  const s = botLineupFor(g, ME, cond);
+  state.lineup = { monsters: s.monsters, spells: s.spells, spellElement: s.spellElement };
+  state.lineupError = '';
+  state.screen = 'lineup';
+  render();
+}
+
+function lineupCheck() {
+  const g = state.game;
+  return validateLineup(state.lineup, poolCards(g, ME), lineupOptions(g, ME, myCond(), state.lineup.spellElement));
+}
+
+function trapIcons(tamer) {
+  if (tamer.element === 'neutral') {
+    return `${allowedSpells(tamer, null).map((s) => `<span title="${esc(s.name)}: ${esc(s.text)}">${s.icon}</span>`).join(' ')} + one other element’s pair`;
+  }
+  return allowedSpells(tamer).map((s) => `<span title="${esc(s.name)}: ${esc(s.text)}">${s.icon}</span>`).join(' ');
+}
+
+function renderLineup() {
+  const g = state.game;
+  const cond = myCond();
+  const field = BATTLEFIELDS_BY_ID[cond.battlefield];
+  const pool = sortByRarity(poolOf(g, ME));
+  const byIid = Object.fromEntries(poolOf(g, ME).map((inst) => [inst.iid, inst]));
+  const tamer = me().tamer;
+  const L = state.lineup;
+  const check = L.monsters.length ? lineupCheck() : { ok: false, error: '', mana: 0 };
+  const mana = L.monsters.reduce((s, iid) => s + effectiveMana(cardOf(byIid[iid]), affinityOf(me())), 0)
+    + L.spells.reduce((s, id) => s + SPELLS_BY_ID[id].mana, 0);
+  const opp = player(opponentId());
+  const cards = L.monsters.map((iid) => cardOf(byIid[iid]));
+  const setEl = setBonusElement(cards, cond.battlefield === 'rainbow' ? 2 : 3);
+  const slotsUsed = L.monsters.length + L.spells.length;
+
+  const slots = L.monsters.map((iid, pos) => {
+    const card = cardOf(byIid[iid]);
+    const reach = card.abilities.includes('reach') || card.abilities.includes('sneak') || cond.battlefield === 'cave';
+    const note = pos === 0 && card.type === 'ranged' ? ' <span class="error">ranged can’t attack from the front!</span>'
+      : pos > 0 && card.type === 'melee' && !(reach && (pos === 1 || card.abilities.includes('sneak') || cond.battlefield === 'cave'))
+        ? ' <span class="muted">(waits until it reaches the front)</span>' : '';
+    return `<div class="lineup-slot" data-drag="slot" data-pos="${pos}"><span class="grip" aria-hidden="true">⠿</span><span class="pos">${pos + 1}</span>
+      <span class="info">${ART[card.id]} <b>${esc(card.name)}</b> ${card.abilities.map((a) => abilityBadge(a, true)).join('')}
+        ${ATTACK_ICONS[card.type]}${card.attack} ⚡${card.speed} 🛡${card.armor} ❤${card.health} · ${effectiveMana(card, affinityOf(me()))}💎${note}</span>
+      <button class="small ghost" data-action="move" data-pos="${pos}" data-dir="-1" ${pos === 0 ? 'disabled' : ''}>▲</button>
+      <button class="small ghost" data-action="move" data-pos="${pos}" data-dir="1" ${pos === L.monsters.length - 1 ? 'disabled' : ''}>▼</button>
+      <button class="small ghost" data-action="remove" data-pos="${pos}">✕</button></div>`;
+  }).join('');
+  const spellSlots = L.spells.map((id) => {
+    const s = SPELLS_BY_ID[id];
+    return `<div class="lineup-slot spell"><span class="pos">🪤</span><span class="info">${s.icon} <b>${esc(s.name)}</b> · ${s.mana}💎 — ${esc(s.text)}</span>
+      <button class="small ghost" data-action="toggle-spell" data-id="${id}">✕</button></div>`;
+  }).join('');
+
+  const book = allowedSpells(tamer, L.spellElement);
+  const elementPicker = tamer.element === 'neutral'
+    ? `<div class="small">Spell element (Neutral Tamer): ${ELEMENT_ORDER.filter((e) => e !== 'neutral').map((e) => `<button class="small ${L.spellElement === e ? '' : 'ghost'}" data-action="spell-el" data-el="${e}">${ELEMENTS[e].icon}</button>`).join(' ')}</div>`
+    : '';
+  const over = mana > cond.manaCap;
+
+  app.innerHTML = `<div class="panel">
+    ${pako(field.pako + (state.stage === 'final' ? ' It’s the FINAL~!' : ''))}
+    <div class="conditions"><span class="bf">${field.icon} <b>${esc(field.name)}</b> — ${esc(field.text)}</span><span class="cap">💎 Mana cap <b>${cond.manaCap}</b></span></div>
+    ${newsHtml()}
+    <div class="row">
+      <div class="grow">
+        <h3>My cards — tap to add</h3>
+        <div class="cards" data-dropzone="pool">${pool.map((inst) => {
+          const banned = cardAllowedOn(CARDS_BY_ID[inst.id], cond.battlefield);
+          const used = L.monsters.includes(inst.iid);
+          return cardHtml(inst, {
+            mini: true,
+            attrs: used || banned ? '' : `data-action="add" data-drag="pool" data-iid="${inst.iid}"`,
+            cls: used || banned ? 'used' : 'pickable',
+            note: banned ? `🚫 ${esc(banned.split(':')[0])}` : '',
+          });
+        }).join('')}</div>
+        <h3>🪤 Trap Spells <span class="muted small">(hidden from your opponent; use leftover mana and free slots)</span></h3>
+        ${elementPicker}
+        <div class="spells">${book.map((s) => `<div class="spellcard el-${s.element} ${L.spells.includes(s.id) ? 'on' : ''}" data-action="toggle-spell" data-id="${s.id}">
+          <b>${s.icon} ${esc(s.name)}</b> <span class="mana-pill">${s.mana}💎</span><div class="small">${esc(s.text)}</div></div>`).join('')}</div>
+      </div>
+      <div class="grow">
+        <h3>${state.stage === 'final' ? 'Final' : 'Semifinal'} vs ${nameTag(opp.id)}</h3>
+        <div class="opp small">
+          <div><b>Passive:</b> ${esc(opp.tamer.passiveText)}</div>
+          <div><b>🌟 ${esc(opp.tamer.signature.name)}:</b> ${esc(opp.tamer.signature.text)}</div>
+          <div><b>Possible traps:</b> ${trapIcons(opp.tamer)}</div>
+          ${(() => {
+            const stolen = state.game.spoils.find((s) => s.winnerId === opp.id);
+            return stolen ? `<div><b>Their Spoils card:</b> ${ART[stolen.cardId]} ${esc(CARDS_BY_ID[stolen.cardId].name)}</div>` : '';
+          })()}
+        </div>
+        <h3>Lineup (${slotsUsed}/${TUNING.MAX_LINEUP} slots)</h3>
+        <div>Mana ${mana} / ${cond.manaCap}</div>
+        <div class="meter ${over ? 'over' : ''}"><div style="width:${Math.min(100, (mana / cond.manaCap) * 100)}%"></div></div>
+        ${setEl ? `<div class="setbadge">✨ ${esc(SET_BONUSES[setEl].name)} active! <span class="small">${esc(SET_BONUSES[setEl].text)}</span></div>` : `<div class="muted small">Set bonus: ${cond.battlefield === 'rainbow' ? 2 : 3}+ monsters of one element.</div>`}
+        ${cond.battlefield === 'picnic' ? `<div class="small ${L.monsters.length === 6 ? 'setbadge' : 'muted'}">🧺 Picnic: ${L.monsters.length}/6 monsters for +1 attack</div>` : ''}
+        <div class="lineup-list" data-dropzone="lineup">${slots || '<p class="muted">Tap or drag cards here. Position 1 is the front.</p>'}</div>
+        <p class="muted small">Drag rows to reorder, or drag a row back to your cards to remove it.</p>
+        ${spellSlots}
+        <div class="error">${esc(state.lineupError || (L.monsters.length && !check.ok ? check.error : ''))}</div>
+        <div class="actions">
+          <button class="ghost" data-action="suggest">Suggest</button>
+          <button class="ghost" data-action="clear">Clear</button>
+          <button data-action="fight" ${L.monsters.length && check.ok ? '' : 'disabled'}>Fight! ⚔️</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="fightbar ${over ? 'over' : ''}" aria-hidden="true">
+    <span>💎 <b>${mana}</b>/${cond.manaCap} · ${slotsUsed}/${TUNING.MAX_LINEUP}</span>
+    <button class="small ghost" data-action="suggest">Suggest</button>
+    <button class="small" data-action="fight" ${L.monsters.length && check.ok ? '' : 'disabled'}>Fight! ⚔️</button>
+  </div>`;
+  if (!online()) state.news = [];
+}
+
+// ---------- Battle playback ----------
+
+let viewer = null;
+
+function startPlayback(record) {
+  stopPlayback();
+  state.match = record;
+  state.screen = 'battle';
+  render();
+}
+
+function stopPlayback() { viewer?.destroy(); viewer = null; }
+
+function renderBattle() {
+  const r = state.match;
+  const stage = r.stage === 'final' ? 'Final' : 'Semifinal';
+  app.innerHTML = `<div class="panel battle-panel">
+    <h2>${stage}: ${nameTag(r.a)} vs ${nameTag(r.b)}</h2>
+    <div id="stage"></div>
+    <div id="after"></div>
+  </div>`;
+  viewer?.destroy();
+  viewer = new BattleViewer(document.getElementById('stage'), {
+    record: r,
+    names: { A: player(r.a).name, B: player(r.b).name },
+    tamers: { A: player(r.a).tamer, B: player(r.b).tamer },
+    me: r.a === ME ? 'A' : r.b === ME ? 'B' : null,
+    describe, art: ART, sprite: spriteImg, abilityBadge, sfx, chirp,
+    speed: state.battleSpeed || 1,
+    onSpeed: (s) => { state.battleSpeed = s; },
+    onEnd: showBattleResult,
+  });
+  viewer.play();
+}
+
+function showBattleResult() {
+  const r = state.match;
+  const after = document.getElementById('after');
+  if (!after) return;
+  const involved = r.a === ME || r.b === ME;
+  const won = r.winnerId === ME;
+  const winTamer = player(r.winnerId).tamer;
+  const text = involved ? (won ? 'You win! 🎉' : 'You lost… 💧') : `${esc(player(r.winnerId).name)} wins!`;
+  stopMusic();
+  sfx(involved && !won ? 'defeat' : 'victory');
+  chirp(winTamer.id, 1.5);
+  const fizz = r.result.fizzled.map((f) => `${SPELLS_BY_ID[f.spell].icon} ${esc(SPELLS_BY_ID[f.spell].name)} (${esc(player(f.side === 'A' ? r.a : r.b).name)})`);
+  let next = '';
+  if (r.stage === 'semi' && state.otherSemi) {
+    const o = state.otherSemi;
+    next = `<p class="center">Other semifinal: ${nameTag(o.a)} vs ${nameTag(o.b)} → <b>${esc(player(o.winnerId).name)}</b> wins.</p>`;
+  }
+  after.innerHTML = `
+    <div class="result ${involved ? (won ? 'win' : 'lose') : ''}">${text}</div>
+    <p class="center muted"><i>${esc(winTamer.name)}: “${esc(winTamer.win)}”</i></p>
+    ${fizz.length ? `<p class="center muted small">Fizzled traps: ${fizz.join(', ')}</p>` : ''}${next}
+    <div class="actions"><button data-action="after-battle">Continue</button> <button class="ghost" data-action="share-replay" data-key="${r.key}">🔗 Share replay</button></div>`;
+  if (!online()) botEmotesAfter(r);
+}
+
+// ---------- Spoils and results ----------
+
+let lastSpoils = null;
+function renderSpoils() {
+  const sp = state.spoils;
+  if (lastSpoils !== sp.offer) { lastSpoils = sp.offer; sfx('spoils'); }
+  app.innerHTML = `<div class="panel">
+    ${pako(`Spoils of Victory~! Pick 1 card from ${esc(player(sp.loserId).name)}’s team. You keep a copy!`)}
+    <div class="cards">${sp.offer.map((inst, i) => cardHtml(inst, { attrs: `data-action="take-spoils" data-i="${i}"`, cls: 'pickable' })).join('')}</div>
+  </div>`;
+}
+
+let lastChampion = null;
+function renderResults() {
+  const g = state.game;
+  const champ = player(g.bracket.champion);
+  if (lastChampion !== g) { lastChampion = g; chirp(champ.tamer.id, 0.6); }
+  const colors = ['#ff7eb6', '#ffd84a', '#5ccfac', '#6cc4ff', '#a65cff', '#ff9a76'];
+  const confetti = Array.from({ length: 36 }, (_, k) => `<i style="left:${(k * 37) % 100}%;background:${colors[k % colors.length]};animation-delay:${(k % 9) * 0.35}s;animation-duration:${2.6 + (k % 5) * 0.4}s"></i>`).join('');
+  app.innerHTML = `<div class="panel center champion"><div class="confetti" aria-hidden="true">${confetti}</div>
+    <div class="champ-art"><div class="crown">👑</div>${spriteImg(champ.tamer.id, 'px-big', champ.tamer.name)}</div>
+    <h1>${champ.id === ME ? 'You are the Sparkle Cup champion!' : `${esc(champ.name)} wins the Sparkle Cup!`}</h1>
+    <p><i>${esc(champ.tamer.name)}: “${esc(champ.tamer.win)}”</i></p>
+    ${bracketHtml()}
+    <div class="replays"><span class="muted">🎬 Share a replay:</span>
+      ${[...g.results].sort((x, y) => x.key.localeCompare(y.key)).map((r) => `<button class="small ghost" data-action="share-replay" data-key="${r.key}">${r.stage === 'final' ? '🏆 Final' : `Semifinal ${Number(r.key.slice(4)) + 1}`}</button>`).join(' ')}</div>
+    ${online() ? '' : `<p class="muted">Game seed: ${g.seed}</p>`}
+    <div class="actions">${online()
+      ? `${net.view.host === ME ? '<button data-action="rematch">Rematch (back to the lobby)</button>' : '<span class="muted">The host can start a rematch.</span>'} <button class="ghost" data-action="leave">Leave room</button>`
+      : '<button data-action="new-game">Play again</button> <button class="ghost" data-action="home">Home</button>'}</div>
+  </div>`;
+}
+
+const screens = {
+  title: renderTitle, tamerPick: renderTamerPick, bracket: renderBracket, draft: renderDraft, perk: renderPerk,
+  lineup: renderLineup, battle: renderBattle, spoils: renderSpoils, results: renderResults,
+  room: renderRoom, waiting: renderWaiting,
+};
+function render() { screens[state.screen](); updateChrome(); playMusic(musicFor()); }
+
+// Which track fits the screen: the battle music for battles (a faster one for the final),
+// the fanfare on the champion screen, and the bouncy lobby theme everywhere else.
+function musicFor() {
+  if (state.screen === 'battle') return viewer?.done ? null : state.match?.stage === 'final' ? 'final' : 'battle';
+  if (state.screen === 'results') return 'champion';
+  return 'lobby';
+}
+function go(screen) { state.screen = screen; render(); window.scrollTo(0, 0); }
+
+// ---------- Actions ----------
+
+function botSpoils(record) {
+  const g = state.game;
+  const offer = spoilsOffer(g, record.loserId);
+  const copy = takeSpoils(g, record.winnerId, record.loserId, offer, botSpoilsPick(offer, player(record.winnerId).tamer));
+  return copy;
+}
+
+function playFinalBots() {
+  const g = state.game;
+  const [fa, fb] = g.bracket.semiWinners;
+  const record = playMatch(g, fa, fb, {}, 'final', 'final');
+  g.bracket.champion = record.winnerId;
+  state.otherSemi = null;
+  startPlayback(record);
+}
+
+const actions = {
+  'new-game'() {
+    stopPlayback();
+    leaveOnline();
+    ME = 0;
+    state.game = createGame(randomSeed());
+    state.ui = {};
+    state.news = [];
+    state.otherSemi = null;
+    go('tamerPick');
+  },
+  'pick-tamer'(el) {
+    chirp(me().dealt[Number(el.dataset.i)].id);
+    if (online()) { send({ type: 'pickTamer', index: Number(el.dataset.i) }); return; }
+    const g = state.game;
+    me().tamer = me().dealt[Number(el.dataset.i)];
+    botsPickTamers(g);
+    startDraft(g);
+    for (const e of g.draft.events) if (e.perk === 'hoard') state.news.push(`${esc(player(e.player).name)}’s Hoard upgraded a common in their pack!`);
+    go('bracket');
+  },
+  'start-draft'() {
+    if (online()) { send({ type: 'continue' }); return; }
+    state.ui = {}; go('draft');
+  },
+  perk() {
+    const d = state.game.draft;
+    const perk = me().tamer.perk.id;
+    if (d.perkUsed[ME]) return;
+    if (online() && (perk === 'tinker' || perk === 'darkPact')) { send({ type: 'perkNow', perk }); return; }
+    if (perk === 'tinker') { tinkerNow(d, ME, state.game.rng); render(); return; }
+    if (perk === 'darkPact') { state.ui.peek = [...darkPactNow(d, ME)]; render(); return; }
+    state.ui = state.ui.mode ? {} : { mode: PERK_MODES[perk] };
+    render();
+  },
+  'draft-pick'(el) {
+    const i = Number(el.dataset.i);
+    const ui = state.ui;
+    if (ui.mode === 'pickpocket') {
+      if (ui.give == null) return;
+      if (online()) { send({ type: 'perkNow', perk: 'pickpocket', give: ui.give, take: i }); state.ui = { peek: ui.peek }; return; }
+      pickpocketNow(state.game.draft, ME, ui.give, i);
+      state.ui = { peek: ui.peek };
+      render();
+      return;
+    }
+    if (!ui.mode) { submitPick({ index: i }); return; }
+    if (ui.first == null) { ui.first = i; render(); return; }
+    if (i === ui.first) { ui.first = null; render(); return; }
+    if (ui.mode === 'encore') { submitPick({ index: ui.first, encoreIndex: i }); return; }
+    const k = i > ui.first ? i - 1 : i; // index in the pack after my pick is removed
+    submitPick({ index: ui.first, [ui.mode]: k });
+  },
+  'bonus-pick'(el) { submitPick({ bonusIndex: Number(el.dataset.i) }); },
+  'my-pick'(el) { state.ui.give = el.dataset.iid; render(); },
+  'after-perk'(el) {
+    const perk = me().tamer.perk.id;
+    if (online()) {
+      const decision = { forge: { forge: el.dataset.iid }, tidePool: { tidePool: el.dataset.iid }, heavyLifter: { lift: true }, versatile: { affinity: el.dataset.el } }[perk];
+      send({ type: 'afterPerk', decision });
+      return;
+    }
+    let result = '';
+    if (perk === 'forge') {
+      afterDraftPerk(state.game, ME, { forge: el.dataset.iid });
+      const c = poolOf(state.game, ME).find((x) => x.iid === el.dataset.iid);
+      result = `🔨 ${esc(CARDS_BY_ID[c.id].name)} got +1 attack and +1 health!`;
+    } else if (perk === 'tidePool') {
+      const old = CARDS_BY_ID[poolOf(state.game, ME).find((x) => x.iid === el.dataset.iid).id];
+      const { gained } = afterDraftPerk(state.game, ME, { tidePool: el.dataset.iid });
+      result = `🌊 ${esc(old.name)} washed away… ${esc(CARDS_BY_ID[gained.id].name)} washed in!`;
+    } else if (perk === 'heavyLifter') {
+      const { gained } = afterDraftPerk(state.game, ME, {});
+      result = `💪 You lifted ${esc(CARDS_BY_ID[gained.id].name)} from the reserve!`;
+    } else if (perk === 'versatile') {
+      afterDraftPerk(state.game, ME, { affinity: el.dataset.el });
+      result = `${ELEMENTS[el.dataset.el].icon} ${ELEMENTS[el.dataset.el].name} cards now cost 1 less mana.`;
+    }
+    state.ui.result = result;
+    render();
+  },
+  'to-lineup'() {
+    if (online()) { send({ type: 'afterPerk', decision: { done: true } }); return; }
+    goLineup('semi');
+  },
+  add(el) {
+    const L = state.lineup;
+    if (L.monsters.length + L.spells.length >= TUNING.MAX_LINEUP) { state.lineupError = `At most ${TUNING.MAX_LINEUP} slots.`; render(); return; }
+    L.monsters.push(el.dataset.iid); state.lineupError = ''; render();
+  },
+  remove(el) { state.lineup.monsters.splice(Number(el.dataset.pos), 1); state.lineupError = ''; render(); },
+  move(el) {
+    const m = state.lineup.monsters;
+    const pos = Number(el.dataset.pos); const to = pos + Number(el.dataset.dir);
+    [m[pos], m[to]] = [m[to], m[pos]];
+    render();
+  },
+  'toggle-spell'(el) {
+    const L = state.lineup;
+    const id = el.dataset.id;
+    if (L.spells.includes(id)) L.spells = L.spells.filter((s) => s !== id);
+    else if (L.monsters.length + L.spells.length >= TUNING.MAX_LINEUP) { state.lineupError = 'No free slot for a spell.'; render(); return; }
+    else L.spells.push(id);
+    state.lineupError = '';
+    render();
+  },
+  'spell-el'(el) {
+    const L = state.lineup;
+    L.spellElement = el.dataset.el;
+    const ok = new Set(allowedSpells(me().tamer, L.spellElement).map((s) => s.id));
+    L.spells = L.spells.filter((s) => ok.has(s));
+    render();
+  },
+  clear() { state.lineup.monsters = []; state.lineup.spells = []; state.lineupError = ''; render(); },
+  suggest() {
+    const s = botLineupFor(state.game, ME, myCond());
+    state.lineup = { monsters: s.monsters, spells: s.spells, spellElement: s.spellElement };
+    state.lineupError = '';
+    render();
+  },
+  fight() {
+    const g = state.game;
+    const check = lineupCheck();
+    if (!check.ok) { state.lineupError = check.error; render(); return; }
+    const lineup = { ...state.lineup, monsters: [...state.lineup.monsters], spells: [...state.lineup.spells] };
+    if (online()) { send({ type: 'submitLineup', lineup }); return; }
+    if (state.stage === 'semi') {
+      const mine = g.bracket.semis.findIndex((pair) => pair.includes(ME));
+      const [a, b] = g.bracket.semis[mine];
+      const record = playMatch(g, a, b, { [ME]: lineup }, 'semi', state.key);
+      g.bracket.semiWinners[mine] = record.winnerId;
+      const [oa, ob] = g.bracket.semis[1 - mine];
+      state.otherSemi = playMatch(g, oa, ob, {}, 'semi', `semi${1 - mine}`);
+      g.bracket.semiWinners[1 - mine] = state.otherSemi.winnerId;
+      const o = botSpoils(state.otherSemi);
+      state.news.push(`${esc(player(state.otherSemi.winnerId).name)} took ${ART[o.id]} ${esc(CARDS_BY_ID[o.id].name)} as Spoils from ${esc(player(state.otherSemi.loserId).name)}.`);
+      if (record.winnerId === ME) {
+        state.spoils = { offer: spoilsOffer(g, record.loserId), winnerId: ME, loserId: record.loserId };
+      } else {
+        const c = botSpoils(record);
+        state.news.push(`${esc(player(record.winnerId).name)} took a copy of your ${ART[c.id]} ${esc(CARDS_BY_ID[c.id].name)} as Spoils.`);
+        state.spoils = null;
+      }
+      startPlayback(record);
+    } else {
+      const [fa, fb] = g.bracket.semiWinners;
+      const record = playMatch(g, fa, fb, { [ME]: lineup }, 'final', 'final');
+      g.bracket.champion = record.winnerId;
+      startPlayback(record);
+    }
+  },
+  speed(el) { viewer?.setSpeed(Number(el.dataset.speed)); },
+  skip() { viewer?.skip(); },
+  'after-battle'() {
+    stopPlayback();
+    if (online()) { send({ type: 'continue' }); return; }
+    const g = state.game;
+    const r = state.match;
+    if (r.stage === 'final') { go('results'); return; }
+    if (state.spoils) { go('spoils'); return; }
+    // Knocked out: watch the bot final.
+    state.news = [];
+    playFinalBots();
+  },
+  'take-spoils'(el) {
+    if (online()) { send({ type: 'takeSpoils', index: Number(el.dataset.i) }); return; }
+    const sp = state.spoils;
+    const c = takeSpoils(state.game, ME, sp.loserId, sp.offer, Number(el.dataset.i));
+    state.news.unshift(`You took a copy of ${ART[c.id]} ${esc(CARDS_BY_ID[c.id].name)}!`);
+    state.spoils = null;
+    goLineup('final');
+  },
+};
+
+// ---------- Replay share links (M7) ----------
+
+// The battle's inputs, packed into a link that replay.html re-runs. No player names are included.
+function replayLink(r) {
+  const teams = r.teams
+    ? { A: { tamerId: r.teams.A.tamerId, cards: r.teams.A.cards, spells: r.teams.A.spells }, B: { tamerId: r.teams.B.tamerId, cards: r.teams.B.cards, spells: r.teams.B.spells } }
+    : { A: teamOf(state.game, r.a, r.lineups[r.a]), B: teamOf(state.game, r.b, r.lineups[r.b]) };
+  const code = encodeReplay({ teams, battlefield: r.cond.battlefield, manaCap: r.cond.manaCap, seed: r.seed, stage: r.stage });
+  return `${new URL('replay.html', location.href).href.split('#')[0].split('?')[0]}#r=${code}`;
+}
+
+async function shareReplay(r) {
+  const url = replayLink(r);
+  const title = `Booster Pack Tamers — ${r.stage === 'final' ? 'Final' : 'Semifinal'} replay`;
+  const touch = matchMedia('(pointer: coarse)').matches;
+  try {
+    if (touch && navigator.share) { await navigator.share({ title, url }); return; }
+    await navigator.clipboard.writeText(url);
+    toast('Replay link copied! Paste it anywhere to share~ 🔗');
+  } catch (err) {
+    if (err?.name === 'AbortError') return; // closed the share sheet
+    openOverlay(`<h2>🔗 Replay link</h2><p class="small muted">Copy this link to share the battle:</p>
+      <input class="replay-link" readonly value="${esc(url)}" onclick="this.select()">`);
+  }
+}
+
+Object.assign(actions, {
+  'share-replay'(el) {
+    const r = state.game?.results.find((x) => x.key === el.dataset.key) || state.match;
+    if (r) shareReplay(r);
+  },
+});
+
+// ---------- Online mode ----------
+
+const nameInput = () => (document.getElementById('name')?.value || '').trim().slice(0, 16) || 'Tamer';
+
+Object.assign(actions, {
+  home() { stopPlayback(); leaveOnline(); go('title'); },
+  create() {
+    localStorage.setItem('tamers.name', nameInput());
+    goOnline({ type: 'create', name: nameInput() });
+  },
+  join() {
+    const code = (document.getElementById('code')?.value || '').trim().toUpperCase();
+    if (!/^[A-Z]{5}$/.test(code)) { toast('Room codes are 5 letters.'); return; }
+    localStorage.setItem('tamers.name', nameInput());
+    goOnline({ type: 'join', code, name: nameInput() });
+  },
+  ready() { send({ type: 'ready', ready: !net.view.seats[ME].ready }); },
+  'start-online'() { send({ type: 'start' }); },
+  rematch() { send({ type: 'rematch' }); },
+  leave() { send({ type: 'leave' }); leaveOnline(); history.replaceState(null, '', location.pathname); go('title'); },
+  'copy-link'() {
+    const link = `${location.origin}${location.pathname}?room=${net.view.code}`;
+    navigator.clipboard?.writeText(link).then(() => toast('Link copied!'), () => toast(link));
+  },
+});
+
+function goOnline(firstMessage) {
+  if (net.conn) { net.session = null; net.conn.send(firstMessage); return; }
+  let pending = firstMessage;
+  net.conn = connect({
+    onStatus: (st) => { net.status = st; updateTopbar(); },
+    onOpen: () => {
+      if (pending) { net.conn.send(pending); pending = null; } else if (net.session) net.conn.send({ type: 'resume', ...net.session });
+    },
+    onMessage,
+  });
+}
+
+function leaveOnline() {
+  net.conn?.close();
+  net.conn = null; net.view = null; net.session = null; net.deadlineAt = null;
+  sessionStorage.removeItem('tamers.session');
+  state.news = [];
+  updateTopbar();
+}
+
+function onMessage(m) {
+  if (m.type === 'joined') {
+    net.session = { code: m.code, token: m.token };
+    sessionStorage.setItem('tamers.session', JSON.stringify(net.session));
+    history.replaceState(null, '', `${location.pathname}?room=${m.code}`);
+  } else if (m.type === 'state') {
+    onView(m.view);
+  } else if (m.type === 'news') {
+    state.news = [...state.news, esc(m.text)].slice(-6);
+    if (state.screen === 'perk') state.ui.result = esc(m.text);
+  } else if (m.type === 'emote') {
+    showEmote(m.seat, m.id);
+  } else if (m.type === 'peek') {
+    state.ui.peek = m.pack;
+    if (state.screen === 'draft') render();
+  } else if (m.type === 'error') {
+    toast(m.message);
+    if (m.fatal) { leaveOnline(); go('title'); }
+  }
+}
+
+// Turns the server's view into the same game shape the local screens use.
+function gameFromView(v) {
+  const players = v.players.map((p) => ({
+    id: p.id, name: p.name, isBot: !v.seats[p.id]?.human,
+    tamer: p.tamerId ? TAMERS_BY_ID[p.tamerId] : null, affinity: p.affinity,
+    dealt: (p.dealt || []).map((id) => TAMERS_BY_ID[id]),
+  }));
+  const d = v.draft;
+  const mine = (x) => players.map((_, k) => (k === v.you ? x : []));
+  const prev = state.game?.results || [];
+  return {
+    seed: null, players, bracket: v.bracket,
+    draft: d && { pickNo: d.pickNo, done: d.done, perkUsed: d.perkUsed, events: d.events, packs: mine(d.myPack), picks: mine(d.myPicks), bonus: mine(d.myBonus) },
+    conditions: v.conditions || {}, spoils: v.spoils || [],
+    results: (v.results || []).map((r, k) => (prev[k]?.key === r.key && prev[k]?.seed === r.seed ? prev[k] : replayRecord(r))),
+  };
+}
+
+// Battles are replayed locally from their inputs: the engine is deterministic, so it's the same battle.
+function replayRecord(r) {
+  const team = (t) => ({ name: t.name, tamer: TAMERS_BY_ID[t.tamerId], cards: t.cards, spells: t.spells });
+  const result = simulate(team(r.teams.A), team(r.teams.B), { seed: r.seed, battlefield: r.cond.battlefield, snapshots: true });
+  if ((result.winner === 'A' ? r.a : r.b) !== r.winnerId) console.warn('Replay differs from the server result:', r.key);
+  return { ...r, result, lineups: { [r.a]: { spells: r.spells[r.a] }, [r.b]: { spells: r.spells[r.b] } } };
+}
+
+function onlineScreen(v) {
+  const mine = v.pending?.[v.you];
+  const map = {
+    LOBBY: 'room', DONE: 'results', TAMER_PICK: 'tamerPick', BRACKET: 'bracket', DRAFT: 'draft', AFTER_DRAFT: 'perk',
+    SEMI_LINEUP: 'lineup', FINAL_LINEUP: 'lineup', SEMI_BATTLE: 'battle', FINAL_BATTLE: 'battle', SPOILS: 'spoils',
+  };
+  if (v.phase === 'LOBBY' || v.phase === 'DONE') return map[v.phase];
+  return mine ? map[v.phase] : 'waiting';
+}
+
+function onView(v) {
+  const prev = net.view;
+  net.view = v;
+  ME = v.you;
+  net.deadlineAt = v.remainingMs != null ? Date.now() + v.remainingMs : null;
+  state.game = v.players ? gameFromView(v) : null;
+  const want = onlineScreen(v);
+  const newStep = !prev || prev.phase !== v.phase || prev.draft?.pickNo !== v.draft?.pickNo;
+  if (want !== state.screen || newStep) enterOnline(want, v);
+  else if (want !== 'battle') render(); // never restart a battle that is playing
+  updateTopbar();
+}
+
+function enterOnline(screen, v) {
+  if (screen !== 'battle') stopPlayback();
+  const g = state.game;
+  if (screen === 'draft' || screen === 'perk') state.ui = {};
+  if (screen === 'lineup') {
+    state.stage = v.phase === 'FINAL_LINEUP' ? 'final' : 'semi';
+    state.key = state.stage === 'final' ? 'final' : `semi${g.bracket.semis.findIndex((p) => p.includes(ME))}`;
+    const s = botLineupFor(g, ME, myCond());
+    state.lineup = { monsters: s.monsters, spells: s.spells, spellElement: s.spellElement };
+    state.lineupError = '';
+  }
+  if (screen === 'battle') {
+    const semis = g.results.filter((r) => r.stage === 'semi');
+    const record = v.phase === 'FINAL_BATTLE'
+      ? g.results.find((r) => r.stage === 'final')
+      : semis.find((r) => r.a === ME || r.b === ME);
+    state.otherSemi = v.phase === 'FINAL_BATTLE' ? null : semis.find((r) => r !== record) || null;
+    startPlayback(record);
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (screen === 'spoils') {
+    const r = g.results.find((x) => x.stage === 'semi' && x.winnerId === ME);
+    state.spoils = { offer: v.spoilsOffer, loserId: r.loserId, winnerId: ME };
+  }
+  go(screen);
+}
+
+// ---------- Top bar: room code, timer, connection ----------
+
+const topbar = document.getElementById('status');
+let lastTick = null;
+function updateTopbar() {
+  if (!topbar) return;
+  if (!net.view && !net.conn) { topbar.innerHTML = ''; return; }
+  const left = net.deadlineAt ? Math.max(0, Math.ceil((net.deadlineAt - Date.now()) / 1000)) : null;
+  if (left != null && left > 0 && left <= 5 && left !== lastTick && net.view?.pending?.[net.view.you]) sfx('tick');
+  lastTick = left;
+  const dot = { online: '🟢', connecting: '🟡', offline: '🔴' }[net.status] || '';
+  topbar.innerHTML = `${net.view ? `<span>Room <b>${esc(net.view.code)}</b></span>` : ''}
+    ${left != null ? `<span class="timer ${left <= 5 ? 'low' : ''}">⏳ ${left}s</span>` : ''}
+    <span title="${net.status}">${dot}</span>`;
+}
+setInterval(updateTopbar, 250);
+
+let toastTimer = null;
+function toast(text) {
+  const el = document.getElementById('toast');
+  if (!el) { console.warn(text); return; }
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+}
+
+// ---------- Emote stickers and the bracket overlay ----------
+
+const EMOTES = { cheer: '🎉', cry: '😭', shock: '😱', heart: '💖' };
+let lastEmote = 0;
+
+function updateChrome() {
+  const bar = document.getElementById('emotes');
+  const inGame = !!state.game && state.screen !== 'title';
+  if (bar) {
+    bar.hidden = !(inGame || online());
+    if (!bar.dataset.built) {
+      bar.innerHTML = Object.entries(EMOTES).map(([id, icon]) => `<button class="emote" data-action="emote" data-id="${id}" title="${id}">${icon}</button>`).join('');
+      bar.dataset.built = '1';
+    }
+  }
+  const bb = document.getElementById('bracket-btn');
+  if (bb) bb.hidden = !(state.game?.bracket && state.screen !== 'title' && state.game.players.every((p) => p.tamer));
+}
+
+function showEmote(seat, id) {
+  const icon = EMOTES[id];
+  if (!icon) return;
+  const name = state.game?.players[seat]?.name || net.view?.seats[seat]?.name || '?';
+  sfx('pop');
+  const stack = document.getElementById('stickers');
+  const el = document.createElement('div');
+  el.className = 'sticker';
+  el.innerHTML = `<span class="big">${icon}</span> ${esc(name)}`;
+  stack.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+  const r = state.match;
+  if (viewer && state.screen === 'battle' && r && (r.a === seat || r.b === seat)) viewer.sticker(r.a === seat ? 'A' : 'B', icon);
+}
+
+// In practice games the bots react after a battle.
+function botEmotesAfter(r) {
+  const pick = (a, b) => (Math.random() < 0.5 ? a : b);
+  setTimeout(() => {
+    if (player(r.winnerId).isBot && Math.random() < 0.8) showEmote(r.winnerId, pick('cheer', 'heart'));
+    if (player(r.loserId).isBot && Math.random() < 0.6) showEmote(r.loserId, pick('cry', 'shock'));
+  }, 600);
+}
+
+function openOverlay(html) {
+  const o = document.getElementById('overlay');
+  o.innerHTML = `<div class="overlay-card" role="dialog" aria-modal="true">${html}<div class="actions"><button data-action="close-overlay">Close</button></div></div>`;
+  o.hidden = false;
+}
+
+Object.assign(actions, {
+  emote(el) {
+    if (Date.now() - lastEmote < 1500) { toast('One sticker at a time~'); return; }
+    lastEmote = Date.now();
+    if (online()) send({ type: 'emote', id: el.dataset.id });
+    else showEmote(ME, el.dataset.id);
+  },
+  bracket() {
+    if (!state.game?.bracket) return;
+    const tamers = state.game.players.map((p) => `<div class="mini-tamer el-${p.tamer?.element || 'neutral'}">${ART[p.tamer?.id] || '🙂'} <b>${esc(p.name)}</b><br><span class="muted small">${esc(p.tamer?.name || '…')}</span></div>`).join('');
+    openOverlay(`<h2>🏆 Sparkle Cup bracket</h2>${bracketHtml()}<div class="row center-row">${tamers}</div>`);
+  },
+  'close-overlay'() { document.getElementById('overlay').hidden = true; },
+});
+
+setupDrag(app, {
+  enabled: () => state.screen === 'lineup',
+  onDrop({ kind, iid, pos, zone, index }) {
+    const L = state.lineup;
+    state.lineupError = '';
+    if (zone === 'lineup') {
+      if (kind === 'pool') {
+        if (L.monsters.includes(iid)) return;
+        if (L.monsters.length + L.spells.length >= TUNING.MAX_LINEUP) { state.lineupError = `At most ${TUNING.MAX_LINEUP} slots.`; render(); return; }
+        L.monsters.splice(index, 0, iid);
+      } else {
+        const [moved] = L.monsters.splice(pos, 1);
+        L.monsters.splice(index > pos ? index - 1 : index, 0, moved);
+      }
+    } else if (zone === 'pool' && kind === 'slot') {
+      L.monsters.splice(pos, 1);
+    }
+    render();
+  },
+});
+
+document.getElementById('overlay')?.addEventListener('click', (ev) => { if (ev.target.id === 'overlay') ev.target.hidden = true; });
+
+// These actions make their own sound (pick, chirp, sticker pop…).
+const QUIET_ACTIONS = new Set(['draft-pick', 'bonus-pick', 'pick-tamer', 'take-spoils', 'emote', 'after-perk']);
+
+document.addEventListener('click', (ev) => {
+  const el = ev.target.closest('[data-action]');
+  if (!el || el.disabled) return;
+  if (!QUIET_ACTIONS.has(el.dataset.action)) sfx('click');
+  try {
+    actions[el.dataset.action]?.(el);
+  } catch (err) {
+    console.error(err);
+    toast(`Oops: ${err.message}`);
+  }
+});
+
+// Back after a reload or a dropped connection? Resume the seat.
+const saved = sessionStorage.getItem('tamers.session');
+if (saved) {
+  try { net.session = JSON.parse(saved); goOnline(null); } catch { sessionStorage.removeItem('tamers.session'); }
+}
+installPixelStyles();
+installSound();
+document.getElementById('fanfare')?.addEventListener('click', (ev) => { ev.currentTarget.hidden = true; });
+if (new URLSearchParams(location.search).has('sheet')) renderSheet();
+else render();
+
+// Sprite sheet for art review: index.html?sheet
+function renderSheet() {
+  const group = (title, ids, cls) => `<h3>${title}</h3><div class="sheet">${ids.map((id) => `<figure>${spriteImg(id, cls)}<figcaption>${id}</figcaption></figure>`).join('')}</div>`;
+  const byEl = Object.keys(ELEMENTS).map((el) => group(ELEMENTS[el].name, CARDS.filter((c) => c.element === el).map((c) => c.id), 'px-card'));
+  app.innerHTML = `<div class="panel">${byEl.join('')}${group('Tamers', TAMERS.map((t) => t.id), 'px-tamer')}${group('Icons', ['pako', 'star', 'sparkle', 'gem-common', 'gem-rare', 'gem-epic', 'gem-legendary'], 'px-icon')}</div>`;
+}
+
+// Exposed for quick debugging in the console.
+window.__tamers = { state, net, RARITY_RANK, nextPackFor };

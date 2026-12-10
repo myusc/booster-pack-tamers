@@ -1,0 +1,118 @@
+// The 12 Tamers (SPEC section 3), grouped by element.
+// Effects use one shape shared with spells and set bonuses:
+//   { target, filter?, stat?, delta?, grant?, poison?, heal?, magicDamage?, from?, to? }
+// target: allies | enemies | front | back | enemyFront | attacker | unit
+// to: last round the effect lasts (omit = whole battle). 'round' = current round only.
+// Signatures: { name, trigger, round?, effects }. trigger: start | roundStart | firstAllyFaint
+export const TAMERS = [
+  {
+    id: 'sunny-shield', name: 'Sunny Shield', race: 'Human Knight-Captain', element: 'neutral',
+    passiveText: '+1 health to all allies',
+    passives: [{ target: 'allies', stat: 'health', delta: 1 }],
+    signature: { name: 'Rally', text: 'When the first ally faints, all allies gain Inspire.', trigger: 'firstAllyFaint',
+      effects: [{ target: 'allies', grant: 'inspire' }] },
+    perk: { id: 'versatile', name: 'Versatile', text: 'After the draft, choose which element gets affinity.' },
+    intro: 'Shields up, smiles on!', win: 'Teamwork makes the dream work!', lose: 'We’ll get them next time~',
+  },
+  {
+    id: 'lulu-lute', name: 'Lulu Lute', race: 'Half-Elf Bard', element: 'neutral',
+    passiveText: '+1 ranged attack to allies',
+    passives: [{ target: 'allies', filter: { type: 'ranged' }, stat: 'attack', delta: 1 }],
+    signature: { name: 'Battle Hymn', text: 'From round 2, all allies +1 speed.', trigger: 'roundStart', round: 2,
+      effects: [{ target: 'allies', stat: 'speed', delta: 1 }] },
+    perk: { id: 'encore', name: 'Encore', text: 'Once, take 2 cards from one pack (it refills with a random common).' },
+    intro: 'La la la~ let’s make some noise!', win: 'Encore! Encore!', lose: 'Off-key today…',
+  },
+  {
+    id: 'fifi-feather', name: 'Fifi Feather', race: 'Elf Wildwarden', element: 'wind',
+    passiveText: 'All allies +1 speed and +1 health',
+    passives: [{ target: 'allies', stat: 'speed', delta: 1 }, { target: 'allies', stat: 'health', delta: 1 }],
+    signature: { name: 'Volley', text: 'Ranged allies gain Snipe for the whole battle.', trigger: 'start',
+      effects: [{ target: 'allies', filter: { type: 'ranged' }, grant: 'snipe' }] },
+    perk: { id: 'keenEye', name: 'Keen Eye', text: 'On pick 1, also see 2 bonus cards and may take one.' },
+    intro: 'Feathers fly, arrows too!', win: 'Bullseye~!', lose: 'The wind changed…',
+  },
+  {
+    id: 'pippy-pocket', name: 'Pippy Pocket', race: 'Halfling Trickster', element: 'wind',
+    passiveText: 'Enemies −1 speed; wind allies +1 health',
+    passives: [{ target: 'enemies', stat: 'speed', delta: -1 }, { target: 'allies', filter: { element: 'wind' }, stat: 'health', delta: 1 }],
+    signature: { name: 'Lucky Dodge', text: 'In rounds 1–2, all allies gain Flying.', trigger: 'start',
+      effects: [{ target: 'allies', grant: 'flying', to: 2 }] },
+    perk: { id: 'pickpocket', name: 'Pickpocket', text: 'Once, swap a card you hold with one in the pack in front of you.' },
+    intro: 'Hehe, what’s in your pocket?', win: 'Yoink! Victory’s mine~', lose: 'Butterfingers!',
+  },
+  {
+    id: 'bonnie-bonk', name: 'Bonnie Bonk', race: 'Dwarf Forgepriest', element: 'earth',
+    passiveText: 'Melee allies +1 armor',
+    passives: [{ target: 'allies', filter: { type: 'melee' }, stat: 'armor', delta: 1 }],
+    signature: { name: 'Rune Wall', text: 'At the start of round 3, the front ally gets +4 armor.', trigger: 'roundStart', round: 3,
+      effects: [{ target: 'front', stat: 'armor', delta: 4 }] },
+    perk: { id: 'forge', name: 'Forge', text: 'After the draft, give one common +1 attack and +1 health.' },
+    intro: 'Bonk first, ask later!', win: 'Forged in victory!', lose: 'Needs more hammering…',
+  },
+  {
+    id: 'big-bo', name: 'Big Bo', race: 'Goliath Stoneguard', element: 'earth',
+    passiveText: '+1 health to the front ally',
+    passives: [{ target: 'front', stat: 'health', delta: 1 }],
+    signature: { name: 'Stand Firm', text: 'The front ally gains Shield for the whole battle.', trigger: 'start',
+      effects: [{ target: 'front', grant: 'shield' }] },
+    perk: { id: 'heavyLifter', name: 'Heavy Lifter', text: 'After the draft, gain a 7th card: a random common.' },
+    intro: 'Big Bo stands. You bounce.', win: 'Unmovable!', lose: 'Bo… got moved.',
+  },
+  {
+    id: 'kiko-cog', name: 'Kiko Cog', race: 'Gnome Tinkerer', element: 'water',
+    passiveText: 'Magic allies +3 health',
+    passives: [{ target: 'allies', filter: { type: 'magic' }, stat: 'health', delta: 3 }],
+    signature: { name: 'Gizmo Bubble', text: 'In rounds 1–3, all allies gain Magic Ward.', trigger: 'start',
+      effects: [{ target: 'allies', grant: 'magicWard', to: 3 }] },
+    perk: { id: 'tinker', name: 'Tinker', text: 'Once, reroll the lowest-rarity card in the pack in front of you.' },
+    intro: 'Goggles on, gizmos go!', win: 'Science wins again~!', lose: 'Back to the workshop…',
+  },
+  {
+    id: 'nami-splash', name: 'Nami Splash', race: 'Triton Tidecaller', element: 'water',
+    passiveText: 'Water allies +2 health; the front ally gains Heal',
+    passives: [{ target: 'allies', filter: { element: 'water' }, stat: 'health', delta: 2 }, { target: 'front', grant: 'heal', aura: true }],
+    signature: { name: 'Tidal Surge', text: 'At battle start, the enemy in front gets −2 speed for the battle.', trigger: 'start',
+      effects: [{ target: 'enemyFront', stat: 'speed', delta: -2 }] },
+    perk: { id: 'tidePool', name: 'Tide Pool', text: 'After the draft, swap 1 card for a random card of the same rarity.' },
+    intro: 'Splish splash, here comes the wave!', win: 'Washed away~!', lose: 'Low tide…',
+  },
+  {
+    id: 'rory-roar', name: 'Rory Roar', race: 'Dragonborn Flamecaller', element: 'fire',
+    passiveText: 'Fire allies +1 attack',
+    passives: [{ target: 'allies', filter: { element: 'fire' }, stat: 'attack', delta: 1 }],
+    signature: { name: 'Dragon Breath', text: 'At battle start, the enemy in front gets Burn (Poison).', trigger: 'start',
+      effects: [{ target: 'enemyFront', poison: true }] },
+    perk: { id: 'hoard', name: 'Hoard', text: 'Your opened pack upgrades 1 common to a rare.' },
+    intro: 'RAWR! …that means hi.', win: 'Toasty victory!', lose: 'My flame… fizzled…',
+  },
+  {
+    id: 'gogo-grr', name: 'Gogo Grr', race: 'Half-Orc Warchief', element: 'fire',
+    passiveText: 'Melee allies +1 attack and +2 health',
+    passives: [{ target: 'allies', filter: { type: 'melee' }, stat: 'attack', delta: 1 }, { target: 'allies', filter: { type: 'melee' }, stat: 'health', delta: 2 }],
+    signature: { name: 'Savage Blow', text: 'In rounds 1–3, melee allies gain Piercing.', trigger: 'start',
+      effects: [{ target: 'allies', filter: { type: 'melee' }, grant: 'piercing', to: 3 }] },
+    perk: { id: 'intimidate', name: 'Intimidate', text: 'Once, burn a card in the pack you pass (it’s replaced by a random common).' },
+    intro: 'Grr! Let’s bonk!', win: 'BONK SUPREME!', lose: 'Grr… good fight.',
+  },
+  {
+    id: 'mimi-moon', name: 'Mimi Moon', race: 'Tiefling Hexblade', element: 'spooky',
+    passiveText: 'Enemies −1 health',
+    passives: [{ target: 'enemies', stat: 'health', delta: -1 }],
+    signature: { name: 'Hellish Rebuke', text: 'When the first ally faints, the enemy in front is Stunned.', trigger: 'firstAllyFaint',
+      effects: [{ target: 'enemyFront', stun: true }] },
+    perk: { id: 'darkPact', name: 'Dark Pact', text: 'Once, preview the next pack before it reaches you.' },
+    intro: 'Um… h-hello. Let’s fight.', win: 'The moon smiles on me~', lose: 'S-sorry…',
+  },
+  {
+    id: 'kuro-kage', name: 'Kuro Kage', race: 'Dark Elf Shadowblade', element: 'spooky',
+    passiveText: 'Enemies −1 armor',
+    passives: [{ target: 'enemies', stat: 'armor', delta: -1 }],
+    signature: { name: 'Shadow Step', text: 'In rounds 1–2, melee allies gain Sneak.', trigger: 'start',
+      effects: [{ target: 'allies', filter: { type: 'melee' }, grant: 'sneak', to: 2 }] },
+    perk: { id: 'poisonedGift', name: 'Poisoned Gift', text: 'Once, mark a card in the pack you pass: whoever takes it gets −1 health on it.' },
+    intro: '…You won’t see me coming.', win: 'Vanished into victory.', lose: '…Tch.',
+  },
+];
+
+export const TAMERS_BY_ID = Object.fromEntries(TAMERS.map((t) => [t.id, t]));

@@ -1,0 +1,40 @@
+// Sprite registry: rasterize any card monster, Tamer or UI icon into { w, h, grid, pal }.
+import { Pix, BASE_PALETTE } from './pixel.js';
+import { MONSTERS } from './monsters.js';
+import { TAMERS } from './tamers.js';
+import { face } from './kit.js';
+
+// Small UI sprites (Pako the mascot, pixel stars, sparkles, rarity gems).
+export const ICONS = {
+  pako: {
+    size: 32,
+    pal: { b: '#ff9ac8', a: '#d8dce8', c: '#ffd0e6', d: '#c8508a', g: '#ffe36e' },
+    draw: (p) => {
+      p.both((q) => { q.ellipse(4.8, 17, 2, 2.8, 'b'); q.ellipse(11.5, 30, 2.4, 1.3, 'd'); });
+      p.rect(7, 5, 18, 23, 'b');
+      p.rect(7, 2.5, 18, 3, 'a'); p.rect(7, 26.5, 18, 3, 'a');
+      for (let x = 7; x < 25; x += 2) { p.dot(x, 2, null); p.dot(x + 1, 29, null); }
+      p.poly([[7, 22], [25, 9], [25, 13], [7, 26]], 'c', ['b']);
+      p.stamp(['..g..', '.ggg.', 'ggggg', '.g.g.'], 18, 20);
+      face(p, { y: 10, dx: 3.5, mouth: 'open', my: 15, by: 14, bdx: 6 });
+    },
+  },
+  star: { size: 9, pal: { y: '#ffe36e' }, draw: (p) => p.stamp(['....y....', '...yyy...', 'yyyyyyyyy', '.yyyyyyy.', '..yyyyy..', '..yy.yy..', '.y.....y.'], 0, 1) },
+  sparkle: { size: 7, pal: {}, draw: (p) => p.stamp(['...p...', '...p...', '..ppp..', 'ppp.ppp', '..ppp..', '...p...', '...p...'], 0, 0, { p: 'n' }) },
+  'gem-common': { size: 7, pal: { g: '#b8b4c4' }, draw: (p) => p.stamp(['.ggggg.', 'gggggggg', '.ggggg.', '..ggg..', '...g...'], 0, 1) },
+  'gem-rare': { size: 7, pal: { g: '#4a9af0' }, draw: (p) => p.stamp(['.ggggg.', 'gggggggg', '.ggggg.', '..ggg..', '...g...'], 0, 1) },
+  'gem-epic': { size: 7, pal: { g: '#a05af0' }, draw: (p) => p.stamp(['.ggggg.', 'gggggggg', '.ggggg.', '..ggg..', '...g...'], 0, 1) },
+  'gem-legendary': { size: 7, pal: { g: '#ffc23a' }, draw: (p) => p.stamp(['.ggggg.', 'gggggggg', '.ggggg.', '..ggg..', '...g...'], 0, 1) },
+};
+
+export const SPRITE_IDS = [...Object.keys(MONSTERS), ...Object.keys(TAMERS)];
+
+export function rasterize(id) {
+  const m = MONSTERS[id]; const t = TAMERS[id]; const icon = ICONS[id];
+  const def = m || t || icon;
+  if (!def) return null;
+  const size = m ? 32 : t ? 48 : icon.size;
+  const p = new Pix(size, size);
+  def.draw(p);
+  return { id, w: size, h: size, grid: p.g, pal: { ...BASE_PALETTE, ...def.pal }, kind: m ? 'monster' : t ? 'tamer' : 'icon' };
+}

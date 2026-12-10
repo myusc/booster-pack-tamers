@@ -1,0 +1,52 @@
+# ✨ Booster Pack Tamers
+
+A cute 4-player booster-draft auto-battler for the browser. Rip packs, draft chibi monsters, set Trap Spells, and battle your friends for the Sparkle Cup.
+
+- **Play with friends**: one person creates a room and shares the 5-letter code. Empty seats are filled by bots.
+- **Practice**: play against 3 bots, entirely in your browser.
+- **Share replays**: every battle has a 🔗 *Share replay* link that anyone can watch. No account is needed and nothing is stored on a server.
+
+The full design is in [SPEC.md](SPEC.md).
+
+## Run it
+
+You need [Node.js](https://nodejs.org) 20 or newer. There are no packages to install.
+
+```powershell
+npm start
+```
+
+Open http://localhost:5173. Friends on the same Wi-Fi can join at `http://<your-computer's-IP>:5173`.
+
+```powershell
+npm test
+```
+
+```powershell
+node tools/balance-sim.js 10000
+```
+
+Settings come from environment variables: `PORT` (default 5173), `HOST` (default: all interfaces) and `TIMER_SCALE` (e.g. `0.2` for fast test games).
+
+## Deploying
+
+The game is one small Node process with no dependencies, so any host that runs Node and supports **WebSockets** works. Examples include Render, Railway, Fly.io, or a VPS behind Caddy or nginx.
+
+- **Run exactly one instance.** Rooms live in that process's memory, so don't scale to several instances, and turn off autoscaling.
+- Start command: `npm start`. The host's `PORT` variable is respected.
+- Health check: `GET /healthz` returns `{"ok":true,"rooms":N}`.
+- Serve over **HTTPS**. The client switches to `wss://` automatically.
+- WebSocket path: `/ws`. If you use a reverse proxy, it must forward `Upgrade` and `Connection` headers on that path.
+- Redeploying ends games in progress, since rooms are in memory. The server shuts down cleanly on `SIGTERM`.
+
+A `Dockerfile` is included (Node 22 Alpine, port 8080, runs as a non-root user):
+
+```powershell
+docker build -t booster-pack-tamers .
+```
+
+```powershell
+docker run -p 8080:8080 booster-pack-tamers
+```
+
+Only `index.html`, `replay.html` and `src/` are served. Server code, tests, tools and docs are never exposed.

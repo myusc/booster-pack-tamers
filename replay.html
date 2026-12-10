@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Replay · Booster Pack Tamers</title>
+  <meta name="description" content="Watch a Booster Pack Tamers battle replay.">
+  <link rel="stylesheet" href="src/client/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="./">✨ Booster Pack Tamers</a>
+    <span class="status"></span>
+    <button id="sound-btn" class="small ghost sound-btn" aria-label="Sound settings">🔊</button>
+    <span class="tag">Replay</span>
+  </header>
+  <main id="app"><div class="panel center"><p class="muted">Loading the replay…</p></div></main>
+  <div id="toast" class="toast" role="status"></div>
+  <div id="sound-panel" class="sound-panel" role="dialog" aria-label="Sound settings" hidden></div>
+  <script type="module" src="src/client/replay.js"></script>
+</body>
+</html>
