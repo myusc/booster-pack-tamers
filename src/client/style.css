@@ -483,17 +483,16 @@ a.logo { text-decoration: none; }
 }
 
 /* ---------- M7: orientation ----------
-   Battles are wide, the other screens are tall: battles fill the screen when a phone is turned sideways,
-   and upright phones get a one-time hint. Nothing is forced, since phones can't reliably lock orientation. */
-.rotate-hint { display: none; }
+   Battles are wide, the other screens are tall. On phones a battle always shows in landscape, full screen:
+   - phone held sideways: the battle simply fills the screen;
+   - phone held upright: the battle is drawn turned a quarter-turn, so you just turn the phone to watch.
+     Browsers can't lock the screen to landscape (iPhones never allow it), so this works with auto-rotate on or off.
+   The menus, draft and lineup stay upright. */
 .fs-btn { display: none; }
 @media (pointer: coarse) { .fs-btn { display: inline-block; } }
-@media (orientation: portrait) and (max-width: 560px) and (pointer: coarse) {
-  .rotate-hint { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;
-    background: #fff6c8; border: 2px solid var(--gold); border-radius: 12px; padding: 4px 4px 4px 10px; font-size: .82rem; font-weight: 700; }
-}
 .topbar { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
 .emote-bar { margin-left: env(safe-area-inset-left); margin-bottom: env(safe-area-inset-bottom); }
+body { --bw: 100vw; --bh: 100dvh; }   /* the battle's width and height on screen */
 
 /* Short, wide screens = a phone held sideways. */
 @media (orientation: landscape) and (max-height: 500px) {
@@ -503,13 +502,16 @@ a.logo { text-decoration: none; }
   .fan-card .px-big { width: 96px; height: 96px; }
   .sound-panel { max-height: 90dvh; overflow: auto; top: 44px; }
   .overlay-card { max-height: 90dvh; }
+}
 
+/* Full-screen landscape battle: phones held sideways, and upright phones (turned by the rules further down). */
+@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) and (pointer: coarse) {
   /* The battle takes the whole screen. */
   body.in-battle .topbar, body.in-battle .battle-panel > h2, body.in-battle .battle-panel > p:not(.warn) { display: none; }
   body.in-battle .battle-panel > .warn { margin: 0; padding: 2px 10px; font-size: .72rem; }
   body.in-battle main { padding: 0; max-width: none; margin: 0; }
   body.in-battle .battle-panel { padding: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
-  body.in-battle .stage { height: 100dvh; min-height: 0; border: 0; border-radius: 0; display: flex; flex-direction: column;
+  body.in-battle .stage { height: var(--bh); min-height: 0; border: 0; border-radius: 0; display: flex; flex-direction: column;
     padding: 4px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left)); }
   body.in-battle .stage-top { flex-wrap: nowrap; gap: 4px; }
   body.in-battle .stage-top .chip { padding: 2px 8px; font-size: .72rem; white-space: nowrap; }
@@ -532,10 +534,21 @@ a.logo { text-decoration: none; }
   body.in-battle .emote-bar { flex-direction: column; left: 4px; bottom: auto; top: 50%; transform: translateY(-50%); padding: 4px 2px; opacity: .85; }
   /* The result pops up over the field instead of below it. */
   body.in-battle #after:not(:empty) { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30;
-    width: min(520px, 92vw); max-height: 92dvh; overflow: auto; background: var(--panel); border: 3px solid var(--line);
+    width: min(520px, calc(var(--bw) * .92)); max-height: calc(var(--bh) * .92); overflow: auto; background: var(--panel); border: 3px solid var(--line);
     border-radius: 18px; padding: 8px 16px 12px; box-shadow: 0 10px 40px rgba(59, 33, 66, .35); }
   body.in-battle #after .result { font-size: 1.3rem; margin: 4px 0; }
   body.in-battle #after p { margin: 4px 0; }
+}
+
+/* Upright phone: turn the battle a quarter-turn clockwise so it reads correctly with the phone held sideways. */
+@media (orientation: portrait) and (max-width: 560px) and (pointer: coarse) {
+  body.in-battle { --bw: 100dvh; --bh: 100vw; overflow: hidden; }
+  body.in-battle .battle-panel { position: fixed; top: 0; left: 100vw; width: 100dvh; height: 100vw; z-index: 25; overflow: hidden;
+    transform-origin: top left; transform: rotate(90deg); background: var(--panel); }
+  body.in-battle .stage { padding: 4px max(8px, env(safe-area-inset-bottom)) 4px max(8px, env(safe-area-inset-top)); }
+  /* Stickers sit along the battle's left edge, which is the top of the upright screen. */
+  body.in-battle .emote-bar { flex-direction: row; top: 4px; left: 50%; bottom: auto; transform: translateX(-50%); padding: 2px 4px; z-index: 26; }
+  body.in-battle .emote-bar .emote { transform: rotate(90deg); }
 }
 
 /* ---------- Version, QR sharing, How to Play ---------- */

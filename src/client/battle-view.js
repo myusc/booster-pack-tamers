@@ -17,8 +17,6 @@ const DURATION = {
   retaliate: 520, nap: 520, unique: 1000, survive: 700, faint: 720, sudden: 900,
 };
 const PROJECTILE = { ranged: '🏹', magic: '✨' };
-const ROTATE_KEY = 'tamers.rotateHintSeen';
-function rotateHintSeen() { try { return localStorage.getItem(ROTATE_KEY) === '1'; } catch { return true; } }
 
 // Fullscreen helps phones (no address bar). Android can also lock to landscape there; iPhones can't, so the
 // button is only offered where fullscreen exists, and a failed lock is ignored.
@@ -43,13 +41,9 @@ export class BattleViewer {
     this.flags = {};
     this.reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     this.build();
-    // M7: the rotate hint and the fullscreen button are handled here, so the game and the replay page share them.
+    // M7: the fullscreen and pause buttons are handled here, so the game and the replay page share them.
     this.c.addEventListener('click', (ev) => {
       const a = ev.target.closest('[data-action]')?.dataset.action;
-      if (a === 'dismiss-rotate') {
-        try { localStorage.setItem(ROTATE_KEY, '1'); } catch { /* private mode */ }
-        this.q('.rotate-hint')?.remove();
-      }
       if (a === 'fullscreen') toggleFullscreen();
       if (a === 'pause') this.setPaused(!this.paused);
     });
@@ -77,10 +71,8 @@ export class BattleViewer {
         <div class="bline" data-line="${s}"></div>
       </div>`;
     };
-    const hint = rotateHintSeen() ? '' : `<div class="rotate-hint">🔄 Turn your phone sideways for a bigger battle
-      <button class="small ghost" data-action="dismiss-rotate" aria-label="Hide this tip">✕</button></div>`;
     const fs = document.fullscreenEnabled ? '<button class="small ghost fs-btn" data-action="fullscreen" aria-label="Full screen">⛶</button>' : '';
-    this.c.innerHTML = `${hint}<div class="stage bf-${field.id} has-backdrop" style="--bd: url(${backdropUrl(field.id)})">
+    this.c.innerHTML = `<div class="stage bf-${field.id} has-backdrop" style="--bd: url(${backdropUrl(field.id)})">
       <div class="stage-top">
         <span class="chip">${field.icon} ${esc(field.name)}</span>
         <span class="chip round-chip" data-round>Ready…</span>
@@ -372,10 +364,13 @@ export class BattleViewer {
     }
   }
 
+  // A unit's center in the stage's own coordinates. Offsets (not screen rects) stay right when the
+  // whole battle is drawn rotated on an upright phone.
   center(el) {
-    const r = el.getBoundingClientRect();
-    const s = this.c.querySelector('.stage').getBoundingClientRect();
-    return { x: r.left + r.width / 2 - s.left, y: r.top + r.height / 2 - s.top };
+    const stage = this.c.querySelector('.stage');
+    let x = el.offsetWidth / 2; let y = el.offsetHeight / 2;
+    for (let n = el; n && n !== stage; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return { x, y };
   }
 
   lunge(from, to, ms) {

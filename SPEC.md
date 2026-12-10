@@ -677,7 +677,8 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 **Orientation**
 - No orientation is forced. iPhones ignore orientation locks in the browser, and the draft, lineup and results screens are tall lists that suit an upright phone.
 - Battles are wide, so a phone held sideways (landscape, at most 500px tall) gets a full-screen battle: the topbar and title are hidden, the stage fills the screen, monsters are 60px, and the sticker bar becomes a strip down the left edge. The battle result pops up over the field.
-- Upright phones see a one-time hint during battles ("Turn your phone sideways…"). Its ✕ is remembered in `localStorage` (`tamers.rotateHintSeen`).
+- **Upright phones get landscape battles automatically**: the battle panel is drawn turned 90° clockwise (CSS `rotate(90deg)`), full screen, so the player just turns the phone. This works with auto-rotate on or off and on iPhones, which can't lock orientation. Turning the phone for real switches to the normal landscape layout, which looks the same. Menus, draft and lineup stay upright. (This replaced the earlier "turn your phone sideways" tip.)
+- Unit positions for lunges and projectiles are measured with layout offsets inside the stage, not screen rectangles, so the animations still aim correctly when the battle is rotated.
 - Touch devices that support fullscreen (Android) get a ⛶ button: fullscreen, plus a landscape lock where the browser allows it.
 - The hint and the fullscreen button live in the Battle Viewer, so the game and `replay.html` share them. `viewport-fit=cover` with safe-area padding keeps controls clear of phone notches.
 - Checked at 812×375 and 667×375 (sideways; every unit is on screen with no scrolling) and at 375×812 (upright). Desktop is unchanged.
