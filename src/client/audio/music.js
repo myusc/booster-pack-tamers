@@ -102,6 +102,7 @@ function fadeOut(c) {
 function start(id) {
   const ctx = audio();
   if (!ctx || !TRACKS[id]) return;
+  paused = false;                      // a new track always plays
   fadeOut(current);
   const out = ctx.createGain();
   out.gain.value = 1;
@@ -122,6 +123,27 @@ export function playMusic(id) {
 }
 
 export function stopMusic() { playMusic(null); }
+
+// Pause and resume the current track in place (used by the battle's pause button).
+// Notes already queued are silenced by a quick fade; resuming continues from the same step.
+let paused = false;
+export function setMusicPaused(p) {
+  const ctx = audio();
+  if (!ctx || !current || p === paused) return;
+  paused = p;
+  if (p) {
+    clearInterval(current.timer);
+    current.timer = null;
+    current.out.gain.cancelScheduledValues(ctx.currentTime);
+    current.out.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.03);
+  } else {
+    current.out.gain.cancelScheduledValues(ctx.currentTime);
+    current.out.gain.setTargetAtTime(1, ctx.currentTime + 0.05, 0.02);
+    current.nextTime = ctx.currentTime + 0.12;
+    current.timer = setInterval(tick, TICK_MS);
+  }
+}
+export const musicPaused = () => paused;
 export const musicPlaying = () => current?.id || null;
 export const BAR_SECONDS = (id) => (60 / TRACKS[id].bpm / 4) * STEPS_PER_BAR;
 

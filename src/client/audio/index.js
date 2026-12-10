@@ -1,9 +1,9 @@
 // Audio entry point (M6): re-exports the synth pieces and builds the 🔊 sound settings panel.
 import { settings, setSetting, installAudioUnlock, unlock } from './engine.js';
 import { sfx, chirp } from './sfx.js';
-import { playMusic, stopMusic } from './music.js';
+import { playMusic, stopMusic, setMusicPaused } from './music.js';
 
-export { sfx, chirp, playMusic, stopMusic };
+export { sfx, chirp, playMusic, stopMusic, setMusicPaused };
 
 const SLIDERS = [['master', 'Master'], ['music', 'Music'], ['sfx', 'Sound effects']];
 

@@ -6,9 +6,19 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import crypto from 'node:crypto';
+import { networkInterfaces } from 'node:os';
 import { acceptUpgrade } from './ws.js';
 import { Room } from './room.js';
 import { TIMERS } from '../src/shared/tuning.js';
+
+// Private IPv4 addresses of this computer (home Wi-Fi first), for "scan to join" on the same network.
+export function lanAddresses() {
+  const ips = Object.values(networkInterfaces()).flat()
+    .filter((a) => a && (a.family === 'IPv4' || a.family === 4) && !a.internal)
+    .map((a) => a.address)
+    .filter((ip) => /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(ip));
+  return ips.sort((a, b) => Number(!a.startsWith('192.168.')) - Number(!b.startsWith('192.168.')));
+}
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TYPES = {
@@ -20,7 +30,7 @@ const TYPES = {
   '.png': 'image/png',
 };
 // Only the game client is served — not the server code, tools, tests or docs.
-const PUBLIC = ['index.html', 'replay.html', `src${sep}`];
+const PUBLIC = ['index.html', 'replay.html', 'howto.html', `src${sep}`];
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O, to avoid mix-ups with 1 and 0
 
 export function cleanName(name) {
@@ -60,6 +70,13 @@ export function startServer({ port = 5173, host, timerScale = 1, log = console.l
       const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       if (urlPath === '/healthz') { // for hosting platforms' health checks
         res.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify({ ok: true, rooms: rooms.size }));
+        return;
+      }
+      if (urlPath === '/lan') { // the Wi-Fi address for QR codes; only told to the computer running the server
+        // Behind a proxy every request looks local, so a forwarded request never gets an answer.
+        const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) && !req.headers['x-forwarded-for'];
+        const urls = local ? lanAddresses().map((ip) => `http://${ip}:${server.address().port}`) : [];
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }).end(JSON.stringify({ urls }));
         return;
       }
       const rel = normalize(urlPath === '/' ? '/index.html' : urlPath).replace(/^([/\\])+/, '');

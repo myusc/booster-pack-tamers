@@ -5,7 +5,7 @@ import { BATTLEFIELDS_BY_ID } from '../shared/data/rules.js';
 import { ART, spriteImg, installPixelStyles } from './sprites.js';
 import { BattleViewer } from './battle-view.js';
 import { describe, abilityBadge, esc } from './battle-text.js';
-import { sfx, chirp, playMusic, stopMusic, installSound } from './audio/index.js';
+import { sfx, chirp, playMusic, stopMusic, setMusicPaused, installSound } from './audio/index.js';
 
 const app = document.getElementById('app');
 let viewer = null;
@@ -46,11 +46,12 @@ function start() {
     <div id="stage"></div>
     <div id="after"></div>
   </div>`;
+  document.body.classList.add('in-battle');
   viewer?.destroy();
   viewer = new BattleViewer(document.getElementById('stage'), {
     record, names: nm, tamers: { A: tamer('A'), B: tamer('B') }, me: null,
     describe, art: ART, sprite: spriteImg, abilityBadge, sfx, chirp,
-    speed, onSpeed: (s) => { speed = s; },
+    speed, onSpeed: (s) => { speed = s; }, onPause: setMusicPaused,
     onEnd: () => {
       const win = tamer(result.winner);
       stopMusic();
@@ -59,7 +60,7 @@ function start() {
       document.getElementById('after').innerHTML = `
         <div class="result win">${esc(nm[result.winner])} wins! 🎉</div>
         <p class="center muted"><i>${esc(win.name)}: “${esc(win.win)}”</i></p>
-        <div class="actions"><button data-action="again">▶ Watch again</button> <a class="button ghost" href="./">Play Booster Pack Tamers</a></div>`;
+        <div class="actions"><button data-action="again">▶ Watch again</button> <a class="button ghost" href="./">Play Booster Pack Tamers</a> <a class="button ghost" href="howto.html">📖 How to play</a></div>`;
     },
   });
   playMusic(replay.stage === 'final' ? 'final' : 'battle');

@@ -481,3 +481,113 @@ a.logo { text-decoration: none; }
   .fightbar.over b { color: var(--lose); }
   .emote-bar .emote { padding: 4px 6px; }
 }
+
+/* ---------- M7: orientation ----------
+   Battles are wide, the other screens are tall: battles fill the screen when a phone is turned sideways,
+   and upright phones get a one-time hint. Nothing is forced, since phones can't reliably lock orientation. */
+.rotate-hint { display: none; }
+.fs-btn { display: none; }
+@media (pointer: coarse) { .fs-btn { display: inline-block; } }
+@media (orientation: portrait) and (max-width: 560px) and (pointer: coarse) {
+  .rotate-hint { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px;
+    background: #fff6c8; border: 2px solid var(--gold); border-radius: 12px; padding: 4px 4px 4px 10px; font-size: .82rem; font-weight: 700; }
+}
+.topbar { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
+.emote-bar { margin-left: env(safe-area-inset-left); margin-bottom: env(safe-area-inset-bottom); }
+
+/* Short, wide screens = a phone held sideways. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .topbar { padding-top: 4px; padding-bottom: 4px; }
+  .fan-card { max-height: 92dvh; overflow: auto; padding: 10px 20px; }
+  .fan-title { font-size: 1.6rem; }
+  .fan-card .px-big { width: 96px; height: 96px; }
+  .sound-panel { max-height: 90dvh; overflow: auto; top: 44px; }
+  .overlay-card { max-height: 90dvh; }
+
+  /* The battle takes the whole screen. */
+  body.in-battle .topbar, body.in-battle .battle-panel > h2, body.in-battle .battle-panel > p:not(.warn) { display: none; }
+  body.in-battle .battle-panel > .warn { margin: 0; padding: 2px 10px; font-size: .72rem; }
+  body.in-battle main { padding: 0; max-width: none; margin: 0; }
+  body.in-battle .battle-panel { padding: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
+  body.in-battle .stage { height: 100dvh; min-height: 0; border: 0; border-radius: 0; display: flex; flex-direction: column;
+    padding: 4px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left)); }
+  body.in-battle .stage-top { flex-wrap: nowrap; gap: 4px; }
+  body.in-battle .stage-top .chip { padding: 2px 8px; font-size: .72rem; white-space: nowrap; }
+  body.in-battle .stage-top .speed button { padding: 2px 8px; font-size: .72rem; }
+  body.in-battle .arena { flex: 1; min-height: 0; margin-top: 4px; align-items: stretch; gap: 4px; }
+  body.in-battle .bside { display: flex; flex-direction: column; min-height: 0; }
+  body.in-battle .bside-head { font-size: .74rem; padding: 1px 6px; margin-bottom: 2px; flex-wrap: nowrap; white-space: nowrap; }
+  body.in-battle .bside-head .px-inline { width: 20px; height: 20px; }
+  body.in-battle .bline { flex: 1; height: auto; min-height: 0; }
+  body.in-battle .bunit { width: 76px; margin-left: -38px; }
+  body.in-battle .bunit .px-battle { width: 60px; height: 60px; }
+  body.in-battle .bunit .bsprite::after { width: 60px; margin-left: -30px; height: 13px; bottom: -6px; }
+  body.in-battle .bunit .bname { display: none; }
+  body.in-battle .bunit .bstats { margin-top: 6px; font-size: .55rem; }
+  body.in-battle .banner { font-size: 1.1rem; padding: 6px 16px; }
+  body.in-battle .pako-stage { left: max(8px, env(safe-area-inset-left)); bottom: 4px; }
+  body.in-battle .pako-stage .bubble { font-size: .72rem; max-width: 240px; }
+  body.in-battle .log-wrap { padding: 6px 12px; }
+  /* Stickers: a small strip down the left edge, clear of the front rows. */
+  body.in-battle .emote-bar { flex-direction: column; left: 4px; bottom: auto; top: 50%; transform: translateY(-50%); padding: 4px 2px; opacity: .85; }
+  /* The result pops up over the field instead of below it. */
+  body.in-battle #after:not(:empty) { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30;
+    width: min(520px, 92vw); max-height: 92dvh; overflow: auto; background: var(--panel); border: 3px solid var(--line);
+    border-radius: 18px; padding: 8px 16px 12px; box-shadow: 0 10px 40px rgba(59, 33, 66, .35); }
+  body.in-battle #after .result { font-size: 1.3rem; margin: 4px 0; }
+  body.in-battle #after p { margin: 4px 0; }
+}
+
+/* ---------- Version, QR sharing, How to Play ---------- */
+.version { margin: 14px 0 0; opacity: .8; }
+.home-links { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 16px; }
+.qr-box { display: inline-block; background: #fff; border: 3px solid var(--line); border-radius: 16px; padding: 6px; line-height: 0; }
+.qr-box .qr { width: min(260px, 70vw); height: auto; image-rendering: pixelated; }
+.qr-box.small-qr .qr { width: 150px; }
+.share-card h2 { margin-top: 0; }
+.share-url { word-break: break-all; }
+.room-share { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; text-align: left; margin: 10px 0; }
+.room-share p { max-width: 320px; margin: 0; }
+.room-share code { word-break: break-all; }
+
+.howto section { margin-top: 26px; scroll-margin-top: 64px; }
+.howto h2 { border-bottom: 2px dashed var(--line); padding-bottom: 4px; }
+.toc { position: sticky; top: 0; z-index: 10; display: flex; gap: 6px; flex-wrap: wrap; padding: 8px 0; background: var(--panel); }
+.toc a { text-decoration: none; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 999px; padding: 3px 10px; font-weight: 700; font-size: .85rem; }
+.toc a:hover { border-color: var(--pink); }
+.steps { list-style: none; padding: 0; display: grid; gap: 10px; counter-reset: step; }
+.steps li, .rule { display: flex; gap: 10px; align-items: flex-start; background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.step-icon { font-size: 1.5rem; line-height: 1; flex: none; width: 32px; text-align: center; }
+.rule-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.card-explain { align-items: center; margin-top: 8px; }
+.legend { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; }
+ul.plain { list-style: none; padding: 0; display: grid; gap: 6px; }
+ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12px; padding: 6px 10px; }
+.abilities .ab { vertical-align: middle; margin-right: 4px; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.filters button.on { background: var(--pink); color: #fff; }
+.card-group[hidden] { display: none; }
+@media (max-width: 760px) {
+  .toc { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -8px; padding: 6px 8px; }
+  .toc a { white-space: nowrap; flex: none; }
+  .howto .tamer { width: 100%; }
+}
+
+/* Pause: idle bobbing freezes and a "Paused" tag shows over the field. */
+.stage.paused *, .stage.paused *::after { animation-play-state: paused !important; }
+.stage.paused::after { content: "⏸ Paused"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8;
+  background: rgba(255, 255, 255, .92); color: var(--ink); border: 3px solid var(--line); border-radius: 999px; padding: 6px 18px;
+  font-weight: 900; font-size: 1.2rem; pointer-events: none; }
+.speed .pause-btn.on { background: var(--pink); color: #fff; }
+
+/* Damage numbers: big, outlined so they read on every battlefield, popping in before they drift up. */
+.float { top: 34%; font-size: 1.5rem; line-height: 1; letter-spacing: .5px; text-shadow: none;
+  -webkit-text-stroke: 5px #fff; paint-order: stroke fill; filter: drop-shadow(0 2px 0 rgba(59, 33, 66, .45)); }
+.float.dmg { font-size: 2rem; color: #ff2d55; }
+.float.armor { font-size: 1.4rem; color: #4f6a85; }
+.float.heal { font-size: 1.8rem; color: #19a463; }
+.float.miss { font-size: 1.15rem; color: #7a6c86; }
+.float.status, .float.grant { font-size: 1.6rem; -webkit-text-stroke: 0; }
+.float.star { font-size: 1.2rem; }
+.bunit.has-float { z-index: 20 !important; }
+@media (max-width: 760px) { .float.dmg { font-size: 1.6rem; } .float { font-size: 1.25rem; } .float.heal { font-size: 1.45rem; } }

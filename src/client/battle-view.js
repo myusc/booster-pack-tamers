@@ -17,6 +17,18 @@ const DURATION = {
   retaliate: 520, nap: 520, unique: 1000, survive: 700, faint: 720, sudden: 900,
 };
 const PROJECTILE = { ranged: '🏹', magic: '✨' };
+const ROTATE_KEY = 'tamers.rotateHintSeen';
+function rotateHintSeen() { try { return localStorage.getItem(ROTATE_KEY) === '1'; } catch { return true; } }
+
+// Fullscreen helps phones (no address bar). Android can also lock to landscape there; iPhones can't, so the
+// button is only offered where fullscreen exists, and a failed lock is ignored.
+async function toggleFullscreen() {
+  if (document.fullscreenElement) { await document.exitFullscreen?.().catch(() => {}); return; }
+  try {
+    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    await screen.orientation?.lock?.('landscape').catch(() => {});
+  } catch { /* not allowed here */ }
+}
 
 export class BattleViewer {
   constructor(container, opts) {
@@ -31,6 +43,23 @@ export class BattleViewer {
     this.flags = {};
     this.reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     this.build();
+    // M7: the rotate hint and the fullscreen button are handled here, so the game and the replay page share them.
+    this.c.addEventListener('click', (ev) => {
+      const a = ev.target.closest('[data-action]')?.dataset.action;
+      if (a === 'dismiss-rotate') {
+        try { localStorage.setItem(ROTATE_KEY, '1'); } catch { /* private mode */ }
+        this.q('.rotate-hint')?.remove();
+      }
+      if (a === 'fullscreen') toggleFullscreen();
+      if (a === 'pause') this.setPaused(!this.paused);
+    });
+    // Space pauses and resumes too (not while typing).
+    this.onKey = (ev) => {
+      if (ev.code !== 'Space' || this.done || ev.target.closest?.('input, textarea, button, select')) return;
+      ev.preventDefault();
+      this.setPaused(!this.paused);
+    };
+    document.addEventListener('keydown', this.onKey);
   }
 
   // ---------- DOM ----------
@@ -48,15 +77,20 @@ export class BattleViewer {
         <div class="bline" data-line="${s}"></div>
       </div>`;
     };
-    this.c.innerHTML = `<div class="stage bf-${field.id} has-backdrop" style="--bd: url(${backdropUrl(field.id)})">
+    const hint = rotateHintSeen() ? '' : `<div class="rotate-hint">🔄 Turn your phone sideways for a bigger battle
+      <button class="small ghost" data-action="dismiss-rotate" aria-label="Hide this tip">✕</button></div>`;
+    const fs = document.fullscreenEnabled ? '<button class="small ghost fs-btn" data-action="fullscreen" aria-label="Full screen">⛶</button>' : '';
+    this.c.innerHTML = `${hint}<div class="stage bf-${field.id} has-backdrop" style="--bd: url(${backdropUrl(field.id)})">
       <div class="stage-top">
         <span class="chip">${field.icon} ${esc(field.name)}</span>
         <span class="chip round-chip" data-round>Ready…</span>
         <span class="chip">💎 ${r.cond.manaCap}</span>
         <span class="speed">
+          <button class="small ghost pause-btn" data-action="pause" aria-label="Pause" title="Pause (Space)">⏸</button>
+          <button class="small ghost" data-action="speed" data-speed="0.5" aria-label="Half speed">½×</button>
           <button class="small ghost" data-action="speed" data-speed="1">1×</button>
           <button class="small ghost" data-action="speed" data-speed="2">2×</button>
-          <button class="small ghost" data-action="skip">Skip ⏭</button>
+          <button class="small ghost" data-action="skip">Skip ⏭</button>${fs}
         </span>
       </div>
       <div class="arena">${side('A')}<div class="vs-mark">VS</div>${side('B')}</div>
@@ -140,9 +174,40 @@ export class BattleViewer {
 
   ms(type) { return (DURATION[type] || 0) / this.speed; }
 
+  // Pausing stops the clock between moves; a move already playing finishes, and idle animations freeze.
+  setPaused(p) {
+    if (this.done) p = false;
+    if (p !== !!this.paused) this.o.onPause?.(p);   // e.g. pause the music too
+    this.paused = p;
+    this.q('.stage')?.classList.toggle('paused', p);
+    const b = this.q('.pause-btn');
+    if (b) { b.textContent = p ? '▶' : '⏸'; b.setAttribute('aria-label', p ? 'Resume' : 'Pause'); b.classList.toggle('on', p); }
+  }
+
+  // Resolves true after ms of un-paused time, or false if playback was skipped or replaced.
   sleep(ms) {
     const tok = this.token;
-    return new Promise((res) => setTimeout(() => res(tok === this.token), ms));
+    return new Promise((res) => {
+      let left = ms;
+      let last = performance.now();
+      const tick = () => {
+        if (tok !== this.token) { res(false); return; }
+        const now = performance.now();
+        if (!this.paused) left -= now - last;
+        last = now;
+        if (left <= 0) res(true);
+        else setTimeout(tick, Math.min(left, 60));
+      };
+      setTimeout(tick, Math.min(ms, 60));
+    });
+  }
+
+  waitWhilePaused() {
+    const tok = this.token;
+    return new Promise((res) => {
+      const check = () => { if (tok !== this.token) res(false); else if (this.paused) setTimeout(check, 80); else res(true); };
+      check();
+    });
   }
 
   async play() {
@@ -150,6 +215,7 @@ export class BattleViewer {
     this.pako(this.startLine(), 1800);
     while (this.idx < this.log.length) {
       if (tok !== this.token) return;
+      if (this.paused && !(await this.waitWhilePaused())) return;
       const e = this.log[this.idx++];
       const t0 = performance.now();
       this.appendLog(e);
@@ -164,6 +230,7 @@ export class BattleViewer {
 
   skip() {
     if (this.done) return;
+    this.setPaused(false);
     this.token++;
     let last = null;
     while (this.idx < this.log.length) {
@@ -181,7 +248,10 @@ export class BattleViewer {
 
   finish() {
     if (this.done) return;
+    this.setPaused(false);
     this.done = true;
+    const pb = this.q('.pause-btn');
+    if (pb) pb.disabled = true;
     const end = this.log[this.log.length - 1];
     const r = this.o.record;
     const winnerSide = r.winnerId === r.a ? 'A' : 'B';
@@ -192,7 +262,7 @@ export class BattleViewer {
     this.o.onEnd?.();
   }
 
-  destroy() { this.token++; this.done = true; }
+  destroy() { this.token++; this.done = true; document.removeEventListener('keydown', this.onKey); }
 
   appendLog(e) {
     const line = this.o.describe(e, this.o.names);
@@ -358,9 +428,18 @@ export class BattleViewer {
     f.className = `float ${cls}`;
     f.textContent = text;
     el.appendChild(f);
-    const dur = Math.max(500, 900 / this.speed);
-    f.animate([{ transform: 'translate(-50%, 0)', opacity: 1 }, { transform: 'translate(-50%, -34px)', opacity: 0 }], { duration: dur, easing: 'ease-out' })
-      .onfinish = () => f.remove();
+    el.classList.add('has-float');            // lift this monster above its neighbours while the number shows
+    const dur = Math.max(800, 1300 / this.speed);
+    const done = () => { f.remove(); if (!el.querySelector('.float')) el.classList.remove('has-float'); };
+    if (this.reduced) { setTimeout(done, dur); return; }
+    // Pop in big, settle, then drift up and fade.
+    f.animate([
+      { transform: 'translate(-50%, 6px) scale(.4)', opacity: 0 },
+      { transform: 'translate(-50%, -6px) scale(1.35)', opacity: 1, offset: 0.12 },
+      { transform: 'translate(-50%, -10px) scale(1)', opacity: 1, offset: 0.25 },
+      { transform: 'translate(-50%, -16px) scale(1)', opacity: 1, offset: 0.7 },
+      { transform: 'translate(-50%, -40px) scale(.95)', opacity: 0 },
+    ], { duration: dur, easing: 'ease-out' }).onfinish = done;
   }
 
   // A pixel star flying out from a fainting monster.

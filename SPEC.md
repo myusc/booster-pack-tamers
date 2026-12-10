@@ -674,6 +674,14 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - Bottom padding so the sticker bar never covers content.
 - Checked at 375 px wide: title, Tamer pick, bracket, draft, lineup, battle, results and replay screens have no sideways overflow.
 
+**Orientation**
+- No orientation is forced. iPhones ignore orientation locks in the browser, and the draft, lineup and results screens are tall lists that suit an upright phone.
+- Battles are wide, so a phone held sideways (landscape, at most 500px tall) gets a full-screen battle: the topbar and title are hidden, the stage fills the screen, monsters are 60px, and the sticker bar becomes a strip down the left edge. The battle result pops up over the field.
+- Upright phones see a one-time hint during battles ("Turn your phone sideways…"). Its ✕ is remembered in `localStorage` (`tamers.rotateHintSeen`).
+- Touch devices that support fullscreen (Android) get a ⛶ button: fullscreen, plus a landscape lock where the browser allows it.
+- The hint and the fullscreen button live in the Battle Viewer, so the game and `replay.html` share them. `viewport-fit=cover` with safe-area padding keeps controls clear of phone notches.
+- Checked at 812×375 and 667×375 (sideways; every unit is on screen with no scrolling) and at 375×812 (upright). Desktop is unchanged.
+
 **Deployment**
 - The server reads `PORT` and `HOST`.
 - `GET /healthz` returns `{"ok":true,"rooms":N}`.
@@ -684,3 +692,27 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - `README.md` covers running and deploying. Key constraint: run **a single instance**, because rooms live in memory, and the host must support WebSockets on `/ws`.
 - `package.json` is version 0.7.0, with `engines.node >= 20`.
 - Nothing has been deployed: choosing a host and account is up to the owner.
+
+## Appendix: v0.8.0 — version number, QR sharing, How to Play
+
+**Version number**
+- `src/shared/version.js` exports `VERSION`, shown at the bottom of the main menu and the How to Play page.
+- `tests/version.test.js` checks it matches `package.json` (now 0.8.0).
+
+**QR codes**
+- `src/shared/qr.js` is a dependency-free QR encoder: byte mode (UTF-8), error correction L or M, versions 1–40, automatic mask choice. `qrSvg(text)` returns a crisp SVG with the 4-module quiet zone.
+- `tests/qr.test.js` checks:
+  - Reed–Solomon output against the standard's "HELLO WORLD" 1-M worked example;
+  - format and version bits, alignment positions and capacities against the standard's tables;
+  - with a separately written reader, that QR codes of versions 2–15 at both levels decode back to the original text, with every Reed–Solomon syndrome zero.
+- Main menu: **📱 Share the game** opens a dialog with a QR code and the link, with a Copy button.
+- Room lobby: a **Scan to join** QR code of the invite link (`?room=CODE`, which pre-fills the code).
+- On `localhost`, the client asks the server for the computer's Wi-Fi address (`GET /lan`), so the QR code works on phones on the same network.
+  - `/lan` only answers requests from the computer itself that were not forwarded by a proxy; everyone else gets an empty list.
+  - Online, the page's own address is used.
+
+**How to Play** (`howto.html`, `src/client/howto.js`)
+- Sections: how a game goes, battle rules, elements and set bonuses, Trap Spells, Battlefields, abilities, all 12 Tamers, and all 48 beast cards. The card list can be filtered by element.
+- Everything is drawn from the game's own data files and `TUNING`, so the page stays correct when numbers change.
+- Card and Tamer markup moved to `src/client/card-html.js`, shared by the game and this page.
+- Linked from the main menu and the end of a replay. The server serves it publicly, and the Dockerfile copies it.
