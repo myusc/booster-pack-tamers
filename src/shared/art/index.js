@@ -1,5 +1,5 @@
 // Sprite registry: rasterize any card monster, Tamer or UI icon into { w, h, grid, pal }.
-import { Pix, BASE_PALETTE } from './pixel.js';
+import { Pix, BASE_PALETTE, shadeMap, outlineMap, mix, FLAT_KEYS } from './pixel.js';
 import { MONSTERS } from './monsters.js';
 import { TAMERS } from './tamers.js';
 import { face } from './kit.js';
@@ -37,4 +37,21 @@ export function rasterize(id) {
   const p = new Pix(size, size);
   def.draw(p);
   return { id, w: size, h: size, grid: p.g, pal: { ...BASE_PALETTE, ...def.pal }, kind: m ? 'monster' : t ? 'tamer' : 'icon' };
+}
+
+// The final colour of every pixel (auto outline + top-left lighting), or null for transparent.
+// Used by the browser (canvas sprites) and by tools/make-icons.js (PNG app icons).
+const INK = '#2a1a35';
+export function colorGrid(s) {
+  const shade = shadeMap(s.grid);
+  const outline = outlineMap(s.grid);
+  const color = (k) => s.pal[k] || '#ff00ff';
+  return s.grid.map((row, y) => row.map((k, x) => {
+    if (k != null) {
+      const base = color(k);
+      if (FLAT_KEYS.has(k)) return base;
+      return shade[y][x] < 0 ? mix(base, '#3b2142', 0.26) : shade[y][x] > 0 ? mix(base, '#ffffff', 0.38) : base;
+    }
+    return outline[y][x] ? mix(color(outline[y][x]), INK, 0.72) : null;
+  }));
 }

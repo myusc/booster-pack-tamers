@@ -79,13 +79,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .tamer.pickable { cursor: pointer; }
 .tamer.pickable:hover { transform: translateY(-4px); }
 
-.bracket { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; }
-.match { border: 2px dashed var(--line); border-radius: 14px; padding: 12px 16px; min-width: 230px; background: #fff; }
-.match .vs { color: var(--pink-dark); font-weight: 800; text-align: center; }
-.match .who { font-weight: 700; }
-.match .who.me { color: var(--pink-dark); }
-.match .who.won::after { content: " 🏆"; }
-.match .who.lost { opacity: .5; text-decoration: line-through; }
 
 .lineup-slot { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 2px solid var(--line); border-radius: 12px; margin-bottom: 6px; background: #fff; }
 .lineup-slot .pos { font-weight: 800; color: var(--pink-dark); width: 22px; }
@@ -329,14 +322,40 @@ body.dragging { cursor: grabbing; user-select: none; }
 .overlay[hidden] { display: none; }
 .overlay-card { background: #fff; border-radius: 20px; padding: 18px; max-width: 900px; width: 100%; max-height: 90vh; overflow: auto; }
 #bracket-btn[hidden] { display: none; }
-.bracket { display: flex; align-items: center; justify-content: center; gap: 0; flex-wrap: wrap; }
-.bracket .semis { display: flex; flex-direction: column; gap: 14px; }
-.bracket .connector { width: 34px; height: 140px; border: 3px solid var(--line); border-left: none; border-radius: 0 14px 14px 0; margin-right: 14px; }
-.bracket .final-col { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+/* Bracket: the two semifinals side by side, a joining line, then the final (compact enough for a phone screen). */
+.bracket { max-width: 720px; margin: 10px auto; }
+.bracket .semis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bracket-join { height: 18px; margin: 0 25%; border: 3px solid var(--line); border-top: none; border-radius: 0 0 14px 14px; position: relative; }
+.bracket-join::after { content: ""; position: absolute; left: 50%; top: 100%; width: 3px; height: 10px; margin-left: -1.5px; background: var(--line); }
+.bracket .final-col { display: flex; flex-direction: column; gap: 8px; align-items: center; margin-top: 10px; }
+.bracket .final-col .match { width: min(100%, 340px); }
+.match { border: 2px dashed var(--line); border-radius: 14px; padding: 8px 10px; background: #fff; min-width: 0; }
+.match-head { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; margin-bottom: 4px; font-size: .85rem; }
+.match-cond { color: var(--muted); font-size: .75rem; }
+.match .vs { color: var(--pink-dark); font-weight: 800; font-size: .75rem; line-height: 1; margin: 2px 0; width: 32px; text-align: center; }
+.match .who { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.who-art { flex: none; line-height: 0; }
+.who-art .px-inline { width: 32px; height: 32px; margin: 0; }
+.who-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.who-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-sub { color: var(--muted); font-size: .72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.match .who.me b { color: var(--pink-dark); }
+.match .who.won b::after { content: " 🏆"; }
+.match .who.lost { opacity: .5; }
+.match .who.lost b { text-decoration: line-through; }
 .match.final { border-color: var(--gold); border-style: solid; }
-.match.champ { text-align: center; font-size: 1.6rem; border: none; background: #fff6d6; }
-.match.champ .who { font-size: 1rem; }
-@media (max-width: 640px) { .bracket .connector { display: none; } .bracket { gap: 14px; } }
+.match.champ { text-align: center; border: none; background: #fff6d6; font-size: 1rem; }
+@media (max-width: 420px) {
+  .bracket .semis { gap: 6px; }
+  .match { padding: 6px 7px; }
+  .who-art .px-inline { width: 26px; height: 26px; }
+  .match .vs { width: 26px; }
+  .who-text b { font-size: .85rem; }
+  .who-sub { font-size: .64rem; }
+  /* Top bar: keep every button on one line. */
+  .topbar .logo { font-size: .9rem; }
+  #bracket-btn .lbl { display: none; }
+}
 
 /* ---------- M5: pixel sprites ---------- */
 img.px { image-rendering: pixelated; image-rendering: crisp-edges; vertical-align: middle; }
@@ -604,3 +623,22 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
 .float.star { font-size: 1.2rem; }
 .bunit.has-float { z-index: 20 !important; }
 @media (max-width: 760px) { .float.dmg { font-size: 1.6rem; } .float { font-size: 1.25rem; } .float.heal { font-size: 1.45rem; } }
+
+/* ---------- Home-screen app + full screen ---------- */
+/* ⛶ only on touch screens (CSS above); never inside the installed app, which is already full screen. */
+@media (display-mode: fullscreen), (display-mode: standalone) { .fs-btn { display: none !important; } }
+/* The installed iPhone app draws under the status bar: keep the top bar clear of it. */
+@media (display-mode: fullscreen), (display-mode: standalone) { .topbar { padding-top: max(8px, env(safe-area-inset-top)); } }
+
+/* ---------- Tamer pick: the 3 dealt Tamers side by side, all the same size (phones too) ---------- */
+.tamer-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; max-width: 860px; margin: 0 auto; }
+.tamer-pick .tamer { width: auto; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+@media (max-width: 560px) {
+  .tamer-pick { gap: 5px; }
+  .tamer-pick .tamer { border-width: 6px; border-image-width: 6px; padding: 3px; }
+  .tamer-pick .px-tamer { width: 60px; height: 60px; }
+  .tamer-pick .tname { font-size: .8rem; line-height: 1.15; }
+  .tamer-pick .race { font-size: .62rem; line-height: 1.2; }
+  .tamer-pick .line { font-size: .66rem; line-height: 1.25; margin: 4px 0; }
+  .tamer-pick .muted.small { font-size: .6rem; line-height: 1.2; }
+}

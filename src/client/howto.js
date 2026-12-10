@@ -9,8 +9,10 @@ import { VERSION } from '../shared/version.js';
 import { spriteImg, gemsHtml, installPixelStyles } from './sprites.js';
 import { abilityBadge, esc } from './battle-text.js';
 import { cardHtml, tamerHtml } from './card-html.js';
+import { installFullscreen } from './fullscreen.js';
 
 installPixelStyles();
+installFullscreen();
 const app = document.getElementById('app');
 const pct = (x) => `${Math.round(x * 100)}%`;
 const byElement = (list) => ELEMENT_ORDER.map((el) => [el, list.filter((x) => x.element === el)]).filter(([, l]) => l.length);

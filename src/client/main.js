@@ -23,6 +23,7 @@ import { encodeReplay } from '../shared/replay.js';
 import { VERSION } from '../shared/version.js';
 import { qrSvg } from '../shared/qr.js';
 import { cardHtml as cardHtmlBase, tamerHtml } from './card-html.js';
+import { installFullscreen } from './fullscreen.js';
 import { sfx, chirp, playMusic, stopMusic, setMusicPaused, installSound } from './audio/index.js';
 
 let ME = 0;
@@ -186,7 +187,7 @@ function renderWaiting() {
 function renderTamerPick() {
   app.innerHTML = `<div class="panel">
     ${pako('Pick your Tamer! You were dealt 3~')}
-    <div class="row">${me().dealt.map((t, i) => tamerHtml(t, `data-action="pick-tamer" data-i="${i}"`, 'pickable')).join('')}</div>
+    <div class="tamer-pick">${me().dealt.map((t, i) => tamerHtml(t, `data-action="pick-tamer" data-i="${i}"`, 'pickable')).join('')}</div>
   </div>`;
 }
 
@@ -197,25 +198,31 @@ function bracketHtml() {
   const semis = b.semis;
   const semiWinners = watching === 'semi' ? [null, null] : b.semiWinners;
   const champion = watching ? null : b.champion;
+  // One player row: Tamer sprite, name, and Tamer · perk (so no separate player list is needed).
   const who = (id, winner) => {
+    const p = player(id);
     const cls = [id === ME ? 'me' : '', winner == null ? '' : winner === id ? 'won' : 'lost'].join(' ');
-    return `<div class="who ${cls}">${nameTag(id)}</div>`;
+    const sub = p.tamer ? `<span class="who-sub">${esc(p.tamer.name)}</span><span class="who-sub">🎴 ${esc(p.tamer.perk.name)}</span>`
+      : '<span class="who-sub">picking…</span>';
+    return `<div class="who ${cls}"><span class="who-art">${p.tamer ? ART[p.tamer.id] : '🙂'}</span>
+      <span class="who-text"><b>${esc(p.name)}</b>${sub}</span></div>`;
   };
   const cond = (key) => {
     const c = state.game.conditions[key];
-    return c ? `<div class="muted small">${BATTLEFIELDS_BY_ID[c.battlefield].icon} ${BATTLEFIELDS_BY_ID[c.battlefield].name} · 💎${c.manaCap}</div>` : '';
+    return c ? `<span class="match-cond">${BATTLEFIELDS_BY_ID[c.battlefield].icon} 💎${c.manaCap}</span>` : '';
   };
   const rounds = (key) => {
     if (watching === 'semi' || (watching === 'final' && key === 'final')) return '';
     const r = state.game.results.find((x) => x.key === key);
-    return r ? `<div class="muted small">${r.result?.rounds ?? r.rounds} rounds</div>` : '';
+    return r ? `<span class="match-cond">${r.result?.rounds ?? r.rounds} rds</span>` : '';
   };
-  const semi = (pair, i) => `<div class="match"><div class="muted">Semifinal ${i + 1}</div>${cond(`semi${i}`)}${who(pair[0], semiWinners[i])}<div class="vs">vs</div>${who(pair[1], semiWinners[i])}${rounds(`semi${i}`)}</div>`;
+  const head = (title, key) => `<div class="match-head"><b>${title}</b>${cond(key)}${rounds(key)}</div>`;
+  const semi = (pair, i) => `<div class="match">${head(`Semifinal ${i + 1}`, `semi${i}`)}${who(pair[0], semiWinners[i])}<div class="vs">vs</div>${who(pair[1], semiWinners[i])}</div>`;
   const final = b.semiWinners.every((w) => w != null) && watching !== 'semi'
-    ? `<div class="match final"><div class="muted">🏆 Final</div>${cond('final')}${who(b.semiWinners[0], champion)}<div class="vs">vs</div>${who(b.semiWinners[1], champion)}${rounds('final')}</div>`
-    : '<div class="match final"><div class="muted">🏆 Final</div><div class="muted">Winners of each semi</div></div>';
-  const champ = champion != null ? `<div class="match champ">👑<div class="who">${nameTag(champion)}</div></div>` : '';
-  return `<div class="bracket"><div class="semis">${semis.map(semi).join('')}</div><div class="connector"></div><div class="final-col">${final}${champ}</div></div>`;
+    ? `<div class="match final">${head('🏆 Final', 'final')}${who(b.semiWinners[0], champion)}<div class="vs">vs</div>${who(b.semiWinners[1], champion)}</div>`
+    : `<div class="match final">${head('🏆 Final', 'final')}<div class="muted small center">Semifinal 1 winner vs Semifinal 2 winner</div></div>`;
+  const champ = champion != null ? `<div class="match champ">👑 Champion: <b>${esc(player(champion).name)}</b></div>` : '';
+  return `<div class="bracket"><div class="semis">${semis.map(semi).join('')}</div><div class="bracket-join" aria-hidden="true"></div><div class="final-col">${final}${champ}</div></div>`;
 }
 
 function renderBracket() {
@@ -223,7 +230,6 @@ function renderBracket() {
   app.innerHTML = `<div class="panel">
     ${pako(`Bracket reveal! Your semifinal rival is <b>${esc(rival.name)}</b> with ${esc(rival.tamer.name)}. Draft wisely~`)}
     ${bracketHtml()}
-    <div class="row center-row">${state.game.players.map((p) => `<div class="mini-tamer el-${p.tamer.element}">${ART[p.tamer.id]} <b>${esc(p.name)}</b><br><span class="muted small">${esc(p.tamer.name)} · ${esc(p.tamer.perk.name)}</span></div>`).join('')}</div>
     ${newsHtml()}
     <div class="actions"><button data-action="start-draft">Open my pack!</button></div>
   </div>`;
@@ -654,7 +660,7 @@ const actions = {
     me().tamer = me().dealt[Number(el.dataset.i)];
     botsPickTamers(g);
     startDraft(g);
-    for (const e of g.draft.events) if (e.perk === 'hoard') state.news.push(`${esc(player(e.player).name)}’s Hoard upgraded a common in their pack!`);
+    for (const e of g.draft.events) if (e.perk === 'hoard') state.news.push(e.player === ME ? 'Your Hoard upgraded a common in your pack!' : `${esc(player(e.player).name)}’s Hoard upgraded a common in their pack!`);
     go('bracket');
   },
   'start-draft'() {
@@ -1076,8 +1082,7 @@ Object.assign(actions, {
   },
   bracket() {
     if (!state.game?.bracket) return;
-    const tamers = state.game.players.map((p) => `<div class="mini-tamer el-${p.tamer?.element || 'neutral'}">${ART[p.tamer?.id] || '🙂'} <b>${esc(p.name)}</b><br><span class="muted small">${esc(p.tamer?.name || '…')}</span></div>`).join('');
-    openOverlay(`<h2>🏆 Sparkle Cup bracket</h2>${bracketHtml()}<div class="row center-row">${tamers}</div>`);
+    openOverlay(`<h2>🏆 Sparkle Cup bracket</h2>${bracketHtml()}`);
   },
   'close-overlay'() { document.getElementById('overlay').hidden = true; },
 });
@@ -1127,6 +1132,7 @@ if (saved) {
 }
 installPixelStyles();
 installSound();
+installFullscreen();
 resolveShareBase();
 document.getElementById('fanfare')?.addEventListener('click', (ev) => { ev.currentTarget.hidden = true; });
 if (new URLSearchParams(location.search).has('sheet')) renderSheet();

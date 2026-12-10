@@ -6,6 +6,7 @@ import { ATTACK_ICONS } from '../shared/data/cards.js';
 import { ABILITIES } from '../shared/data/abilities.js';
 import { say } from './pako-lines.js';
 import { backdropUrl } from './backdrops.js';
+import { canFullscreen } from './fullscreen.js';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const RARITY_RANK = { common: 0, rare: 1, epic: 2, legendary: 3 };
@@ -18,15 +19,6 @@ const DURATION = {
 };
 const PROJECTILE = { ranged: '🏹', magic: '✨' };
 
-// Fullscreen helps phones (no address bar). Android can also lock to landscape there; iPhones can't, so the
-// button is only offered where fullscreen exists, and a failed lock is ignored.
-async function toggleFullscreen() {
-  if (document.fullscreenElement) { await document.exitFullscreen?.().catch(() => {}); return; }
-  try {
-    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-    await screen.orientation?.lock?.('landscape').catch(() => {});
-  } catch { /* not allowed here */ }
-}
 
 export class BattleViewer {
   constructor(container, opts) {
@@ -41,10 +33,9 @@ export class BattleViewer {
     this.flags = {};
     this.reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     this.build();
-    // M7: the fullscreen and pause buttons are handled here, so the game and the replay page share them.
+    // The pause button is handled here (fullscreen.js handles ⛶), so the game and the replay page share them.
     this.c.addEventListener('click', (ev) => {
       const a = ev.target.closest('[data-action]')?.dataset.action;
-      if (a === 'fullscreen') toggleFullscreen();
       if (a === 'pause') this.setPaused(!this.paused);
     });
     // Space pauses and resumes too (not while typing).
@@ -71,7 +62,7 @@ export class BattleViewer {
         <div class="bline" data-line="${s}"></div>
       </div>`;
     };
-    const fs = document.fullscreenEnabled ? '<button class="small ghost fs-btn" data-action="fullscreen" aria-label="Full screen">⛶</button>' : '';
+    const fs = canFullscreen() ? '<button class="small ghost fs-btn" data-action="fullscreen" aria-label="Full screen">⛶</button>' : '';
     this.c.innerHTML = `<div class="stage bf-${field.id} has-backdrop" style="--bd: url(${backdropUrl(field.id)})">
       <div class="stage-top">
         <span class="chip">${field.icon} ${esc(field.name)}</span>

@@ -4,13 +4,22 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Booster Pack Tamers</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#ff7eb6">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tamers">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="stylesheet" href="src/client/style.css">
 </head>
 <body>
   <header class="topbar">
     <span class="logo">✨ Booster Pack Tamers</span>
-    <button id="bracket-btn" class="small ghost" data-action="bracket" hidden>🏆 Bracket</button>
+    <button id="bracket-btn" class="small ghost" data-action="bracket" hidden aria-label="Bracket">🏆<span class="lbl"> Bracket</span></button>
     <span class="status" id="status"></span>
+    <button class="small ghost fs-btn" data-action="fullscreen" aria-label="Full screen">⛶</button>
     <button id="sound-btn" class="small ghost sound-btn" aria-label="Sound settings">🔊</button>
     <span class="tag">Milestone 7 · Share + launch</span>
   </header>

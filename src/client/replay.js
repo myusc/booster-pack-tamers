@@ -6,6 +6,7 @@ import { ART, spriteImg, installPixelStyles } from './sprites.js';
 import { BattleViewer } from './battle-view.js';
 import { describe, abilityBadge, esc } from './battle-text.js';
 import { sfx, chirp, playMusic, stopMusic, setMusicPaused, installSound } from './audio/index.js';
+import { installFullscreen } from './fullscreen.js';
 
 const app = document.getElementById('app');
 let viewer = null;
@@ -79,6 +80,7 @@ document.addEventListener('click', (ev) => {
 
 installPixelStyles();
 installSound();
+installFullscreen();
 
 function load() {
   const code = new URLSearchParams(location.hash.slice(1)).get('r');

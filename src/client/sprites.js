@@ -1,6 +1,6 @@
 // Draws pixel sprites to canvas (auto outline + top-left lighting) and caches them as data URLs.
-import { rasterize, SPRITE_IDS } from '../shared/art/index.js';
-import { shadeMap, outlineMap, mix, FLAT_KEYS } from '../shared/art/pixel.js';
+import { rasterize, colorGrid, SPRITE_IDS } from '../shared/art/index.js';
+import { mix } from '../shared/art/pixel.js';
 
 const INK = '#2a1a35';
 const cache = new Map();
@@ -11,20 +11,10 @@ export function spriteCanvas(id, scale = 1) {
   const c = document.createElement('canvas');
   c.width = s.w * scale; c.height = s.h * scale;
   const ctx = c.getContext('2d');
-  const shade = shadeMap(s.grid);
-  const outline = outlineMap(s.grid);
-  const color = (k) => s.pal[k] || '#ff00ff';
+  const colors = colorGrid(s);
   for (let y = 0; y < s.h; y++) {
     for (let x = 0; x < s.w; x++) {
-      const k = s.grid[y][x];
-      let fill = null;
-      if (k != null) {
-        const base = color(k);
-        fill = FLAT_KEYS.has(k) ? base
-          : shade[y][x] < 0 ? mix(base, '#3b2142', 0.26) : shade[y][x] > 0 ? mix(base, '#ffffff', 0.38) : base;
-      } else if (outline[y][x]) {
-        fill = mix(color(outline[y][x]), INK, 0.72);
-      }
+      const fill = colors[y][x];
       if (!fill) continue;
       ctx.fillStyle = fill;
       ctx.fillRect(x * scale, y * scale, scale, scale);

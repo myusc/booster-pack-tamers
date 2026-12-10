@@ -717,3 +717,31 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - Everything is drawn from the game's own data files and `TUNING`, so the page stays correct when numbers change.
 - Card and Tamer markup moved to `src/client/card-html.js`, shared by the game and this page.
 - Linked from the main menu and the end of a replay. The server serves it publicly, and the Dockerfile copies it.
+
+## Appendix: home-screen app, full screen, Tamer pick layout
+
+**Home-screen app**
+- `manifest.webmanifest`: name "Booster Pack Tamers" (short name "Tamers"), `display: fullscreen` with a `standalone` fallback, Pako icons, and the pink theme color.
+- Every page has the Apple tags (`apple-mobile-web-app-capable`, `black-translucent` status bar, `apple-touch-icon`), so *Add to Home Screen* on an iPhone opens the game full screen.
+- In app mode the top bar pads for the status bar (`env(safe-area-inset-top)`).
+- Android installs the app only over HTTPS. On a home Wi-Fi address it's a shortcut, and the ⛶ button covers full screen.
+- No service worker yet, so offline play isn't available. That keeps updates simple: every launch loads the latest code.
+
+**Icons**
+- `tools/make-icons.js` renders Pako from the same sprite recipe (`colorGrid()` in `src/shared/art/index.js`, also used by the browser's canvas sprites) onto a soft pink tile.
+- It writes PNGs itself (zlib + CRC32): 192, 512, maskable 512 and the 180 Apple icon, in `icons/`.
+
+**Full screen** (`src/client/fullscreen.js`)
+- Any `data-action="fullscreen"` button toggles the Fullscreen API: the ⛶ in the top bar of every page, and the one in battle controls.
+- It shows only on touch screens where the browser supports full screen (Android). iPhones can't, so there the button is removed.
+- It never shows inside the installed app, which is already full screen.
+- It no longer locks to landscape: battles turn themselves on upright phones, and menus stay upright.
+
+**Tamer pick**
+- The 3 dealt Tamers sit in one row as equal-size cards (a CSS grid of 3 equal columns, stretched to the same height). This holds on phones too, using smaller art and text below 560px.
+
+**Bracket** (compact, so the whole bracket screen fits a phone without scrolling)
+- The two semifinals sit side by side, joined by a line to the Final below.
+- Each player row shows the Tamer sprite, the player's name, the Tamer, and 🎴 perk. The separate player list was removed.
+- Each match header shows the battlefield icon, the mana cap and the rounds played, in one line.
+- On narrow phones the top bar's 🏆 button shows only the icon.
