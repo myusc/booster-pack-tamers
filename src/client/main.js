@@ -180,7 +180,7 @@ function renderWaiting() {
     <p>Waiting for: <b>${who.join(', ') || '…'}</b></p>
     ${newsHtml()}
     ${g?.bracket && v.phase !== 'TAMER_PICK' ? bracketHtml() : ''}
-    ${picks.length ? `<h3>My cards (${picks.length}) · ${elementTally(picks)}</h3><div class="cards">${sortByRarity(picks).map((inst) => cardHtml(inst, { mini: true })).join('')}</div>` : ''}
+    ${picks.length ? `<h3>My cards (${picks.length}) · ${elementTally(picks)}</h3><div class="cards tiles strip">${sortByRarity(picks).map((inst) => cardHtml(inst, { mini: true })).join('')}</div>` : ''}
   </div>`;
 }
 
@@ -280,10 +280,10 @@ function renderDraft() {
   app.innerHTML = `<div class="panel">
     ${pako(pack.some((c) => CARDS_BY_ID[c.id].rarity === 'legendary') ? sayAt('legendaryPull', d.pickNo)
       : d.pickNo === 0 ? 'Pack time~! ✨ Pick 1 card, then pass the pack to the left.' : `${sayAt('draftPick', d.pickNo)} Here comes the next pack from the right!`)}
-    <h2>Pick ${d.pickNo + 1} of ${TUNING.PICKS_PER_PLAYER}</h2>
-    <p class="muted">You: ${nameTag(ME)} · Semifinal rival: ${nameTag(rival.id)}</p>
+    <div class="draft-head"><h2>Pick ${d.pickNo + 1} of ${TUNING.PICKS_PER_PLAYER}</h2>
+    <p class="muted">You: ${nameTag(ME)} · Semifinal rival: ${nameTag(rival.id)}</p></div>
     ${perkPanel()}
-    <div class="cards ${packKey !== lastPackKey ? 'pack-in' : ''}">${pack.map((inst, i) => cardHtml(inst, {
+    <div class="cards swipe ${packKey !== lastPackKey ? 'pack-in' : ''}">${pack.map((inst, i) => cardHtml(inst, {
       attrs: `data-action="draft-pick" data-i="${i}" style="--i:${i}"`,
       cls: `pickable ${ui.first === i ? 'selected' : ''}`,
     })).join('')}</div>
@@ -292,7 +292,7 @@ function renderDraft() {
     ${myEvents.length ? `<p class="muted small">Rumors: someone used ${[...new Set(myEvents.map((e) => esc(e.text.split(':')[0])))].join(', ')} this draft…</p>` : ''}
   </div>
   <div class="panel"><h3>My picks (${picks.length}) · ${elementTally(picks)}</h3>
-    <div class="cards">${picks.map((inst) => cardHtml(inst, {
+    <div class="cards tiles strip">${picks.map((inst) => cardHtml(inst, {
       mini: true,
       attrs: ui.mode === 'pickpocket' ? `data-action="my-pick" data-iid="${inst.iid}"` : '',
       cls: ui.mode === 'pickpocket' ? `pickable ${ui.give === inst.iid ? 'selected' : ''}` : '',
@@ -357,12 +357,12 @@ function renderPerk() {
   let body = '';
   if (done) body = `<p>${state.ui.result || 'Done!'}</p>`;
   else if (perk.id === 'forge') {
-    body = `<p>Click a common to give it +1 attack and +1 health.</p><div class="cards">${pool.map((inst) => {
+    body = `<p>Click a common to give it +1 attack and +1 health.</p><div class="cards tiles perk-choose">${pool.map((inst) => {
       const ok = CARDS_BY_ID[inst.id].rarity === 'common';
       return cardHtml(inst, { mini: true, attrs: ok ? `data-action="after-perk" data-iid="${inst.iid}"` : '', cls: ok ? 'pickable' : 'used' });
     }).join('')}</div>`;
   } else if (perk.id === 'tidePool') {
-    body = `<p>Click a card to swap it for a random card of the same rarity.</p><div class="cards">${pool.map((inst) => cardHtml(inst, { mini: true, attrs: `data-action="after-perk" data-iid="${inst.iid}"`, cls: 'pickable' })).join('')}</div>`;
+    body = `<p>Click a card to swap it for a random card of the same rarity.</p><div class="cards tiles perk-choose">${pool.map((inst) => cardHtml(inst, { mini: true, attrs: `data-action="after-perk" data-iid="${inst.iid}"`, cls: 'pickable' })).join('')}</div>`;
   } else if (perk.id === 'heavyLifter') {
     body = '<p>Grab a 7th card: a random common from the reserve.</p><div class="actions"><button data-action="after-perk">💪 Lift!</button></div>';
   } else if (perk.id === 'versatile') {
@@ -374,7 +374,7 @@ function renderPerk() {
     ${pako(`Draft done! Time for your ${esc(perk.name)}~`)}
     <h2>🎴 ${esc(perk.name)}</h2><p class="muted">${esc(perk.text)}</p>
     ${body}
-    <h3>My cards (${pool.length})</h3><div class="cards">${pool.map((inst) => cardHtml(inst, { mini: true })).join('')}</div>
+    <div class="perk-pool"><h3>My cards (${pool.length})</h3><div class="cards tiles">${pool.map((inst) => cardHtml(inst, { mini: true })).join('')}</div></div>
     <div class="actions">${done ? '<button data-action="to-lineup">Continue</button>' : '<button class="ghost" data-action="to-lineup">Skip</button>'}</div>
   </div>`;
 }
@@ -460,7 +460,7 @@ function renderLineup() {
     <div class="row">
       <div class="grow">
         <h3>My cards — tap to add</h3>
-        <div class="cards" data-dropzone="pool">${pool.map((inst) => {
+        <div class="cards tiles" data-dropzone="pool">${pool.map((inst) => {
           const banned = cardAllowedOn(CARDS_BY_ID[inst.id], cond.battlefield);
           const used = L.monsters.includes(inst.iid);
           return cardHtml(inst, {
@@ -492,7 +492,7 @@ function renderLineup() {
         ${setEl ? `<div class="setbadge">✨ ${esc(SET_BONUSES[setEl].name)} active! <span class="small">${esc(SET_BONUSES[setEl].text)}</span></div>` : `<div class="muted small">Set bonus: ${cond.battlefield === 'rainbow' ? 2 : 3}+ monsters of one element.</div>`}
         ${cond.battlefield === 'picnic' ? `<div class="small ${L.monsters.length === 6 ? 'setbadge' : 'muted'}">🧺 Picnic: ${L.monsters.length}/6 monsters for +1 attack</div>` : ''}
         <div class="lineup-list" data-dropzone="lineup">${slots || '<p class="muted">Tap or drag cards here. Position 1 is the front.</p>'}</div>
-        <p class="muted small">Drag rows to reorder, or drag a row back to your cards to remove it.</p>
+        <p class="muted small lineup-hint">Drag rows to reorder, or drag a row back to your cards to remove it.</p>
         ${spellSlots}
         <div class="error">${esc(state.lineupError || (L.monsters.length && !check.ok ? check.error : ''))}</div>
         <div class="actions">
@@ -580,7 +580,7 @@ function renderSpoils() {
   if (lastSpoils !== sp.offer) { lastSpoils = sp.offer; sfx('spoils'); }
   app.innerHTML = `<div class="panel">
     ${pako(`Spoils of Victory~! Pick 1 card from ${esc(player(sp.loserId).name)}’s team. You keep a copy!`)}
-    <div class="cards">${sp.offer.map((inst, i) => cardHtml(inst, { attrs: `data-action="take-spoils" data-i="${i}"`, cls: 'pickable' })).join('')}</div>
+    <div class="cards swipe">${sp.offer.map((inst, i) => cardHtml(inst, { attrs: `data-action="take-spoils" data-i="${i}"`, cls: 'pickable' })).join('')}</div>
   </div>`;
 }
 
@@ -612,6 +612,7 @@ const screens = {
 };
 function render() {
   document.body.classList.toggle('in-battle', state.screen === 'battle');
+  document.body.dataset.screen = state.screen;   // phone layouts are per screen (style.css, "Phone frame")
   screens[state.screen](); updateChrome(); playMusic(musicFor());
 }
 

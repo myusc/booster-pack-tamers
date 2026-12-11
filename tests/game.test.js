@@ -123,6 +123,17 @@ test('conditions: mana cap 12–30, Battlefield never repeats twice in a row', (
   }
 });
 
+test('mana caps cluster in the middle (two dice): extremes are rare but possible', () => {
+  const g = createGame(4);
+  const seen = {};
+  const n = 4000;
+  for (let k = 0; k < n; k++) { const c = rollConditions(g, `c${k}`).manaCap; seen[c] = (seen[c] || 0) + 1; }
+  const share = (lo, hi) => Object.entries(seen).filter(([c]) => c >= lo && c <= hi).reduce((t, [, v]) => t + v, 0) / n;
+  assert.ok(seen[12] > 0 && seen[30] > 0, 'both ends can still be rolled');
+  assert.ok(share(12, 15) < 0.12, `low caps are rare (${share(12, 15)})`);
+  assert.ok(share(18, 24) > 0.5, `most caps are in the middle (${share(18, 24)})`);
+});
+
 test('bot lineups are always legal on every Battlefield', () => {
   for (let s = 1; s <= 30; s++) {
     const g = createGame(s, 'x', 0);

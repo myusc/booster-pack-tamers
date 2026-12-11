@@ -2,7 +2,7 @@
 // banners for rounds / signatures / traps, fainting into stars, and Pako commentary.
 // M6: each event also plays a synthesized sound through opts.sfx / opts.chirp.
 import { BATTLEFIELDS_BY_ID, SPELLS_BY_ID, allowedSpells } from '../shared/data/rules.js';
-import { ATTACK_ICONS, ELEMENTS } from '../shared/data/cards.js';
+import { ATTACK_ICONS, ELEMENTS, CARDS_BY_ID } from '../shared/data/cards.js';
 import { ABILITIES } from '../shared/data/abilities.js';
 import { say } from './pako-lines.js';
 import { backdropUrl } from './backdrops.js';
@@ -101,6 +101,7 @@ export class BattleViewer {
       el.className = `bunit el-${u.element} rarity-${u.rarity}`;
       el.dataset.uid = u.uid;
       el.dataset.card = u.cardId;
+      el.dataset.tip = `beast:${u.uid}`;
       el.innerHTML = `<div class="bstatus"></div>
         <div class="bhud"><span class="batk"></span><div class="bhp"><div></div></div></div>
         <div class="bsprite">${this.o.sprite(u.cardId, 'px-battle')}</div>
@@ -133,6 +134,8 @@ export class BattleViewer {
     for (const u of units) {
       const el = this.els[u.uid];
       if (!el) continue;
+      (this.now ||= {})[u.uid] = u;                     // latest stats, for the hover card
+      (this.start ||= {})[u.uid] ??= u;                 // stats at the start of the battle
       const pct = Math.max(0, Math.min(100, (u.health / u.maxHealth) * 100));
       const bar = el.querySelector('.bhp > div');
       bar.style.width = `${pct}%`;
@@ -540,6 +543,30 @@ export class BattleViewer {
       return `<div class="tip-head">🪤 Hidden trap</div><div class="tip-note">It springs when its moment comes. ${t ? `${esc(t.name)} can use:` : ''}</div>
         ${pool.map((sp) => `<div class="tip-mini">${sp.icon} <b>${esc(sp.name)}</b> <span class="tip-mana">${sp.mana}💎</span> ${esc(sp.text)}</div>`).join('')}
         ${t?.element === 'neutral' && !this.lineupOf[s].spellElement ? '<div class="tip-note">…plus one other element’s pair.</div>' : ''}`;
+    }
+    if (kind === 'beast') {
+      const u = this.now?.[s]; const u0 = this.start?.[s] || u; const card = CARDS_BY_ID[u?.cardId];
+      if (!u) return '';
+      const el = ELEMENTS[u.element || card?.element];
+      const rarity = u.rarity || card?.rarity || '';
+      const stat = (icon, label, now, was, extra = '') => {
+        const d = now - was;
+        return `<span class="tip-stat" title="${label}">${icon} <b>${now}</b>${extra}${d ? ` <i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</i>` : ''}</span>`;
+      };
+      const abil = (u.abilities || []).map((a) => ABILITIES[a]).filter(Boolean);
+      const owner = this.sideOf[s];
+      const status = [u.alive === false ? '💤 Fainted' : '', u.poisoned ? '☠️ Poisoned: loses health each round' : '', u.stunned ? '💫 Stunned: skips its next turn' : ''].filter(Boolean);
+      return `<div class="tip-tamer"><div class="tip-art beast">${this.o.sprite(u.cardId, 'px-tip')}</div><div>
+          <b class="tip-name">${esc(u.name)}</b><div class="tip-sub">${esc(card?.beast || '')}</div>
+          <div class="tip-sub">${el?.icon || ''} ${el?.name || ''} · <span class="tip-rar r-${rarity}">${rarity}</span> · ${card ? `${card.mana}💎` : ''}</div>
+          <div class="tip-sub">${esc(this.o.names[owner] || '')}${this.o.me === owner ? ' (you)' : ''}</div></div></div>
+        <div class="tip-stats">${stat(ATTACK_ICONS[u.type] || '⚔️', `${u.type} attack`, u.attack, u0.attack, ` <small>${esc(u.type || '')}</small>`)}
+          ${stat('❤', 'health', Math.max(0, u.health), Math.max(0, u0.health), `<small>/${u.maxHealth}</small>`)}
+          ${stat('⚡', 'speed', u.speed, u0.speed)}${stat('🛡', 'armor', u.armor || 0, u0.armor || 0)}</div>
+        ${abil.length ? abil.map((a) => `<div class="tip-row"><b>${a.icon} ${esc(a.name)}</b> ${esc(a.text)}</div>`).join('') : '<div class="tip-note">No special abilities.</div>'}
+        ${status.map((t) => `<div class="tip-row tip-status">${esc(t)}</div>`).join('')}
+        ${card?.quote ? `<div class="tip-quote">“${esc(card.quote)}”</div>` : ''}
+        ${['attack', 'health', 'speed', 'armor'].some((k) => (u[k] || 0) !== (u0[k] || 0)) ? '<div class="tip-note">+/− shows the change since the battle began.</div>' : ''}`;
     }
     if (kind === 'tamer') {
       const t = this.tamer(s);

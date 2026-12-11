@@ -8,6 +8,10 @@ A cute 4-player booster-draft auto-battler for the browser. Rip packs, draft chi
 - **How to play**: `howto.html` explains the rules and lists every Tamer, beast card, Trap Spell, Battlefield and ability.
 - **Home-screen app**: on a phone, *Add to Home Screen* gives the game its own Pako icon, and it opens full screen with no browser bars. On Android, the ⛶ button in the top bar also goes full screen in the browser. Installing it as an app on Android needs HTTPS (hosted online).
 - **Share replays**: every battle has a 🔗 *Share replay* link that anyone can watch. No account is needed and nothing is stored on a server.
+- **Pixel-art battles**: hand-made pixel sprites for every beast, Tamer and battlefield backdrop. Both Tamers stand on the field with their name tag and trap cards under them.
+- **Magic Trap Spells**: 12 fantasy traps (Vanishing Veil, Phoenix Feather, Meteor Spell…). When one springs, its Tamer casts it with an animated pixel effect that flies to the target.
+- **Hover cards**: point at (or tap) a beast, a Tamer or a trap card in battle to see everything about it: live stats with changes since the battle began, abilities, status, perks, and which traps your rival might be hiding.
+- **Made for phones**: the game fits one screen with no scrolling, held sideways or upright. Battles play sideways and fill the screen. In full screen, the game asks you to turn the phone sideways. Sound starts on your first tap.
 
 The full design is in [SPEC.md](SPEC.md).
 
@@ -53,3 +57,7 @@ docker run -p 8080:8080 booster-pack-tamers
 ```
 
 Only `index.html`, `replay.html`, `howto.html`, `manifest.webmanifest`, `icons/` and `src/` are served. Regenerate the app icons after changing Pako's sprite with `node tools/make-icons.js`. Server code, tests, tools and docs are never exposed.
+
+## Credits
+
+The trap spell effects use [pixelfx](https://github.com/patch-gg/pixelfx) (MIT licence), copied into `src/client/pixelfx/` with its licence.

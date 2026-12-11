@@ -1,5 +1,8 @@
 // Shared Web Audio setup (M6): one AudioContext, master / sfx / music buses, and the saved settings.
 // The context is only created on the first user gesture (browser autoplay rules).
+// Phones: a touch only counts as a gesture when the finger lifts (touchend / click), not on touchstart or
+// pointerdown, so we listen for those too and keep resuming until the context is really running. iPhones
+// also mute Web Audio with the ring/silent switch unless the page asks for media playback (audioSession).
 
 const KEY = 'tamers.audio';
 const DEFAULTS = { master: 0.8, sfx: 0.8, music: 0.5, muted: false };
@@ -36,14 +39,26 @@ export function setSetting(key, value) {
   apply();
 }
 
+// Play one silent sample: iOS only starts output once something plays inside a gesture.
+function kick() {
+  try {
+    const src = ctx.createBufferSource();
+    src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+    src.connect(ctx.destination); src.start(0);
+  } catch { /* ignore */ }
+}
+
 export function unlock() {
   if (ctx) {
-    if (ctx.state === 'suspended' && !document.hidden) ctx.resume();
+    if (ctx.state !== 'running' && !document.hidden) { ctx.resume().catch(() => {}); kick(); }  // suspended or 'interrupted' (iOS)
     return;
   }
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* older Safari */ }
   ctx = new AC();
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  kick();
   const master = ctx.createGain();
   // A gentle limiter so stacked hits never clip.
   const comp = ctx.createDynamicsCompressor();
@@ -61,10 +76,10 @@ export function unlock() {
 
 export function installAudioUnlock() {
   const go = () => unlock();
-  for (const ev of ['pointerdown', 'keydown', 'touchstart']) window.addEventListener(ev, go, { capture: true, passive: true });
+  for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'click', 'keydown']) window.addEventListener(ev, go, { capture: true, passive: true });
   // Pause everything while the tab is hidden; resume when it comes back.
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
-    if (document.hidden) ctx.suspend(); else ctx.resume();
+    if (document.hidden) ctx.suspend(); else ctx.resume().catch(() => {});  // if this isn't allowed, the next tap does it
   });
 }

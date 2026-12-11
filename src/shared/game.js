@@ -81,7 +81,10 @@ export function botsAfterDraft(game) {
 export function rollConditions(game, key, playerIds = []) {
   if (game.conditions[key]) return game.conditions[key];
   const { rng } = game;
-  const manaCap = TUNING.MANA_CAP_MIN + rng.int(TUNING.MANA_CAP_MAX - TUNING.MANA_CAP_MIN + 1);
+  // The mana cap is rolled like two dice added together: caps near the middle are common,
+  // and the very low and very high ones are rare surprises.
+  const span = TUNING.MANA_CAP_MAX - TUNING.MANA_CAP_MIN;
+  const manaCap = TUNING.MANA_CAP_MIN + rng.int(Math.floor(span / 2) + 1) + rng.int(Math.ceil(span / 2) + 1);
   const playable = (b) => playerIds.every((id) => poolOf(game, id).some((inst) => !cardAllowedOn(CARDS_BY_ID[inst.id], b)));
   let battlefield;
   do {

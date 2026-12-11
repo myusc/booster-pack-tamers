@@ -88,7 +88,7 @@
 
      - Stat budget = attack + speed + armor + health. Each ability costs 1–3 points of that budget, and the balance sim (M1) tunes the exact numbers.
      - **Why commons still matter** (a design goal: a smart common pick can beat a greedy epic pick):
-       - *Low mana caps*: caps of 12–15 often can't fit an epic or legendary, so cheap commons fill the lineup.
+       - *Low mana caps*: caps of 12–15 often can't fit an epic or legendary, so cheap commons fill the lineup. They come up in about 1 match in 10 (it was 1 in 5 before the cap was rolled like two dice).
        - *Filling all 6 slots*: more bodies means more hits soaked before the backline is reached.
        - *Set bonuses* need 3 of one element, and commons are the most common way to get there.
        - *Cheap front-line Taunt cards* protect expensive monsters.
@@ -222,7 +222,7 @@
        - Rarity gems sit on the bottom edge, and the flavor quote appears only in card zoom.
        - During battle, buffs and debuffs show as small up and down arrows next to the changed stat, and Poison and Stun icons float above the sprite.
 5. **Draft**: the standard rotation is pick 1, pass left, 6 picks, with timers of 30s per pick, shrinking toward the end. Players see their picks so far. A timeout auto-picks the highest-rarity card. Picks stay hidden from other players until battles start.
-6. **Pre-match lineup**: each match reveals a random **mana cap** (12–30) and one **Battlefield** (weather or location rule, see 6a). Each player privately orders up to 6 of their cards within the cap and has 60s to submit. Both lineups reveal at the same time.
+6. **Pre-match lineup**: each match reveals a random **mana cap** (12–30, rolled like two dice added together, so caps near 21 are most common and 12 or 30 are rare) and one **Battlefield** (weather or location rule, see 6a). Each player privately orders up to 6 of their cards within the cap and has 60s to submit. Both lineups reveal at the same time.
 6a. **Battlefields (battle rules as weather and locations).** Each game rolls one **Battlefield**, a cute place or weather with one rule. It is shown with the mana cap before the lineup phase, and the Battle Viewer's background and music layer change to match it. *Sunny Meadow* has a 25% chance; the rest share the remaining 75% equally. The same Battlefield is never rolled twice in a row.
 
    | Battlefield | Type | Effect |
@@ -820,4 +820,21 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
   - **Your own hidden trap:** which trap it is.
   - **Opponent's hidden trap:** every trap their Tamer may use, and nothing more.
   - **Tamer:** name, race, element, player, passive, signature, perk and catchphrase.
+  - **Beast:** sprite, name, kind of beast, element, rarity, mana and owner; live attack (with type), health/max, speed and armor, each with its +/− change since the battle began; every ability it has now with its rule text (including ones granted mid-battle); Poisoned / Stunned / Fainted; and its quote.
 - The card lives inside the stage, so it turns with the rotated phone view. It opens above the target, below if there's no room, otherwise beside it.
+
+**Phone frame (no scrolling)**
+- On phones (sideways: landscape and at most 500px tall; upright: portrait and at most 560px wide) the game is one screen-sized frame. The page itself never scrolls: `body` is `100dvh` with `overflow: hidden`, and the top bar is slim.
+- `render()` sets `body[data-screen]`, and each screen lays itself out for the frame in CSS ("Phone frame" in style.css). Desktop is unchanged.
+- Sideways layouts:
+  - **Home:** two columns.
+  - **Tamer pick:** three compact cards.
+  - **Bracket:** each match on one line.
+  - **Draft:** the pack is a swipe row of cards (class `swipe`), and your picks are a thin strip (class `tiles strip`).
+  - **Perk:** the card list shows once, as tiles.
+  - **Lineup:** two columns that scroll on their own (cards and traps | your lineup, then the rival). The Suggest / Fight bar is pinned at the bottom of the frame.
+  - **Battle:** edge to edge as before.
+  - **Champion:** the winner on the left, the bracket on the right.
+- Upright, the same screens stack. The semifinals stack too, the lineup comes first on the lineup screen, and the logo shrinks to ✨ so the stickers fit in the top bar.
+- Outside battles, stickers sit in the top bar instead of floating over the screen.
+- Only lists that can't fit scroll, inside their own box: the lineup columns, and the battle log under the field.

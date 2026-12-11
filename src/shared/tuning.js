@@ -1,7 +1,7 @@
 // Every balance number lives here so tuning never touches engine code.
 export const TUNING = {
   MANA_CAP_MIN: 12,
-  MANA_CAP_MAX: 30,
+  MANA_CAP_MAX: 30,           // rolled like two dice: middle caps (around 21) are most likely
   MAX_LINEUP: 6,              // slots shared by monsters and Trap Spells
   PICKS_PER_PLAYER: 6,
   PLAYERS: 4,

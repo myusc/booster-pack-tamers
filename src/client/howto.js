@@ -29,7 +29,7 @@ const steps = [
   ['🧑‍🎤', 'Pick your Tamer', `You’re dealt ${T.TAMERS_DEALT} Tamers and keep 1. Your Tamer gives your team a passive bonus, a signature move in battle, a one-time draft perk, and an element: cards of that element cost 1 less mana (affinity).`],
   ['🗺️', 'See the bracket', `${T.PLAYERS} players: two semifinals, then the final. You see your semifinal rival before the draft, so you can draft to beat them.`],
   ['🎁', 'Draft your team', `Everyone opens a pack of ${T.PACK.common} commons, ${T.PACK.rare} rares and ${T.PACK.epic} epic (${pct(T.LEGENDARY_UPGRADE)} chance it’s a legendary). Keep 1 card and pass the rest along. Repeat until you have ${T.PICKS_PER_PLAYER} cards.`],
-  ['📋', 'Build a lineup', `Each match rolls a mana cap (${T.MANA_CAP_MIN}–${T.MANA_CAP_MAX} 💎) and a Battlefield. Fill up to ${T.MAX_LINEUP} slots with monsters and hidden Trap Spells, within the cap. Order matters: slot 1 is the front.`],
+  ['📋', 'Build a lineup', `Each match rolls a mana cap (${T.MANA_CAP_MIN}–${T.MANA_CAP_MAX} 💎, usually near the middle) and a Battlefield. Fill up to ${T.MAX_LINEUP} slots with monsters and hidden Trap Spells, within the cap. Order matters: slot 1 is the front.`],
   ['⚔️', 'Watch the battle', 'Battles play out on their own. Cheer with stickers, speed up with 2×, or skip to the end.'],
   ['🎁', 'Spoils of Victory', `The winner looks at ${T.SPOILS_OFFER} random cards from the loser’s team and keeps a copy of 1.`],
   ['🏆', 'The final', 'The two semifinal winners battle for the Sparkle Cup. You can re-order your lineup for the new mana cap and Battlefield.'],
