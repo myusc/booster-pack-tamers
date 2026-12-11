@@ -838,3 +838,5 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - Upright, the same screens stack. The semifinals stack too, the lineup comes first on the lineup screen, and the logo shrinks to ✨ so the stickers fit in the top bar.
 - Outside battles, stickers sit in the top bar instead of floating over the screen.
 - Only lists that can't fit scroll, inside their own box: the lineup columns, and the battle log under the field.
+- **Lineup on phones:** each slot is one 28–30px line (position, sprite, name, stats, ⏳/⚠️ note icons, ▲ ▼ ✕), so all 6 slots are in view at once. Sideways, the battlefield rule moves into the bottom bar, and the mana count lives there too.
+- **Check for updates** (main menu, on touch screens and the home-screen app): fetches `src/shared/version.js` uncached and compares it with the running `VERSION`. If it's newer, *Update now* reloads (the server sends `Cache-Control: no-cache`, so a reload gets the new files). Bump `VERSION` and package.json with each release so phones can tell.

@@ -89,6 +89,8 @@ function renderTitle() {
         <button class="ghost" data-action="share-game">📱 Share the game</button>
       </div>
     </div>
+    <div class="home-update"><button class="ghost small update-btn" data-action="check-update">🔄 Check for updates</button>
+      <p class="update-msg small" aria-live="polite"></p></div>
     <p class="version muted small">Version ${VERSION}</p>
   </div>`;
 }
@@ -431,19 +433,20 @@ function renderLineup() {
   const slots = L.monsters.map((iid, pos) => {
     const card = cardOf(byIid[iid]);
     const reach = card.abilities.includes('reach') || card.abilities.includes('sneak') || cond.battlefield === 'cave';
-    const note = pos === 0 && card.type === 'ranged' ? ' <span class="error">ranged can’t attack from the front!</span>'
+    // On phones the note shrinks to its icon (data-short); the full text stays as a tooltip.
+    const note = pos === 0 && card.type === 'ranged' ? ' <span class="error s-note" data-short="⚠️" title="Ranged can’t attack from the front!">ranged can’t attack from the front!</span>'
       : pos > 0 && card.type === 'melee' && !(reach && (pos === 1 || card.abilities.includes('sneak') || cond.battlefield === 'cave'))
-        ? ' <span class="muted">(waits until it reaches the front)</span>' : '';
+        ? ' <span class="muted s-note" data-short="⏳" title="Waits until it reaches the front">(waits until it reaches the front)</span>' : '';
     return `<div class="lineup-slot" data-drag="slot" data-pos="${pos}"><span class="grip" aria-hidden="true">⠿</span><span class="pos">${pos + 1}</span>
-      <span class="info">${ART[card.id]} <b>${esc(card.name)}</b> ${card.abilities.map((a) => abilityBadge(a, true)).join('')}
-        ${ATTACK_ICONS[card.type]}${card.attack} ⚡${card.speed} 🛡${card.armor} ❤${card.health} · ${effectiveMana(card, affinityOf(me()))}💎${note}</span>
+      <span class="info"><span class="s-art">${ART[card.id]}</span> <b class="s-name">${esc(card.name)}</b> <span class="s-abs">${card.abilities.map((a) => abilityBadge(a, true)).join('')}</span>
+        <span class="s-stats">${ATTACK_ICONS[card.type]}${card.attack} ⚡${card.speed} 🛡${card.armor} ❤${card.health} · ${effectiveMana(card, affinityOf(me()))}💎</span>${note}</span>
       <button class="small ghost" data-action="move" data-pos="${pos}" data-dir="-1" ${pos === 0 ? 'disabled' : ''}>▲</button>
       <button class="small ghost" data-action="move" data-pos="${pos}" data-dir="1" ${pos === L.monsters.length - 1 ? 'disabled' : ''}>▼</button>
       <button class="small ghost" data-action="remove" data-pos="${pos}">✕</button></div>`;
   }).join('');
   const spellSlots = L.spells.map((id) => {
     const s = SPELLS_BY_ID[id];
-    return `<div class="lineup-slot spell"><span class="pos">🪤</span><span class="info">${s.icon} <b>${esc(s.name)}</b> · ${s.mana}💎 — ${esc(s.text)}</span>
+    return `<div class="lineup-slot spell"><span class="pos">🪤</span><span class="info">${s.icon} <b class="s-name">${esc(s.name)}</b> <span class="s-stats">· ${s.mana}💎</span><span class="s-text"> — ${esc(s.text)}</span></span>
       <button class="small ghost" data-action="toggle-spell" data-id="${id}">✕</button></div>`;
   }).join('');
 
@@ -487,10 +490,10 @@ function renderLineup() {
           })()}
         </div>
         <h3>Lineup (${slotsUsed}/${TUNING.MAX_LINEUP} slots)</h3>
-        <div>Mana ${mana} / ${cond.manaCap}</div>
+        <div class="lineup-mana">Mana ${mana} / ${cond.manaCap}</div>
         <div class="meter ${over ? 'over' : ''}"><div style="width:${Math.min(100, (mana / cond.manaCap) * 100)}%"></div></div>
-        ${setEl ? `<div class="setbadge">✨ ${esc(SET_BONUSES[setEl].name)} active! <span class="small">${esc(SET_BONUSES[setEl].text)}</span></div>` : `<div class="muted small">Set bonus: ${cond.battlefield === 'rainbow' ? 2 : 3}+ monsters of one element.</div>`}
-        ${cond.battlefield === 'picnic' ? `<div class="small ${L.monsters.length === 6 ? 'setbadge' : 'muted'}">🧺 Picnic: ${L.monsters.length}/6 monsters for +1 attack</div>` : ''}
+        ${setEl ? `<div class="setbadge">✨ ${esc(SET_BONUSES[setEl].name)} active! <span class="small">${esc(SET_BONUSES[setEl].text)}</span></div>` : `<div class="muted small set-hint">Set bonus: ${cond.battlefield === 'rainbow' ? 2 : 3}+ monsters of one element.</div>`}
+        ${cond.battlefield === 'picnic' ? `<div class="small picnic-note ${L.monsters.length === 6 ? 'setbadge' : 'muted'}">🧺 Picnic: ${L.monsters.length}/6 monsters for +1 attack</div>` : ''}
         <div class="lineup-list" data-dropzone="lineup">${slots || '<p class="muted">Tap or drag cards here. Position 1 is the front.</p>'}</div>
         <p class="muted small lineup-hint">Drag rows to reorder, or drag a row back to your cards to remove it.</p>
         ${spellSlots}
@@ -504,6 +507,7 @@ function renderLineup() {
     </div>
   </div>
   <div class="fightbar ${over ? 'over' : ''}" aria-hidden="true">
+    <span class="fb-field" title="${esc(field.name)}: ${esc(field.text)}">${field.icon} <b>${esc(field.name)}</b> <span class="fb-rule">${esc(field.text)}</span></span>
     <span>💎 <b>${mana}</b>/${cond.manaCap} · ${slotsUsed}/${TUNING.MAX_LINEUP}</span>
     <button class="small ghost" data-action="suggest">Suggest</button>
     <button class="small" data-action="fight" ${L.monsters.length && check.ok ? '' : 'disabled'}>Fight! ⚔️</button>
@@ -856,6 +860,22 @@ const nameInput = () => (document.getElementById('name')?.value || '').trim().sl
 
 Object.assign(actions, {
   home() { stopPlayback(); leaveOnline(); go('title'); },
+  // Phones and the home-screen app keep a page open for days: ask the server which version it has now.
+  async 'check-update'(el) {
+    const msg = document.querySelector('.update-msg');
+    const say = (html) => { if (msg) msg.innerHTML = html; };
+    say('Checking…');
+    try {
+      const res = await fetch(`src/shared/version.js?t=${Date.now()}`, { cache: 'no-store' });
+      const latest = (await res.text()).match(/VERSION = '([^']+)'/)?.[1];
+      if (!res.ok || !latest) throw new Error('no version');
+      if (latest === VERSION) say(`✔ You have the latest version (${esc(VERSION)}). <button class="small ghost" data-action="apply-update">Reload anyway</button>`);
+      else say(`✨ Version ${esc(latest)} is ready! <button class="small" data-action="apply-update">Update now</button>`);
+    } catch {
+      say('Couldn’t reach the game server. Check your connection and try again.');
+    }
+  },
+  'apply-update'() { location.reload(); },
   create() {
     localStorage.setItem('tamers.name', nameInput());
     goOnline({ type: 'create', name: nameInput() });
