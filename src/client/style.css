@@ -80,9 +80,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .tamer.pickable:hover { transform: translateY(-4px); }
 
 
-.lineup-slot { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 2px solid var(--line); border-radius: 12px; margin-bottom: 6px; background: #fff; }
-.lineup-slot .pos { font-weight: 800; color: var(--pink-dark); width: 22px; }
-.lineup-slot .info { flex: 1; font-size: .9rem; }
 .meter { height: 14px; border-radius: 999px; background: #f1e6f7; overflow: hidden; margin: 6px 0 4px; }
 .meter > div { height: 100%; background: linear-gradient(90deg, #a98bff, #ff7eb6); }
 .meter.over > div { background: var(--lose); }
@@ -150,7 +147,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .spellcard.on { opacity: 1; outline: 3px solid var(--pink); }
 .spellcard:hover { opacity: 1; }
 .mana-pill { float: right; font-size: .8rem; }
-.lineup-slot.spell { background: #fffaf0; }
 .setbadge { background: linear-gradient(90deg, #fff0fa, #f0f6ff); border: 2px solid var(--pink); border-radius: 10px; padding: 4px 10px; margin: 6px 0; font-weight: 700; }
 .opp { background: #fafafa; border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; line-height: 1.6; }
 .unit.rarity-legendary { border-color: var(--gold); }
@@ -300,9 +296,6 @@ code { background: #f6f0fa; padding: 2px 6px; border-radius: 6px; }
 }
 
 /* ---------- M4: drag and drop ---------- */
-.lineup-list { min-height: 60px; border-radius: 12px; padding: 4px; }
-.lineup-slot[data-drag] { cursor: grab; touch-action: none; }
-.lineup-slot .grip { color: var(--muted); cursor: grab; }
 .drag-ghost { position: fixed; z-index: 50; pointer-events: none; opacity: .9; transform: rotate(-3deg); box-shadow: 0 10px 24px rgba(0,0,0,.18); }
 .drag-src { opacity: .35; }
 body.dragging { cursor: grabbing; user-select: none; }
@@ -487,17 +480,10 @@ a.logo { text-decoration: none; }
 .replay-link { width: 100%; font: inherit; font-size: .8rem; padding: 8px; border: 2px solid var(--line); border-radius: 10px; }
 
 /* ---------- M7: phone polish ---------- */
-.fightbar { display: none; }
 @media (max-width: 760px) {
   .topbar { padding: 8px 10px; gap: 6px; }
   .topbar .logo { font-size: 1rem; white-space: nowrap; }
   #bracket-btn { padding: 3px 8px; font-size: .78rem; }
-  main { padding-bottom: 130px; }           /* room for the sticker bar and the fight bar */
-  /* The lineup's Fight button follows you while you scroll through your cards. */
-  .fightbar { display: flex; position: fixed; right: 8px; bottom: 62px; z-index: 40; gap: 6px; align-items: center;
-    background: var(--panel); border: 2px solid var(--line); border-radius: 999px; padding: 5px 6px 5px 12px; font-size: .82rem;
-    box-shadow: 0 6px 18px rgba(120, 60, 140, .18); }
-  .fightbar.over b { color: var(--lose); }
   .emote-bar .emote { padding: 4px 6px; }
 }
 
@@ -814,22 +800,10 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   .swipe > .card .cname { font-size: .72rem; }
   .swipe > .card .stats { font-size: .74rem; }
   .swipe > .card .quote { display: none; }
-
-  /* ---- Lineup: the bottom action bar is part of the frame, always in reach ---- */
-  body[data-screen="lineup"] .fightbar { display: flex; position: static; flex: none; justify-content: flex-end; align-items: center; gap: 8px;
-    margin: 0; padding: 4px 8px; border-radius: 12px; box-shadow: none; transform: none; width: auto; }
-  body[data-screen="lineup"] #app > .panel .actions { display: none; }
-  body[data-screen="lineup"] #app > .panel > .pako { display: none; }
   .conditions { font-size: .75rem; gap: 6px; margin-bottom: 4px; }
-  .lineup-slot { padding: 2px 6px; margin-bottom: 3px; gap: 4px; border-radius: 10px; }
-  .lineup-slot .info { font-size: .7rem; line-height: 1.2; }
-  .lineup-slot button.small { padding: 0 6px; min-height: 22px; }
   .spells { gap: 4px; }
   .spellcard { padding: 3px 6px; font-size: .72rem; }
   .spellcard .small { font-size: .65rem; line-height: 1.2; }
-  .opp { font-size: .7rem; line-height: 1.25; }
-  .meter { margin: 2px 0 4px; }
-  body[data-screen="lineup"] .lineup-hint { display: none; }
 
   /* ---- Tamer pick ---- */
   .tamer-pick { gap: 6px; }
@@ -872,11 +846,6 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   body[data-screen="draft"] .draft-head h2, body[data-screen="draft"] .draft-head p { margin: 0; font-size: .78rem; }
   .perkbar { font-size: .72rem; padding: 3px 8px; margin: 4px 0; }
 
-  /* Lineup: two columns, each scrolls on its own if it must */
-  body[data-screen="lineup"] #app > .panel:first-child { display: flex; flex-direction: column; overflow: hidden; }
-  body[data-screen="lineup"] #app > .panel > .row { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 10px; margin: 0; }
-  body[data-screen="lineup"] #app > .panel > .row > .grow { min-height: 0; overflow: auto; overscroll-behavior: contain; }
-
   /* Results: champion on the left, bracket on the right */
   body[data-screen="results"] .champion { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 12px; align-content: center; }
   body[data-screen="results"] .champion > :not(.bracket):not(.confetti) { grid-column: 1; }
@@ -896,8 +865,6 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   body[data-screen="draft"] .cards.swipe { flex-wrap: wrap !important; overflow: visible; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   body[data-screen="draft"] .cards.swipe > .card { width: auto; }
   body[data-screen="draft"] #app > .panel:last-child { flex: none; padding: 4px 8px; }
-  body[data-screen="lineup"] #app > .panel:first-child { display: flex; flex-direction: column; }
-  body[data-screen="lineup"] #app > .panel > .row { display: flex; flex-direction: column; gap: 4px; margin: 0; }
   .tamer-pick { grid-template-columns: 1fr; }
   .tamer-pick .tamer { display: grid; grid-template-columns: 52px 1fr; column-gap: 8px; text-align: left; }
   .tamer-pick .tamer > .art { grid-row: 1 / span 7; align-self: center; }
@@ -962,15 +929,6 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
 @media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) {
   .champion .confetti { overflow: hidden; }   /* falling confetti must not make the panel scroll */
 }
-@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) {
-  /* Lineup: your lineup first, the rival's info after it */
-  body[data-screen="lineup"] #app > .panel > .row > .grow:last-child { display: flex; flex-direction: column; }
-  body[data-screen="lineup"] .row > .grow:last-child > h3:first-child, body[data-screen="lineup"] .row > .grow:last-child > .opp { order: 10; }
-  body[data-screen="lineup"] .row > .grow:last-child > h3:first-child { margin-top: 8px; }
-  body[data-screen="lineup"] .meter { height: 8px; }
-  body[data-screen="lineup"] .row > .grow:last-child > div:not([class]) { font-size: .75rem; }
-  body[data-screen="lineup"] .setbadge, body[data-screen="lineup"] .row .muted.small { font-size: .68rem; }
-}
 @media (orientation: portrait) and (max-width: 560px) {
   .bracket .semis { grid-template-columns: 1fr; gap: 4px; }
   .bracket-join { display: none; }
@@ -981,61 +939,9 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   body:not(.in-battle):has(#emotes:not([hidden])) .topbar .logo::first-letter { font-size: 1.1rem; }
   body:not(.in-battle) .emote-bar { left: 38px; transform: scale(.82); transform-origin: left top; }
   body:not(.in-battle) .topbar #bracket-btn { margin-left: 150px; }
-  /* Lineup: your lineup first, then the cards to add */
-  body[data-screen="lineup"] #app > .panel > .row > .grow:last-child { order: -1; }
 }
 
-/* Lineup on phones: every slot is one slim line, so all 6 are in view at once.
-   Mana is in the bottom bar, so the column header shrinks to a heading and a thin meter. */
-@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) {
-  body[data-screen="lineup"] .lineup-mana, body[data-screen="lineup"] .set-hint, body[data-screen="lineup"] .picnic-note.muted,
-  body[data-screen="lineup"] .conditions .cap { display: none; }
-  body[data-screen="lineup"] .conditions { margin-bottom: 2px; }
-  body[data-screen="lineup"] .conditions .bf { padding: 2px 10px; font-size: .7rem; }
-  body[data-screen="lineup"] .row h3 { margin: 0 0 2px; font-size: .8rem; }
-  body[data-screen="lineup"] .meter { height: 5px; margin: 0 0 3px; }
-  body[data-screen="lineup"] .setbadge { padding: 1px 8px; margin: 0 0 3px; font-size: .66rem; }
-  body[data-screen="lineup"] .setbadge .small { display: none; }
-  body[data-screen="lineup"] .lineup-list { min-height: 0; padding: 0; }
-  body[data-screen="lineup"] .lineup-list > p { margin: 4px 0; font-size: .72rem; }
-
-  .lineup-slot { height: 30px; box-sizing: border-box; padding: 0 3px 0 4px; margin-bottom: 3px; gap: 3px; border-width: 2px; }
-  .lineup-slot .grip { display: none; }
-  .lineup-slot .pos { width: 12px; font-size: .78rem; text-align: center; flex: none; }
-  .lineup-slot .info { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; overflow: hidden; font-size: .68rem; }
-  .lineup-slot .s-art { flex: none; line-height: 0; }
-  .lineup-slot .s-art .px-inline { width: 24px; height: 24px; margin: 0; }
-  .lineup-slot .s-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: .72rem; }
-  .lineup-slot .s-abs { display: none; }
-  .lineup-slot .s-stats { flex: none; margin-left: auto; font-size: .62rem; letter-spacing: -.02em; }
-  .lineup-slot .s-note { flex: none; font-size: 0; }
-  .lineup-slot .s-note::before { content: attr(data-short); font-size: .72rem; }
-  .lineup-slot .s-text { display: none; }
-  .lineup-slot button.small { flex: none; width: 24px; height: 24px; min-height: 0; padding: 0; font-size: .62rem; line-height: 1; }
-}
-.fb-field { display: none; }
 @media (orientation: landscape) and (max-height: 500px) {
-  /* The lineup columns scroll inside the screen instead of growing past it */
-  body[data-screen="lineup"] #app > .panel > .row { grid-template-rows: minmax(0, 1fr); }
-  /* The battlefield rule moves into the bottom bar's empty left side */
-  body[data-screen="lineup"] #app > .panel > .conditions { display: none; }
-  body[data-screen="lineup"] .fb-field { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .72rem; }
-  body[data-screen="lineup"] .fightbar { padding: 3px 6px; }
-  body[data-screen="lineup"] .fightbar button.small { padding: 3px 12px; }
-  body[data-screen="lineup"] .lineup-slot { height: 28px; margin-bottom: 2px; }
-  body[data-screen="lineup"] .lineup-slot button.small { width: 22px; height: 22px; }
-  body[data-screen="lineup"] #app > .panel:first-child { padding-top: 6px; padding-bottom: 6px; }
-}
-@media (orientation: landscape) and (max-height: 500px) {
-  body[data-screen="lineup"] #app > .panel > .row { align-items: stretch; }
-  body[data-screen="lineup"] #app > .panel > .row > .grow { height: 100%; box-sizing: border-box; }
-}
-@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) {
-  body[data-screen="lineup"] .row > .grow:last-child > * { flex: none; }
-}
-@media (orientation: landscape) and (max-height: 500px) {
-  /* Give the lineup the wider column so beast names stay readable */
-  body[data-screen="lineup"] #app > .panel > .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
   /* The Bracket button shows just its trophy, leaving room for the stickers */
   body:not(.in-battle) .topbar #bracket-btn .lbl { display: none; }
 }
@@ -1109,4 +1015,142 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   /* Your Tamer (bottom) speaks upward; Pako has the bottom-left corner */
   body.in-battle .arena.bottom-A .side-A .ftamer .fsay, body.in-battle .arena.bottom-B .side-B .ftamer .fsay {
     right: auto; left: 50%; top: auto; bottom: calc(100% + 2px); margin: 0; transform: translateX(-50%); }
+}
+
+/* Lineup on phones: Pako is a slim strip above the lineup (small face, at most two lines) */
+@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) {
+  body[data-screen="lineup"] #app > .panel > .pako { flex: none; margin: 0 0 4px; gap: 4px; }
+  body[data-screen="lineup"] #app > .panel > .pako .px-pako { width: 24px; height: 24px; }
+  body[data-screen="lineup"] #app > .panel > .pako .bubble { padding: 2px 8px; font-size: .7rem; line-height: 1.25; border-radius: 10px;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+}
+
+/* =====================================================================================================
+   Lineup page (renderLineup): a field preview of your team in battle formation, a tabbed drawer
+   (Beasts | Traps | Rival) and an action bar with mana, Clear, Suggest and Fight.
+   The field uses the same zigzag as the tall battle: slot 1 (the front) at the top, nearest the rival.
+   ===================================================================================================== */
+.lu-body { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.lu-field { position: relative; height: 440px; border: 2px solid var(--line); border-radius: 16px; overflow: hidden;
+  background: #d9f3ff var(--bd) center bottom / cover no-repeat; image-rendering: pixelated; --uw: 104px; --uh: 104px; }
+.lu-front { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); z-index: 30; white-space: nowrap; font-size: .75rem; font-weight: 800;
+  background: rgba(255, 255, 255, .88); color: var(--pink-dark); border-radius: 999px; padding: 2px 12px; }
+.lu-front .px-inline { width: 20px; height: 20px; margin: -4px 0; }
+.lu-line { position: absolute; inset: 34px 8px 34px; }
+.lu-unit, .lu-empty { position: absolute; left: var(--x); top: calc((100% - var(--uh)) * var(--i) / 5); z-index: var(--z);
+  width: var(--uw); height: var(--uh); margin-left: calc(var(--uw) / -2); box-sizing: border-box; border-radius: 14px; transition: top .3s ease, left .3s ease; }
+.lu-unit { background: rgba(255, 255, 255, .9); border: 2px solid var(--line); text-align: center; padding: 4px 3px 2px; cursor: grab; touch-action: none; user-select: none;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; color: var(--ink); }
+.lu-unit .lu-art { line-height: 0; flex: 1; display: flex; align-items: flex-end; }
+.lu-unit .lu-art img { width: 56px; height: 56px; }
+.lu-unit .lu-name { max-width: 100%; font-size: .68rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lu-unit .lu-stats { font-size: .62rem; font-weight: 700; white-space: nowrap; }
+.lu-unit .lu-stats i { font-style: normal; color: var(--muted); }
+.lu-pos { position: absolute; left: -7px; top: -7px; width: 22px; height: 22px; border-radius: 50%; background: var(--pink); color: #fff; font-weight: 900; font-size: .78rem;
+  line-height: 22px; text-align: center; box-shadow: 0 2px 0 rgba(0, 0, 0, .12); }
+.lu-note { position: absolute; right: -6px; top: -8px; font-size: .9rem; cursor: help; }
+.lu-unit.sel { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(255, 126, 182, .35); z-index: 40; }
+.lu-unit.drop-before { box-shadow: 0 -4px 0 var(--pink); }
+.lu-line.drop-end { box-shadow: inset 0 -4px 0 var(--pink); }
+/* Tap a beast: its tools stand beside it, on the side towards the middle of the field */
+.lu-tools { position: absolute; top: 50%; left: calc(100% + 4px); transform: translateY(-50%); display: flex; flex-direction: column; gap: 3px; z-index: 41; }
+.lu-unit.col-r .lu-tools { left: auto; right: calc(100% + 4px); }
+.lu-tools button { width: 32px; height: 30px; padding: 0; line-height: 1; }
+.lu-empty { border: 2px dashed rgba(255, 255, 255, .95); background: rgba(255, 255, 255, .35); color: #fff; font-weight: 900; font-size: 1.1rem;
+  display: grid; place-items: center; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); text-align: center; line-height: 1.1; }
+.lu-empty.trap { font-size: 1.2rem; }
+.lu-foot { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; z-index: 30; }
+.lu-bonus { background: rgba(255, 255, 255, .88); border-radius: 999px; padding: 2px 10px; font-size: .72rem; font-weight: 700; color: var(--muted); }
+.lu-bonus.on { background: #fff3b0; color: var(--ink); box-shadow: 0 0 0 2px var(--gold); }
+.lu-traps { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 6px; font-size: .8rem; }
+.lu-trap { display: inline-flex; align-items: center; gap: 4px; background: #fff; border: 2px solid var(--line); border-radius: 999px; padding: 1px 2px 1px 8px; font-weight: 700; }
+.lu-trap i { font-style: normal; color: var(--muted); font-size: .9em; }
+.lu-trap button { padding: 0 6px; min-height: 0; }
+.lu-drawer { border: 2px solid var(--line); border-radius: 16px; background: #fffafd; padding: 8px; min-width: 0; }
+.lu-tabs { display: flex; gap: 4px; }
+.lu-tab { flex: 1; font: inherit; font-weight: 800; font-size: .85rem; padding: 6px 4px; border-radius: 12px; border: 2px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+.lu-tab.on { background: var(--pink); border-color: var(--pink); color: #fff; }
+.lu-tab i { font-style: normal; font-size: .75em; opacity: .8; }
+.lu-pane { margin-top: 8px; max-height: 420px; overflow: auto; overscroll-behavior: contain; }
+.lu-pane .cards { gap: 8px; }
+.lu-hint { margin: 8px 0 0; }
+.lu-elpick { margin-bottom: 6px; }
+.lu-rival { display: grid; gap: 6px; font-size: .88rem; }
+.lu-rival-head { display: flex; gap: 8px; align-items: center; }
+.lu-rival-head .px-mini { width: 48px; height: 48px; }
+.lu-error:empty { display: none; }
+.lu-error { margin-top: 6px; }
+.lu-bar { position: relative; display: flex; align-items: center; gap: 8px; margin: 10px 0 16px; padding: 8px 10px 6px; background: var(--panel);
+  border: 2px solid var(--line); border-radius: 14px; }
+.lu-meter { position: absolute; left: 12px; right: 12px; top: 3px; height: 4px; border-radius: 99px; background: #f1e3ef; overflow: hidden; }
+.lu-meter > div { height: 100%; background: linear-gradient(90deg, #a57bff, #ff7eb6); transition: width .3s; }
+.lu-bar.over .lu-meter > div { background: var(--lose); }
+.lu-bar.over .lu-mana b { color: var(--lose); }
+.lu-mana { flex: 1; font-size: .85rem; }
+.lu-bar button[data-action="fight"] { padding-left: 18px; padding-right: 18px; }
+
+/* Phones: the page fills the frame. Upright: field on top, drawer below (it scrolls), bar pinned at the bottom.
+   Sideways: field and drawer side by side. */
+@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) {
+  #app > .panel.lineup-page { display: flex; flex-direction: column; overflow: hidden; }
+  .lineup-page > .conditions { flex: none; margin-bottom: 4px; font-size: .7rem; }
+  .lineup-page > .conditions .bf { padding: 2px 10px; }
+  .lineup-page > .conditions .cap { display: none; }     /* the mana is in the bar */
+  .lu-body { flex: 1 1 auto; min-height: 0; gap: 6px; }
+  .lu-field { --uw: 76px; --uh: 76px; border-radius: 12px; }
+  .lu-front { font-size: .66rem; top: 4px; padding: 1px 10px; }
+  .lu-line { inset: 26px 6px 26px; }
+  .lu-unit { padding: 3px 2px 1px; border-radius: 12px; }
+  .lu-unit .lu-art img { width: 40px; height: 40px; }
+  .lu-unit .lu-name { font-size: .58rem; }
+  .lu-unit .lu-stats { font-size: .54rem; }
+  .lu-pos { width: 18px; height: 18px; line-height: 18px; font-size: .66rem; left: -5px; top: -5px; }
+  .lu-note { font-size: .75rem; }
+  .lu-tools button { width: 30px; height: 28px; }
+  .lu-foot { bottom: 4px; }
+  .lu-bonus { font-size: .62rem; padding: 1px 8px; }
+  .lu-traps { margin-top: 4px; font-size: .68rem; }
+  .lu-drawer { padding: 6px; border-radius: 12px; display: flex; flex-direction: column; min-height: 0; }
+  .lu-tab { font-size: .74rem; padding: 4px 2px; border-radius: 10px; }
+  .lu-pane { margin-top: 6px; max-height: none; flex: 1 1 auto; min-height: 0; }
+  .lu-hint { font-size: .66rem; margin-top: 4px; }
+  .lu-rival { font-size: .72rem; gap: 4px; }
+  .lu-rival-head .px-mini { width: 36px; height: 36px; }
+  .lu-error { margin-top: 2px; font-size: .72rem; flex: none; }
+  .lu-bar { flex: none; margin: 0; padding: 7px 8px 5px; gap: 6px; border-radius: 12px; }
+  .lu-mana { font-size: .75rem; }
+  .lu-bar button { padding: 4px 10px; font-size: .8rem; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  .lu-body { display: flex; flex-direction: column; align-items: stretch; }
+  .lu-fieldwrap { flex: none; }
+  .lu-field { height: clamp(250px, 44dvh, 380px); }
+  .lu-drawer { flex: 1 1 auto; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .lu-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .lu-fieldwrap { min-height: 0; display: flex; flex-direction: column; }
+  .lu-field { flex: 1 1 auto; height: auto; min-height: 0; --uw: 70px; --uh: 66px; }
+  .lu-unit .lu-name { display: none; }
+  .lu-drawer { height: 100%; box-sizing: border-box; }
+}
+/* Short upright phones: a smaller field and beasts, so the drawer keeps two rows of cards */
+@media (orientation: portrait) and (max-width: 560px) and (max-height: 720px) {
+  .lu-field { height: clamp(230px, 38dvh, 300px); --uw: 68px; --uh: 62px; }
+  .lu-unit .lu-art img { width: 32px; height: 32px; }
+  .lu-unit .lu-name { font-size: .54rem; }
+  .lineup-page > .news { flex: none; font-size: .64rem; padding: 2px 8px; margin: 0 0 4px; }
+}
+.lu-mana { white-space: nowrap; }
+.lu-empty.dot { width: 28px; height: 28px; margin-left: -14px; border-radius: 50%; font-size: .75rem; margin-top: calc((var(--uh) - 28px) / 2); }
+.lu-empty.dot.trap { font-size: .8rem; }
+.lu-empty.next { font-size: .95rem; }
+.lu-bar button { white-space: nowrap; }
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Sideways the field is short: slots 1–3 on the top row, 4–6 below */
+  .lu-unit, .lu-empty { left: calc(16.67% + var(--c) * 33.33%); top: calc(var(--r) * (100% - var(--uh))); }
+  .lu-unit.col-r .lu-tools { right: auto; left: calc(100% + 4px); }
+  .lu-field { --uw: 74px; --uh: 58px; }
+  .lu-unit .lu-art img { width: 30px; height: 30px; }
+  .lu-line { inset: 24px 6px 22px; }
 }

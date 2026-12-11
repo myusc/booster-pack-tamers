@@ -835,7 +835,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - Upright, the same screens stack. The semifinals stack too, the lineup comes first on the lineup screen, and the logo shrinks to ✨ so the stickers fit in the top bar.
 - Outside battles, stickers sit in the top bar instead of floating over the screen.
 - Only lists that can't fit scroll, inside their own box: the lineup columns, and the battle log under the field.
-- **Lineup on phones:** each slot is one 28–30px line (position, sprite, name, stats, ⏳/⚠️ note icons, ▲ ▼ ✕), so all 6 slots are in view at once. Sideways, the battlefield rule moves into the bottom bar, and the mana count lives there too.
+- ~~Lineup on phones: each slot one slim line~~ Replaced by the field-preview lineup page (see "Lineup page" below).
 - **Check for updates** (main menu, on touch screens and the home-screen app): fetches `src/shared/version.js` uncached and compares it with the running `VERSION`. If it's newer, *Update now* reloads (the server sends `Cache-Control: no-cache`, so a reload gets the new files). Bump `VERSION` and package.json with each release so phones can tell.
 
 **Portrait mode (tall battle)**
@@ -850,3 +850,21 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
   - Turning the phone sideways outside full screen switches back to the wide left-vs-right battle and re-forms the teams.
 - Menus, draft and lineup already had upright layouts (see "Phone frame").
 - Checked at 390×780 and 360×640, with every beast and both Tamers on screen, plus a trap cast, tap cards and the result card.
+
+**Lineup page (field preview)** — phones and computers
+- **Field preview:** your team stands on the battlefield's backdrop in its real battle formation, the same zigzag as the tall battle. Slot 1 (the front) is at the top, under "▲ Front · <rival> this way".
+  - Each beast shows its slot number, sprite, name, attack, health and mana. ⚠️ marks ranged in front and ⏳ marks melee that waits.
+  - Free slots: the next one is a "+" box ("+ Tap a beast" when the lineup is empty). Later ones are numbered dots, and 🪤 marks a slot a trap uses.
+  - The set bonus (or the hint for it) and the Picnic count sit at the bottom of the field. Chosen traps show as chips under it, each with ✕.
+- **Tap a beast** on the field to show its tools beside it: ▲ move forward, ▼ move back, ✕ remove. Tap again to hide them. Dragging still works too: drop a beast between others to reorder, or onto the drawer to remove it. Drop spots count only the beasts themselves, not their buttons.
+- **Drawer tabs:**
+  - **🐾 Beasts:** your cards; tap or drag to add. Cards in the lineup are marked "✔ in lineup", and banned ones are marked 🚫.
+  - **🪤 Traps:** your Tamer's spell book, plus the element picker for Neutral Tamers.
+  - **👀 Rival:** their Tamer, passive, signature, possible traps and Spoils card.
+- **Bar:** a thin mana meter, plus 💎 mana/cap · 🎴 slots, Clear, Suggest and Fight!. On phones it's pinned at the bottom of the frame.
+- **Layouts:**
+  - Computers: field and drawer side by side, with the bar under them.
+  - Upright phones: field on top, drawer below (it scrolls). Short phones (720px tall or less) get a smaller field and beasts.
+  - Sideways phones: the field shows the slots in a 3×2 grid (1–3 on top), beside the drawer.
+- The tab and the selected beast are kept in `state.luTab` and `state.luSel`.
+- Checked at 390×780, 360×640, 740×360 and 1200×820. Also checked: tap tools, move, remove, add, traps, the rival tab, drag-to-reorder and Fight.

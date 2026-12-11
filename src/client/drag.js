@@ -14,7 +14,7 @@ export function setupDrag(root, { enabled, onDrop }) {
     const zone = under?.closest('[data-dropzone]');
     if (!zone) return null;
     if (zone.dataset.dropzone === 'pool') return { zone: 'pool', el: zone };
-    const rows = [...zone.querySelectorAll('[data-pos]')];
+    const rows = [...zone.querySelectorAll(':scope > [data-pos]')];   // the slots themselves, not buttons inside them
     let index = rows.findIndex((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
     if (index < 0) index = rows.length;
     return { zone: 'lineup', el: zone, index, rows };

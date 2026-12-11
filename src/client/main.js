@@ -12,6 +12,7 @@ import {
 } from '../shared/game.js';
 import { botSpoilsPick, mostCommonElement } from '../shared/bots.js';
 import { ART, spriteImg, installPixelStyles } from './sprites.js';
+import { backdropUrl } from './backdrops.js';
 import { BattleViewer } from './battle-view.js';
 import { describe, abilityBadge } from './battle-text.js';
 import { sayAt } from './pako-lines.js';
@@ -429,86 +430,104 @@ function renderLineup() {
   const cards = L.monsters.map((iid) => cardOf(byIid[iid]));
   const setEl = setBonusElement(cards, cond.battlefield === 'rainbow' ? 2 : 3);
   const slotsUsed = L.monsters.length + L.spells.length;
+  const free = Math.max(0, TUNING.MAX_LINEUP - slotsUsed);
+  const over = mana > cond.manaCap;
+  const tab = state.luTab || 'beasts';
+  if (state.luSel != null && state.luSel >= L.monsters.length) state.luSel = null;
 
-  const slots = L.monsters.map((iid, pos) => {
+  // ---- The field preview: your team in its battle formation, front (slot 1) at the top, nearest the rival.
+  // Same zigzag as the tall battle: each slot one step further back, alternating between two columns.
+  // --c / --r place the same slots in a 3×2 grid instead, for a phone held sideways (too short for the zigzag).
+  const spot = (i) => `--x:${i % 2 ? 70 : 30}%;--i:${i};--z:${10 + i};--c:${i % 3};--r:${Math.floor(i / 3)}`;
+  const units = L.monsters.map((iid, pos) => {
     const card = cardOf(byIid[iid]);
     const reach = card.abilities.includes('reach') || card.abilities.includes('sneak') || cond.battlefield === 'cave';
-    // On phones the note shrinks to its icon (data-short); the full text stays as a tooltip.
-    const note = pos === 0 && card.type === 'ranged' ? ' <span class="error s-note" data-short="⚠️" title="Ranged can’t attack from the front!">ranged can’t attack from the front!</span>'
+    const note = pos === 0 && card.type === 'ranged' ? '<span class="lu-note bad" title="Ranged can’t attack from the front!">⚠️</span>'
       : pos > 0 && card.type === 'melee' && !(reach && (pos === 1 || card.abilities.includes('sneak') || cond.battlefield === 'cave'))
-        ? ' <span class="muted s-note" data-short="⏳" title="Waits until it reaches the front">(waits until it reaches the front)</span>' : '';
-    return `<div class="lineup-slot" data-drag="slot" data-pos="${pos}"><span class="grip" aria-hidden="true">⠿</span><span class="pos">${pos + 1}</span>
-      <span class="info"><span class="s-art">${ART[card.id]}</span> <b class="s-name">${esc(card.name)}</b> <span class="s-abs">${card.abilities.map((a) => abilityBadge(a, true)).join('')}</span>
-        <span class="s-stats">${ATTACK_ICONS[card.type]}${card.attack} ⚡${card.speed} 🛡${card.armor} ❤${card.health} · ${effectiveMana(card, affinityOf(me()))}💎</span>${note}</span>
-      <button class="small ghost" data-action="move" data-pos="${pos}" data-dir="-1" ${pos === 0 ? 'disabled' : ''}>▲</button>
-      <button class="small ghost" data-action="move" data-pos="${pos}" data-dir="1" ${pos === L.monsters.length - 1 ? 'disabled' : ''}>▼</button>
-      <button class="small ghost" data-action="remove" data-pos="${pos}">✕</button></div>`;
+        ? '<span class="lu-note" title="Waits until it reaches the front">⏳</span>' : '';
+    const sel = state.luSel === pos;
+    const tools = sel ? `<span class="lu-tools">
+        <button class="small" data-action="move" data-pos="${pos}" data-dir="-1" ${pos === 0 ? 'disabled' : ''} aria-label="Move forward">▲</button>
+        <button class="small" data-action="move" data-pos="${pos}" data-dir="1" ${pos === L.monsters.length - 1 ? 'disabled' : ''} aria-label="Move back">▼</button>
+        <button class="small" data-action="remove" data-pos="${pos}" aria-label="Remove">✕</button></span>` : '';
+    return `<div class="lu-unit el-${card.element} ${pos % 2 ? 'col-r' : ''} ${sel ? 'sel' : ''}" style="${spot(pos)}" data-drag="slot" data-pos="${pos}" data-action="lu-select"
+        title="${esc(card.name)}">
+      <span class="lu-pos">${pos + 1}</span>${note}
+      <span class="lu-art">${spriteImg(card.id, 'px-mini', card.name)}</span>
+      <span class="lu-name">${esc(card.name)}</span>
+      <span class="lu-stats">${ATTACK_ICONS[card.type]}${card.attack} ❤${card.health} <i>${effectiveMana(card, affinityOf(me()))}💎</i></span>
+      ${tools}</div>`;
   }).join('');
-  const spellSlots = L.spells.map((id) => {
-    const s = SPELLS_BY_ID[id];
-    return `<div class="lineup-slot spell"><span class="pos">🪤</span><span class="info">${s.icon} <b class="s-name">${esc(s.name)}</b> <span class="s-stats">· ${s.mana}💎</span><span class="s-text"> — ${esc(s.text)}</span></span>
-      <button class="small ghost" data-action="toggle-spell" data-id="${id}">✕</button></div>`;
+  const empties = Array.from({ length: Math.max(0, TUNING.MAX_LINEUP - L.monsters.length) }, (_, k) => {
+    const i = L.monsters.length + k;
+    const open = k < free;
+    // The next free spot is a full "+" box; later ones are small numbered dots (🪤 for a slot a trap uses).
+    const label = !open ? '🪤' : k === 0 ? (L.monsters.length ? '+' : '+ Tap a beast') : i + 1;
+    return `<div class="lu-empty ${k === 0 && open ? 'next' : 'dot'} ${open ? '' : 'trap'}" style="${spot(i)}">${label}</div>`;
   }).join('');
+  const trapChips = L.spells.map((id) => {
+    const sp = SPELLS_BY_ID[id];
+    return `<span class="lu-trap el-${sp.element}" title="${esc(sp.name)}: ${esc(sp.text)}">${sp.icon} ${esc(sp.name)} <i>${sp.mana}💎</i>
+      <button class="small ghost" data-action="toggle-spell" data-id="${id}" aria-label="Remove ${esc(sp.name)}">✕</button></span>`;
+  }).join('');
+  const bonus = setEl ? `<span class="lu-bonus on" title="${esc(SET_BONUSES[setEl].text)}">✨ ${esc(SET_BONUSES[setEl].name)}</span>`
+    : `<span class="lu-bonus">Set bonus: ${cond.battlefield === 'rainbow' ? 2 : 3}+ of one element</span>`;
+  const picnic = cond.battlefield === 'picnic' ? `<span class="lu-bonus ${L.monsters.length === 6 ? 'on' : ''}">🧺 ${L.monsters.length}/6 for +1 attack</span>` : '';
 
+  // ---- The drawer: your beasts, your trap spells, and what you know about the rival.
+  const beastsTab = `<div class="cards tiles lu-pool" data-dropzone="pool">${pool.map((inst) => {
+    const banned = cardAllowedOn(CARDS_BY_ID[inst.id], cond.battlefield);
+    const used = L.monsters.includes(inst.iid);
+    return cardHtml(inst, {
+      mini: true,
+      attrs: used || banned ? '' : `data-action="add" data-drag="pool" data-iid="${inst.iid}"`,
+      cls: used || banned ? 'used' : 'pickable',
+      note: banned ? `🚫 ${esc(banned.split(':')[0])}` : used ? '✔ in lineup' : '',
+    });
+  }).join('')}</div>
+    <p class="muted small lu-hint">Tap a beast to add it. Tap one on the field to move or remove it, or drag it.</p>`;
   const book = allowedSpells(tamer, L.spellElement);
   const elementPicker = tamer.element === 'neutral'
-    ? `<div class="small">Spell element (Neutral Tamer): ${ELEMENT_ORDER.filter((e) => e !== 'neutral').map((e) => `<button class="small ${L.spellElement === e ? '' : 'ghost'}" data-action="spell-el" data-el="${e}">${ELEMENTS[e].icon}</button>`).join(' ')}</div>`
+    ? `<div class="small lu-elpick">Spell element (Neutral Tamer): ${ELEMENT_ORDER.filter((e) => e !== 'neutral').map((e) => `<button class="small ${L.spellElement === e ? '' : 'ghost'}" data-action="spell-el" data-el="${e}">${ELEMENTS[e].icon}</button>`).join(' ')}</div>`
     : '';
-  const over = mana > cond.manaCap;
+  const trapsTab = `<p class="muted small">Hidden from your rival. Each trap uses a slot and its mana.</p>${elementPicker}
+    <div class="spells">${book.map((sp) => `<div class="spellcard el-${sp.element} ${L.spells.includes(sp.id) ? 'on' : ''}" data-action="toggle-spell" data-id="${sp.id}">
+      <b>${sp.icon} ${esc(sp.name)}</b> <span class="mana-pill">${sp.mana}💎</span><div class="small">${esc(sp.text)}</div></div>`).join('')}</div>`;
+  const stolen = state.game.spoils.find((x) => x.winnerId === opp.id);
+  const rivalTab = `<div class="lu-rival">
+      <div class="lu-rival-head">${spriteImg(opp.tamer.id, 'px-mini', opp.tamer.name)}<div><b>${nameTag(opp.id)}</b>
+        <div class="muted small">${state.stage === 'final' ? 'Final' : 'Semifinal'} rival · ${esc(opp.tamer.race)}</div></div></div>
+      <div><b>Passive:</b> ${esc(opp.tamer.passiveText)}</div>
+      <div><b>🌟 ${esc(opp.tamer.signature.name)}:</b> ${esc(opp.tamer.signature.text)}</div>
+      <div><b>Possible traps:</b> ${trapIcons(opp.tamer)}</div>
+      ${stolen ? `<div><b>Their Spoils card:</b> ${ART[stolen.cardId]} ${esc(CARDS_BY_ID[stolen.cardId].name)}</div>` : ''}
+    </div>`;
+  const tabBtn = (id, label) => `<button class="lu-tab ${tab === id ? 'on' : ''}" data-action="lu-tab" data-tab="${id}" role="tab" aria-selected="${tab === id}">${label}</button>`;
 
-  app.innerHTML = `<div class="panel">
+  app.innerHTML = `<div class="panel lineup-page">
     ${pako(field.pako + (state.stage === 'final' ? ' It’s the FINAL~!' : ''))}
     <div class="conditions"><span class="bf">${field.icon} <b>${esc(field.name)}</b> — ${esc(field.text)}</span><span class="cap">💎 Mana cap <b>${cond.manaCap}</b></span></div>
     ${newsHtml()}
-    <div class="row">
-      <div class="grow">
-        <h3>My cards — tap to add</h3>
-        <div class="cards tiles" data-dropzone="pool">${pool.map((inst) => {
-          const banned = cardAllowedOn(CARDS_BY_ID[inst.id], cond.battlefield);
-          const used = L.monsters.includes(inst.iid);
-          return cardHtml(inst, {
-            mini: true,
-            attrs: used || banned ? '' : `data-action="add" data-drag="pool" data-iid="${inst.iid}"`,
-            cls: used || banned ? 'used' : 'pickable',
-            note: banned ? `🚫 ${esc(banned.split(':')[0])}` : '',
-          });
-        }).join('')}</div>
-        <h3>🪤 Trap Spells <span class="muted small">(hidden from your opponent; use leftover mana and free slots)</span></h3>
-        ${elementPicker}
-        <div class="spells">${book.map((s) => `<div class="spellcard el-${s.element} ${L.spells.includes(s.id) ? 'on' : ''}" data-action="toggle-spell" data-id="${s.id}">
-          <b>${s.icon} ${esc(s.name)}</b> <span class="mana-pill">${s.mana}💎</span><div class="small">${esc(s.text)}</div></div>`).join('')}</div>
-      </div>
-      <div class="grow">
-        <h3>${state.stage === 'final' ? 'Final' : 'Semifinal'} vs ${nameTag(opp.id)}</h3>
-        <div class="opp small">
-          <div><b>Passive:</b> ${esc(opp.tamer.passiveText)}</div>
-          <div><b>🌟 ${esc(opp.tamer.signature.name)}:</b> ${esc(opp.tamer.signature.text)}</div>
-          <div><b>Possible traps:</b> ${trapIcons(opp.tamer)}</div>
-          ${(() => {
-            const stolen = state.game.spoils.find((s) => s.winnerId === opp.id);
-            return stolen ? `<div><b>Their Spoils card:</b> ${ART[stolen.cardId]} ${esc(CARDS_BY_ID[stolen.cardId].name)}</div>` : '';
-          })()}
+    <div class="lu-body">
+      <section class="lu-fieldwrap">
+        <div class="lu-field bf-${field.id}" style="--bd: url(${backdropUrl(field.id)})">
+          <div class="lu-front">▲ Front · ${nameTag(opp.id)} this way</div>
+          <div class="lu-line" data-dropzone="lineup">${units}${empties}</div>
+          <div class="lu-foot">${bonus}${picnic}</div>
         </div>
-        <h3>Lineup (${slotsUsed}/${TUNING.MAX_LINEUP} slots)</h3>
-        <div class="lineup-mana">Mana ${mana} / ${cond.manaCap}</div>
-        <div class="meter ${over ? 'over' : ''}"><div style="width:${Math.min(100, (mana / cond.manaCap) * 100)}%"></div></div>
-        ${setEl ? `<div class="setbadge">✨ ${esc(SET_BONUSES[setEl].name)} active! <span class="small">${esc(SET_BONUSES[setEl].text)}</span></div>` : `<div class="muted small set-hint">Set bonus: ${cond.battlefield === 'rainbow' ? 2 : 3}+ monsters of one element.</div>`}
-        ${cond.battlefield === 'picnic' ? `<div class="small picnic-note ${L.monsters.length === 6 ? 'setbadge' : 'muted'}">🧺 Picnic: ${L.monsters.length}/6 monsters for +1 attack</div>` : ''}
-        <div class="lineup-list" data-dropzone="lineup">${slots || '<p class="muted">Tap or drag cards here. Position 1 is the front.</p>'}</div>
-        <p class="muted small lineup-hint">Drag rows to reorder, or drag a row back to your cards to remove it.</p>
-        ${spellSlots}
-        <div class="error">${esc(state.lineupError || (L.monsters.length && !check.ok ? check.error : ''))}</div>
-        <div class="actions">
-          <button class="ghost" data-action="suggest">Suggest</button>
-          <button class="ghost" data-action="clear">Clear</button>
-          <button data-action="fight" ${L.monsters.length && check.ok ? '' : 'disabled'}>Fight! ⚔️</button>
-        </div>
-      </div>
+        ${trapChips ? `<div class="lu-traps">🪤 ${trapChips}</div>` : ''}
+      </section>
+      <section class="lu-drawer">
+        <div class="lu-tabs" role="tablist">${tabBtn('beasts', `🐾 Beasts <i>${pool.length}</i>`)}${tabBtn('traps', `🪤 Traps <i>${L.spells.length}</i>`)}${tabBtn('rival', '👀 Rival')}</div>
+        <div class="lu-pane">${tab === 'traps' ? trapsTab : tab === 'rival' ? rivalTab : beastsTab}</div>
+      </section>
     </div>
+    <div class="error lu-error">${esc(state.lineupError || (L.monsters.length && !check.ok ? check.error : ''))}</div>
   </div>
-  <div class="fightbar ${over ? 'over' : ''}" aria-hidden="true">
-    <span class="fb-field" title="${esc(field.name)}: ${esc(field.text)}">${field.icon} <b>${esc(field.name)}</b> <span class="fb-rule">${esc(field.text)}</span></span>
-    <span>💎 <b>${mana}</b>/${cond.manaCap} · ${slotsUsed}/${TUNING.MAX_LINEUP}</span>
+  <div class="lu-bar ${over ? 'over' : ''}">
+    <div class="lu-meter"><div style="width:${Math.min(100, (mana / cond.manaCap) * 100)}%"></div></div>
+    <span class="lu-mana" title="Mana used / cap · slots used">💎 <b>${mana}</b>/${cond.manaCap} · 🎴 ${slotsUsed}/${TUNING.MAX_LINEUP}</span>
+    <button class="small ghost" data-action="clear">Clear</button>
     <button class="small ghost" data-action="suggest">Suggest</button>
     <button class="small" data-action="fight" ${L.monsters.length && check.ok ? '' : 'disabled'}>Fight! ⚔️</button>
   </div>`;
@@ -737,11 +756,15 @@ const actions = {
     if (L.monsters.length + L.spells.length >= TUNING.MAX_LINEUP) { state.lineupError = `At most ${TUNING.MAX_LINEUP} slots.`; render(); return; }
     L.monsters.push(el.dataset.iid); state.lineupError = ''; render();
   },
-  remove(el) { state.lineup.monsters.splice(Number(el.dataset.pos), 1); state.lineupError = ''; render(); },
+  remove(el) { state.lineup.monsters.splice(Number(el.dataset.pos), 1); state.luSel = null; state.lineupError = ''; render(); },
+  // Lineup field: tap a beast to show its move / remove tools (tap again to hide them).
+  'lu-select'(el) { const pos = Number(el.dataset.pos); state.luSel = state.luSel === pos ? null : pos; render(); },
+  'lu-tab'(el) { state.luTab = el.dataset.tab; render(); },
   move(el) {
     const m = state.lineup.monsters;
     const pos = Number(el.dataset.pos); const to = pos + Number(el.dataset.dir);
     [m[pos], m[to]] = [m[to], m[pos]];
+    if (state.luSel === pos) state.luSel = to;   // the tools follow the beast
     render();
   },
   'toggle-spell'(el) {
@@ -1113,6 +1136,7 @@ setupDrag(app, {
   onDrop({ kind, iid, pos, zone, index }) {
     const L = state.lineup;
     state.lineupError = '';
+    state.luSel = null;
     if (zone === 'lineup') {
       if (kind === 'pool') {
         if (L.monsters.includes(iid)) return;
