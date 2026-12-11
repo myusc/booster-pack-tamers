@@ -11,7 +11,7 @@ A cute 4-player booster-draft auto-battler for the browser. Rip packs, draft chi
 - **Pixel-art battles**: hand-made pixel sprites for every beast, Tamer and battlefield backdrop. Both Tamers stand on the field with their name tag and trap cards under them.
 - **Magic Trap Spells**: 12 fantasy traps (Vanishing Veil, Phoenix Feather, Meteor Spell…). When one springs, its Tamer casts it with an animated pixel effect that flies to the target.
 - **Hover cards**: point at (or tap) a beast, a Tamer or a trap card in battle to see everything about it: live stats with changes since the battle began, abilities, status, perks, and which traps your rival might be hiding.
-- **Made for phones**: the game fits one screen with no scrolling, held sideways or upright. Battles play sideways and fill the screen. In full screen, the game asks you to turn the phone sideways. Sound starts on your first tap.
+- **Made for phones**: played upright, the game fits one screen with no scrolling. Battles are tall: your team at the bottom, the rival's on top, meeting in the middle. In full screen or the home-screen app, the game asks you to turn the phone upright. Sound starts on your first tap.
 
 The full design is in [SPEC.md](SPEC.md).
 

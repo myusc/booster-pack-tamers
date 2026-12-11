@@ -677,9 +677,9 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 **Orientation**
 - No orientation is forced. iPhones ignore orientation locks in the browser, and the draft, lineup and results screens are tall lists that suit an upright phone.
 - Battles are wide, so a phone held sideways (landscape, at most 500px tall) gets a full-screen battle: the topbar and title are hidden, the stage fills the screen, monsters are 60px, and the sticker bar becomes a strip down the left edge. The battle result pops up over the field.
-- **Upright phones get landscape battles automatically**: the battle panel is drawn turned 90° clockwise (CSS `rotate(90deg)`), full screen, so the player just turns the phone. This works with auto-rotate on or off and on iPhones, which can't lock orientation. Turning the phone for real switches to the normal landscape layout, which looks the same. Menus, draft and lineup stay upright. (This replaced the earlier "turn your phone sideways" tip.)
+- ~~Upright phones get landscape battles automatically (the battle panel drawn turned 90°).~~ Replaced by the **tall battle** (see "Portrait mode" below).
 - Unit positions for lunges and projectiles are measured with layout offsets inside the stage, not screen rectangles, so the animations still aim correctly when the battle is rotated.
-- Touch devices that support fullscreen (Android) get a ⛶ button: fullscreen, plus a landscape lock where the browser allows it.
+- Touch devices that support fullscreen (Android) get a ⛶ button: fullscreen, plus an orientation lock where the browser allows it (portrait since "Portrait mode" below).
 - The hint and the fullscreen button live in the Battle Viewer, so the game and `replay.html` share them. `viewport-fit=cover` with safe-area padding keeps controls clear of phone notches.
 - Checked at 812×375 and 667×375 (sideways; every unit is on screen with no scrolling) and at 375×812 (upright). Desktop is unchanged.
 
@@ -778,10 +778,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - **Signature cut-in:** when a signature fires, a band in the Tamer's element colour slides in from their side, holds, then slides out. It shows the Tamer at 112px, the move name and their `intro` catchphrase. It respects speed and Skip. With reduced motion, the old banner shows instead.
 - Replays get all of this too (same `BattleViewer`).
 
-**Landscape only on phones in full screen**
-- The manifest asks for `orientation: landscape`, so the installed Android app is locked sideways.
-- The ⛶ button locks landscape after going full screen (`screen.orientation.lock`) and unlocks when exiting.
-- iPhones can't lock orientation. So in full screen or the home-screen app, an upright phone gets a "Turn your phone sideways" screen (`.rotate-guard`), and a running battle pauses (`tamers:upright` event).
+**~~Landscape only on phones in full screen~~** (replaced by portrait only, see "Portrait mode" below)
 - A normal browser tab still works upright, with battles turned by CSS as before.
 
 **Trap spell effects**
@@ -802,7 +799,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 | 🪞 Arcane Mirror | arcane shield facing the enemy | the front ally |
 | 🧿 Witch's Hex | skull curse floods the body violet | the enemy legendary |
 
-- Effects that wrap a body use the beast's own sprite as the pixelfx "actor", drawn at the beast's exact pixel size and position (layout coordinates, so the rotated phone view works too).
+- Effects that wrap a body use the beast's own sprite as the pixelfx "actor", drawn at the beast's exact pixel size and position (layout coordinates, so any battle layout works).
 - Trap events now carry `unit` (the beast that set it off or is protected).
 - Effects follow battle speed and pause. Long ones are sped up to about 2 seconds. Skip clears them, and reduced motion turns them off.
 - Look-at sheet: `node pixel-art/trap-fx/preview.mjs 2`.
@@ -821,7 +818,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
   - **Opponent's hidden trap:** every trap their Tamer may use, and nothing more.
   - **Tamer:** name, race, element, player, passive, signature, perk and catchphrase.
   - **Beast:** sprite, name, kind of beast, element, rarity, mana and owner; live attack (with type), health/max, speed and armor, each with its +/− change since the battle began; every ability it has now with its rule text (including ones granted mid-battle); Poisoned / Stunned / Fainted; and its quote.
-- The card lives inside the stage, so it turns with the rotated phone view. It opens above the target, below if there's no room, otherwise beside it.
+- The card lives inside the stage. It opens above the target, below if there's no room, otherwise beside it.
 
 **Phone frame (no scrolling)**
 - On phones (sideways: landscape and at most 500px tall; upright: portrait and at most 560px wide) the game is one screen-sized frame. The page itself never scrolls: `body` is `100dvh` with `overflow: hidden`, and the top bar is slim.
@@ -840,3 +837,16 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - Only lists that can't fit scroll, inside their own box: the lineup columns, and the battle log under the field.
 - **Lineup on phones:** each slot is one 28–30px line (position, sprite, name, stats, ⏳/⚠️ note icons, ▲ ▼ ✕), so all 6 slots are in view at once. Sideways, the battlefield rule moves into the bottom bar, and the mana count lives there too.
 - **Check for updates** (main menu, on touch screens and the home-screen app): fetches `src/shared/version.js` uncached and compares it with the running `VERSION`. If it's newer, *Update now* reloads (the server sends `Cache-Control: no-cache`, so a reload gets the new files). Bump `VERSION` and package.json with each release so phones can tell.
+
+**Portrait mode (tall battle)**
+- Phones play upright. The manifest asks for `orientation: portrait`; the ⛶ button and the installed Android app lock portrait (`screen.orientation.lock('portrait')`).
+- iPhones can't lock orientation. So in full screen or the home-screen app, a phone held sideways gets a "Turn your phone upright" screen (`.rotate-guard`), and a running battle pauses (`tamers:sideways` event).
+- **Tall battle** on upright phones (`TALL_BATTLE` in battle-view.js, the same media query in style.css):
+  - The rival's team fills the top half and yours the bottom half (side A when you're only watching). Front rows meet at the VS line in the middle.
+  - `tallFormation()` places the front slot nearest the middle and each next slot one step towards the back edge, zigzagging across two columns, or three when the half gets crowded. Lower on screen draws in front.
+  - Each Tamer stands centred on their back edge with the name tag beside them. Your Tamer's speech bubble shows above them, and the rival's beside them.
+  - Beasts are 64px. The top bar takes two rows (chips, then speed buttons). Stickers sit in the top-left corner and Pako comments from the bottom-left.
+  - Casting leans up or down toward the middle. Team-wide trap effects land over the middle of the team as it stands. "Front beast" lookups use each beast's slot, not its screen position.
+  - Turning the phone sideways outside full screen switches back to the wide left-vs-right battle and re-forms the teams.
+- Menus, draft and lineup already had upright layouts (see "Phone frame").
+- Checked at 390×780 and 360×640, with every beast and both Tamers on screen, plus a trap cast, tap cards and the result card.

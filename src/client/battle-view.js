@@ -10,6 +10,9 @@ import { canFullscreen } from './fullscreen.js';
 import { TAMERS_BY_ID } from '../shared/data/tamers.js';
 import { TRAP_FX, playTrapFx, playCastFx, preloadTrapFx, boxIn } from './trap-fx.js';
 
+// Upright phones: the tall battle. The same query is in style.css ("Tall battle").
+export const TALL_BATTLE = '(orientation: portrait) and (max-width: 560px) and (pointer: coarse)';
+
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const RARITY_RANK = { common: 0, rare: 1, epic: 2, legendary: 3 };
 
@@ -47,15 +50,21 @@ export class BattleViewer {
       this.setPaused(!this.paused);
     };
     document.addEventListener('keydown', this.onKey);
-    // Phone turned upright in full screen (the "turn your phone" screen covers the game): pause.
-    this.onUpright = (ev) => { if (ev.detail && !this.done) this.setPaused(true); };
-    window.addEventListener('tamers:upright', this.onUpright);
+    // Phone turned sideways in full screen (the "turn your phone upright" screen covers the game): pause.
+    this.onSideways = (ev) => { if (ev.detail && !this.done) this.setPaused(true); };
+    window.addEventListener('tamers:sideways', this.onSideways);
   }
 
   // ---------- DOM ----------
 
   build() {
     const r = this.o.record;
+    // Upright phones get the tall battle (rival on top, you at the bottom); keep in step with style.css "Tall battle".
+    this.vq = window.matchMedia?.(TALL_BATTLE);
+    this.tall = !!this.vq?.matches;
+    this.onVq = () => { this.tall = !!this.vq.matches; if (this.lastUnits) this.formation(this.lastUnits); };
+    this.vq?.addEventListener?.('change', this.onVq);
+    this.bottom = this.o.me || 'A';                       // your team stands at the bottom (A when watching)
     const field = BATTLEFIELDS_BY_ID[r.cond.battlefield];
     // Full Tamer data (lines, element) even if the caller passed a trimmed object.
     this.tamer = (s) => { const t = this.o.tamers[s]; return t ? { ...TAMERS_BY_ID[t.id], ...t } : null; };
@@ -89,7 +98,7 @@ export class BattleViewer {
           <button class="small ghost" data-action="skip">Skip ⏭</button>${fs}
         </span>
       </div>
-      <div class="arena">${side('A')}<div class="vs-mark">VS</div>${side('B')}</div>
+      <div class="arena bottom-${this.bottom}">${side('A')}<div class="vs-mark">VS</div>${side('B')}</div>
       <div class="banner" data-banner></div>
       <div class="pako-stage" data-pako><span class="face">${this.o.sprite('pako', 'px-pako')}</span><span class="bubble"></span></div>
     </div>
@@ -152,6 +161,8 @@ export class BattleViewer {
   // Staggered zigzag like a battle line: slot 0 (the front) stands nearest the middle, each next slot
   // one step further back, alternating between a low and a high row. Fainted units keep their spot.
   formation(units) {
+    this.lastUnits = units;
+    if (this.tall) { this.tallFormation(units); return; }
     for (const s of ['A', 'B']) {
       const alive = units.filter((u) => u.side === s && u.alive);
       const n = Math.max(alive.length, 1);
@@ -163,9 +174,37 @@ export class BattleViewer {
         const fromMiddle = 14 + i * step;                 // % of the side's width
         const x = s === 'A' ? 100 - fromMiddle : fromMiddle;
         const low = i % 2 === 0;
+        el.dataset.slot = i;
         el.style.setProperty('--x', `${x}%`);
         el.style.setProperty('--y', low ? '40%' : '0%');
         el.style.setProperty('--z', low ? 3 : 2);
+      });
+    }
+  }
+
+  // Tall battle (upright phones): each team fills its half of the screen, front slot nearest the middle line,
+  // each next slot a step towards the back edge, zigzagging across two columns (three when it gets crowded).
+  // The Tamer keeps the strip along the back edge. Lower on screen draws in front.
+  tallFormation(units) {
+    for (const s of ['A', 'B']) {
+      const line = this.q(`[data-line="${s}"]`);
+      const H = line?.clientHeight || 0;
+      const alive = units.filter((u) => u.side === s && u.alive);
+      const n = alive.length;
+      const bottom = s === this.bottom;
+      const unitH = this.els[alive[0]?.uid]?.offsetHeight || 84;
+      const back = this.o.tamers[s] ? 66 : 8;            // the Tamer's strip at the back edge
+      const room = Math.max(0, H - back - 6 - unitH);
+      const step = n > 1 ? Math.min(62, room / (n - 1)) : 0;
+      const cols = step * 2 >= unitH * 0.9 ? [30, 70] : [20, 50, 80];
+      alive.forEach((u, i) => {
+        const el = this.els[u.uid];
+        if (!el) return;
+        const y = bottom ? 6 + i * step : H - 6 - unitH - i * step;
+        el.dataset.slot = i;
+        el.style.setProperty('--x', `${cols[i % cols.length]}%`);
+        el.style.setProperty('--y', `${Math.round(y)}px`);
+        el.style.setProperty('--z', bottom ? 10 + i : 20 - i);
       });
     }
   }
@@ -274,7 +313,7 @@ export class BattleViewer {
     this.o.onEnd?.();
   }
 
-  destroy() { this.hideTip?.(); this.token++; this.done = true; document.removeEventListener('keydown', this.onKey); window.removeEventListener('tamers:upright', this.onUpright); }
+  destroy() { this.hideTip?.(); this.token++; this.done = true; document.removeEventListener('keydown', this.onKey); window.removeEventListener('tamers:sideways', this.onSideways); this.vq?.removeEventListener?.('change', this.onVq); }
 
   appendLog(e) {
     const line = this.o.describe(e, this.o.names);
@@ -590,7 +629,7 @@ export class BattleViewer {
     const layer = this.q('.stage');
     const other = e.side === 'A' ? 'B' : 'A';
     const alive = (s) => [...this.c.querySelectorAll(`[data-line="${s}"] .bunit:not(.gone):not(.fainting)`)];
-    const front = (s) => alive(s).sort((a, b) => (s === 'A' ? b.offsetLeft - a.offsetLeft : a.offsetLeft - b.offsetLeft))[0];
+    const front = (s) => alive(s).sort((a, b) => (a.dataset.slot ?? 9) - (b.dataset.slot ?? 9))[0];
     const onBeast = (el) => {
       const img = el?.querySelector('.bsprite img');
       return img && { spriteEl: img, spriteId: el.dataset.card, mirrored: this.sideOf[el.dataset.uid] === 'A' };
@@ -601,10 +640,19 @@ export class BattleViewer {
     if (!place) {
       const s = cfg.at === 'enemies' ? other : e.side;
       const line = this.q(`[data-line="${s}"]`);
-      const any = alive(s)[0]?.querySelector('.bsprite img') || this.c.querySelector('.bsprite img');
+      const team = alive(s).map((el) => el.querySelector('.bsprite img')).filter(Boolean);
+      const any = team[0] || this.c.querySelector('.bsprite img');
       if (!line || !any) return;
-      const lb = boxIn(line, layer);
-      place = { x: lb.x + lb.w / 2, y: lb.y + lb.h * 0.66, scale: any.offsetWidth / 32 };
+      if (this.tall && team.length) {
+        // Over the middle of the team as it stands (the half is tall, so the line's centre may be empty).
+        const boxes = team.map((img) => boxIn(img, layer));
+        const cx = boxes.reduce((t, b) => t + b.x + b.w / 2, 0) / boxes.length;
+        const cy = boxes.reduce((t, b) => t + b.y + b.h * 0.8, 0) / boxes.length;
+        place = { x: cx, y: cy, scale: any.offsetWidth / 32 };
+      } else {
+        const lb = boxIn(line, layer);
+        place = { x: lb.x + lb.w / 2, y: lb.y + lb.h * 0.66, scale: any.offsetWidth / 32 };
+      }
     }
     const hold = place.spriteEl?.closest('.bunit');
     const rate = () => (this.paused ? 0 : this.speed);
@@ -636,11 +684,17 @@ export class BattleViewer {
     f.style.setProperty('--cast', pal?.[5] || '#ffcf5a');
     f.classList.add('casting');
     const ms = Math.max(420, 900 / this.speed);
+    // Tall battle: rear back away from the middle line, then thrust towards it (up for the bottom team).
+    const up = side === this.bottom ? -1 : 1;
+    const keys = this.tall
+      ? [`translate(0, ${-5 * up}px) scale(1.04, .94)`, `translate(0, ${9 * up}px) scale(.96, 1.07)`, `translate(0, ${4 * up}px)`]
+      : [`translate(${-4 * dir}px, 2px) rotate(${-8 * dir}deg) scale(.96, 1.04)`, `translate(${7 * dir}px, -6px) rotate(${10 * dir}deg) scale(1.06, .96)`,
+        `translate(${4 * dir}px, -3px) rotate(${5 * dir}deg)`];
     b.animate([
       { transform: 'none', easing: 'ease-out' },
-      { transform: `translate(${-4 * dir}px, 2px) rotate(${-8 * dir}deg) scale(.96, 1.04)`, offset: 0.25, easing: 'cubic-bezier(.2,1.6,.4,1)' },
-      { transform: `translate(${7 * dir}px, -6px) rotate(${10 * dir}deg) scale(1.06, .96)`, offset: 0.45, easing: 'ease-in-out' },
-      { transform: `translate(${4 * dir}px, -3px) rotate(${5 * dir}deg)`, offset: 0.75, easing: 'ease-in' },
+      { transform: keys[0], offset: 0.25, easing: 'cubic-bezier(.2,1.6,.4,1)' },
+      { transform: keys[1], offset: 0.45, easing: 'ease-in-out' },
+      { transform: keys[2], offset: 0.75, easing: 'ease-in' },
       { transform: 'none' }], { duration: ms });
     setTimeout(() => f.classList.remove('casting'), ms);
   }

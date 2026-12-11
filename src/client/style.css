@@ -502,11 +502,9 @@ a.logo { text-decoration: none; }
 }
 
 /* ---------- M7: orientation ----------
-   Battles are wide, the other screens are tall. On phones a battle always shows in landscape, full screen:
-   - phone held sideways: the battle simply fills the screen;
-   - phone held upright: the battle is drawn turned a quarter-turn, so you just turn the phone to watch.
-     Browsers can't lock the screen to landscape (iPhones never allow it), so this works with auto-rotate on or off.
-   The menus, draft and lineup stay upright. */
+   Phones play upright (portrait). On an upright phone the battle is tall: the rival's team on top, yours at
+   the bottom, front rows meeting in the middle ("Tall battle" below). A phone held sideways in a browser
+   still gets the wide left-vs-right battle; in full screen / the home-screen app it's asked to turn upright. */
 .fs-btn { display: none; }
 @media (pointer: coarse) { .fs-btn { display: inline-block; } }
 .topbar { padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right)); }
@@ -559,16 +557,6 @@ body { --bw: 100vw; --bh: 100dvh; }   /* the battle's width and height on screen
   body.in-battle #after p { margin: 4px 0; }
 }
 
-/* Upright phone: turn the battle a quarter-turn clockwise so it reads correctly with the phone held sideways. */
-@media (orientation: portrait) and (max-width: 560px) and (pointer: coarse) {
-  body.in-battle { --bw: 100dvh; --bh: 100vw; overflow: hidden; }
-  body.in-battle .battle-panel { position: fixed; top: 0; left: 100vw; width: 100dvh; height: 100vw; z-index: 25; overflow: hidden;
-    transform-origin: top left; transform: rotate(90deg); background: var(--panel); }
-  body.in-battle .stage { padding: 4px max(8px, env(safe-area-inset-bottom)) 4px max(8px, env(safe-area-inset-top)); }
-  /* Stickers sit along the battle's left edge, which is the top of the upright screen. */
-  body.in-battle .emote-bar { flex-direction: row; top: 4px; left: 48px; bottom: auto; transform: scale(.85); transform-origin: left top; padding: 2px 4px; z-index: 26; }
-  body.in-battle .emote-bar .emote { transform: rotate(90deg); }
-}
 
 /* ---------- Version, QR sharing, How to Play ---------- */
 .version { margin: 14px 0 0; opacity: .8; }
@@ -695,9 +683,9 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   body.in-battle .cutin-text small, body.in-battle .cutin-text i { font-size: .66rem; }
 }
 
-/* ---------- Landscape only (phones in full screen / home-screen app) ---------- */
+/* ---------- Portrait only (phones in full screen / home-screen app) ---------- */
 .rotate-guard { display: none; }
-@media (orientation: portrait) and (pointer: coarse) {
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 500px) {
   html.fs-mode .rotate-guard { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
     background: var(--bg); background-image: radial-gradient(#ffe3f1 1px, transparent 1px); background-size: 22px 22px; color: var(--ink); text-align: center; padding: 24px; }
   html.fs-mode .rotate-guard b { font-size: 1.3rem; color: var(--pink-dark); }
@@ -705,8 +693,8 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   html.fs-mode .rotate-phone { font-size: 4rem; animation: turnphone 1.8s ease-in-out infinite; }
   html.fs-mode body { overflow: hidden; }
 }
-@keyframes turnphone { 0%, 25% { transform: rotate(0); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
-@media (prefers-reduced-motion: reduce) { .rotate-phone { animation: none !important; transform: rotate(-90deg); } }
+@keyframes turnphone { 0%, 25% { transform: rotate(-90deg); } 55%, 85% { transform: rotate(0); } 100% { transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .rotate-phone { animation: none !important; transform: none; } }
 
 /* Name tag under each field Tamer (replaces the bar above the teams) */
 .ftamer-tag { position: absolute; top: 100%; margin-top: 1px; display: flex; flex-direction: column; align-items: center; gap: 1px; width: max-content; max-width: 112px;
@@ -1083,4 +1071,42 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   body[data-screen="title"] .home-links { margin-top: 8px; gap: 6px; flex-wrap: nowrap; }
   body[data-screen="title"] .home-links .button, body[data-screen="title"] .home-links button { padding: 5px 10px; font-size: .8rem; white-space: nowrap; }
   body[data-screen="title"] .home-update { margin-top: 8px; }
+}
+
+/* =====================================================================================================
+   Tall battle: upright phones. The rival's team fills the top half, yours the bottom half, front rows
+   meeting at the VS line in the middle; each Tamer stands at the back edge with their name tag beside them.
+   Units are placed by battle-view.js tallFormation() (--x in %, --y in px). Same query as TALL_BATTLE there.
+   ===================================================================================================== */
+@media (orientation: portrait) and (max-width: 560px) and (pointer: coarse) {
+  body.in-battle .stage { padding: max(4px, env(safe-area-inset-top)) 6px max(4px, env(safe-area-inset-bottom)); }
+  body.in-battle .stage-top { flex-wrap: wrap; row-gap: 4px; justify-content: center; }
+  body.in-battle .stage-top .speed { margin-left: 0; width: 100%; justify-content: center; }
+  body.in-battle .arena { flex-direction: column; align-items: stretch; gap: 0; margin-top: 4px; }
+  body.in-battle .arena .bside { flex: 1 1 0; min-height: 0; }
+  body.in-battle .arena .bline { flex: 1; margin-top: 0; }
+  body.in-battle .arena.bottom-A .side-A, body.in-battle .arena.bottom-B .side-B { order: 3; }
+  body.in-battle .arena.bottom-A .side-B, body.in-battle .arena.bottom-B .side-A { order: 1; }
+  body.in-battle .arena .vs-mark { order: 2; align-self: center; font-size: .85rem; line-height: 1; padding: 1px 12px; margin: -2px 0;
+    background: rgba(255, 255, 255, .8); border-radius: 999px; z-index: 4; position: relative; }
+  /* Bigger beasts than the sideways phone battle: the field is as wide as the phone */
+  body.in-battle .arena .bunit { width: 84px; margin-left: -42px; }
+  body.in-battle .arena .bunit .px-battle { width: 64px; height: 64px; }
+  body.in-battle .arena .bunit .bsprite::after { width: 60px; margin-left: -30px; }
+  /* Tamers at the back edge, centred, name tag to their right */
+  body.in-battle .arena .ftamer { left: 50%; width: 50px; margin-left: -25px; }
+  body.in-battle .arena.bottom-A .side-B .ftamer, body.in-battle .arena.bottom-B .side-A .ftamer { top: 0; bottom: auto; }
+  body.in-battle .arena.bottom-A .side-A .ftamer, body.in-battle .arena.bottom-B .side-B .ftamer { top: auto; bottom: 0; }
+  body.in-battle .arena .ftamer .ftamer-tag { top: 6px; left: 100%; right: auto; margin: 0 0 0 4px; align-items: flex-start; }
+  body.in-battle .arena .ftamer .fsay { left: auto; right: 100%; margin-right: 4px; top: 4px; bottom: auto; }
+  /* Stickers: a slim row in the top-left corner, beside the rival's Tamer and clear of both teams */
+  body.in-battle .emote-bar { flex-direction: row; top: calc(var(--stage-top, 76px) + 6px); bottom: auto; left: 4px; transform: scale(.72); transform-origin: left top; padding: 2px 4px; opacity: .9; }
+  /* Pako comments from the bottom-left corner, beside your Tamer */
+  body.in-battle .pako-stage { left: 6px; bottom: max(6px, env(safe-area-inset-bottom)); }
+  body.in-battle .pako-stage .bubble { max-width: 160px; }
+}
+@media (orientation: portrait) and (max-width: 560px) and (pointer: coarse) {
+  /* Your Tamer (bottom) speaks upward; Pako has the bottom-left corner */
+  body.in-battle .arena.bottom-A .side-A .ftamer .fsay, body.in-battle .arena.bottom-B .side-B .ftamer .fsay {
+    right: auto; left: 50%; top: auto; bottom: calc(100% + 2px); margin: 0; transform: translateX(-50%); }
 }
