@@ -1072,12 +1072,16 @@ function toast(text) {
 
 const EMOTES = { cheer: '🎉', cry: '😭', shock: '😱', heart: '💖' };
 let lastEmote = 0;
+// Phones (the same frame as style.css) have no sticker bar: the screen is too small for it.
+// Stickers other players send still pop up in battle.
+const PHONE = matchMedia('(orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px)');
+PHONE.addEventListener('change', () => updateChrome());
 
 function updateChrome() {
   const bar = document.getElementById('emotes');
   const inGame = !!state.game && state.screen !== 'title';
   if (bar) {
-    bar.hidden = !(inGame || online());
+    bar.hidden = PHONE.matches || !(inGame || online());
     if (!bar.dataset.built) {
       bar.innerHTML = Object.entries(EMOTES).map(([id, icon]) => `<button class="emote" data-action="emote" data-id="${id}" title="${id}">${icon}</button>`).join('');
       bar.dataset.built = '1';

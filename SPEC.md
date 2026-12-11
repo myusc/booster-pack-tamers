@@ -868,3 +868,5 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
   - Sideways phones: the field shows the slots in a 3×2 grid (1–3 on top), beside the drawer.
 - The tab and the selected beast are kept in `state.luTab` and `state.luSel`.
 - Checked at 390×780, 360×640, 740×360 and 1200×820. Also checked: tap tools, move, remove, add, traps, the rival tab, drag-to-reorder and Fight.
+
+**No sticker bar on phones** — inside the phone frame, the sticker (emote) bar is hidden on every screen, including battles. It updates live when the phone turns. Stickers other players send still pop up over their team in battle. With the bar gone, the top bar shows the full logo again (it no longer shrinks to ✨) and the Bracket button keeps its label. Computers keep the bar.

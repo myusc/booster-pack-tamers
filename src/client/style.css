@@ -533,8 +533,6 @@ body { --bw: 100vw; --bh: 100dvh; }   /* the battle's width and height on screen
   body.in-battle .pako-stage { left: max(8px, env(safe-area-inset-left)); bottom: 4px; }
   body.in-battle .pako-stage .bubble { font-size: .72rem; max-width: 240px; }
   body.in-battle .log-wrap { padding: 6px 12px; }
-  /* Stickers: a small strip down the left edge, clear of the front rows. */
-  body.in-battle .emote-bar { flex-direction: column; left: 4px; top: auto; bottom: 52px; transform: none; padding: 4px 2px; opacity: .85; }
   /* The result pops up over the field instead of below it. */
   body.in-battle #after:not(:empty) { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30;
     width: min(520px, calc(var(--bw) * .92)); max-height: calc(var(--bh) * .92); overflow: auto; background: var(--panel); border: 3px solid var(--line);
@@ -882,9 +880,6 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   .bracket-join { height: 8px; }
   .bracket .final-col { margin-top: 4px; gap: 4px; }
   .bracket .final-col .match { width: min(100%, 420px); }
-  /* The sticker bar sits in the top bar instead of floating over the screen */
-  body:not(.in-battle) .emote-bar { top: 2px; bottom: auto; left: 50%; margin: 0; transform: translateX(-50%) scale(.82); transform-origin: top center; padding: 1px 6px; z-index: 30; }
-  body:not(.in-battle) .topbar #bracket-btn { margin-right: auto; margin-left: 6px; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
   body[data-screen="title"] #app > .panel { grid-template-rows: auto auto; }
@@ -933,18 +928,7 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   .bracket .semis { grid-template-columns: 1fr; gap: 4px; }
   .bracket-join { display: none; }
 }
-@media (orientation: portrait) and (max-width: 560px) {
-  /* Upright the top bar is narrow: the logo shrinks to its sparkle so the stickers fit beside it */
-  body:not(.in-battle):has(#emotes:not([hidden])) .topbar .logo { font-size: 0; }
-  body:not(.in-battle):has(#emotes:not([hidden])) .topbar .logo::first-letter { font-size: 1.1rem; }
-  body:not(.in-battle) .emote-bar { left: 38px; transform: scale(.82); transform-origin: left top; }
-  body:not(.in-battle) .topbar #bracket-btn { margin-left: 150px; }
-}
 
-@media (orientation: landscape) and (max-height: 500px) {
-  /* The Bracket button shows just its trophy, leaving room for the stickers */
-  body:not(.in-battle) .topbar #bracket-btn .lbl { display: none; }
-}
 
 /* Check for updates: a main-menu button for phones and the home-screen app */
 .update-btn { display: none; }
@@ -1005,8 +989,6 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   body.in-battle .arena.bottom-A .side-A .ftamer, body.in-battle .arena.bottom-B .side-B .ftamer { top: auto; bottom: 0; }
   body.in-battle .arena .ftamer .ftamer-tag { top: 6px; left: 100%; right: auto; margin: 0 0 0 4px; align-items: flex-start; }
   body.in-battle .arena .ftamer .fsay { left: auto; right: 100%; margin-right: 4px; top: 4px; bottom: auto; }
-  /* Stickers: a slim row in the top-left corner, beside the rival's Tamer and clear of both teams */
-  body.in-battle .emote-bar { flex-direction: row; top: calc(var(--stage-top, 76px) + 6px); bottom: auto; left: 4px; transform: scale(.72); transform-origin: left top; padding: 2px 4px; opacity: .9; }
   /* Pako comments from the bottom-left corner, beside your Tamer */
   body.in-battle .pako-stage { left: 6px; bottom: max(6px, env(safe-area-inset-bottom)); }
   body.in-battle .pako-stage .bubble { max-width: 160px; }
