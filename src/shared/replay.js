@@ -48,6 +48,8 @@ export function encodeReplay({ teams, battlefield, manaCap, seed, stage }) {
 }
 
 // Returns { version, outdated, battlefield, manaCap, seed, stage, teams: { A, B } } or throws.
+const RENAMED_SPELLS = { bananaPeel: 'smokePuff' };
+
 export function decodeReplay(code) {
   let data;
   try { data = JSON.parse(fromBase64Url(String(code).trim())); } catch { throw new Error('This replay link is broken or cut off.'); }
@@ -56,7 +58,8 @@ export function decodeReplay(code) {
     const tamer = TAMERS_BY_ID[s.t];
     if (!tamer) throw new Error(`Unknown Tamer in this replay: ${s.t}`);
     if (!Array.isArray(s.c) || s.c.length < 1 || s.c.length > 6) throw new Error('This replay has an invalid lineup.');
-    const spells = (s.s || []).filter((id) => SPELLS_BY_ID[id]);
+    // Renamed traps: old links still play (Banana Peel became Vanishing Veil, same effect).
+    const spells = (s.s || []).map((id) => RENAMED_SPELLS[id] || id).filter((id) => SPELLS_BY_ID[id]);
     return { name: label, tamer, cards: s.c.map(unpackCard), spells };
   };
   return {

@@ -42,18 +42,18 @@ export function setBonusElement(cards, threshold = 3) {
 // trigger: enemyAttack | enemyMelee | enemyMagic | allyHit | allyWouldFaint | allyBelowHalf |
 //          firstAllyFaint | firstEnemyFaint | roundStart | enemyLegendaryActs
 export const SPELLS = [
-  { id: 'bananaPeel', name: 'Banana Peel', icon: '🍌', element: 'neutral', mana: 1, trigger: 'enemyAttack', special: 'forceMiss', text: 'The first enemy attack → misses.' },
-  { id: 'luckyCharm', name: 'Lucky Charm', icon: '🍀', element: 'neutral', mana: 2, trigger: 'allyWouldFaint', special: 'survive', text: 'The first ally that would faint → survives with 1 health.' },
-  { id: 'gustTrap', name: 'Gust Trap', icon: '🌬️', element: 'wind', mana: 1, trigger: 'allyHit', effects: [{ target: 'allies', grant: 'flying', to: 'round' }], text: 'The first time an ally is hit → all allies gain Flying for that round.' },
-  { id: 'tailwind', name: 'Tailwind', icon: '🍃', element: 'wind', mana: 2, trigger: 'roundStart', round: 2, effects: [{ target: 'allies', stat: 'speed', delta: 1 }], text: 'Start of round 2 → all allies +1 speed for the rest of the battle.' },
-  { id: 'pitfall', name: 'Pitfall', icon: '🕳️', element: 'earth', mana: 2, trigger: 'enemyMelee', effects: [{ target: 'attacker', stat: 'armor', delta: -2 }, { target: 'attacker', stat: 'speed', delta: -2 }], text: 'The first enemy melee attack → that attacker −2 armor and −2 speed.' },
-  { id: 'rockWall', name: 'Rock Wall', icon: '🪨', element: 'earth', mana: 2, trigger: 'allyBelowHalf', effects: [{ target: 'unit', stat: 'armor', delta: 3 }], text: 'An ally drops below half health → it gets +3 armor.' },
-  { id: 'bubbleNet', name: 'Bubble Net', icon: '🫧', element: 'water', mana: 2, trigger: 'enemyMelee', effects: [{ target: 'attacker', stat: 'speed', delta: -3 }], text: 'The first enemy melee attack → that attacker gets −3 speed for the battle.' },
-  { id: 'healingRain', name: 'Healing Rain', icon: '🌧️', element: 'water', mana: 3, trigger: 'firstAllyFaint', effects: [{ target: 'allies', heal: 3 }], text: 'The first ally faints → all other allies heal 3.' },
-  { id: 'hotCoals', name: 'Hot Coals', icon: '♨️', element: 'fire', mana: 1, trigger: 'enemyMelee', effects: [{ target: 'attacker', poison: true }], text: 'The first enemy melee attack → that attacker gets Burn (Poison).' },
-  { id: 'fireworks', name: 'Fireworks', icon: '🎆', element: 'fire', mana: 3, trigger: 'firstEnemyFaint', effects: [{ target: 'enemies', magicDamage: 2 }], text: 'The first enemy faints → 2 magic damage to all enemies.' },
-  { id: 'mirrorMimic', name: 'Mirror Mimic', icon: '🪞', element: 'spooky', mana: 3, trigger: 'enemyMagic', special: 'reflect', text: 'The first enemy magic attack → bounces back at the attacker.' },
-  { id: 'curseDoll', name: 'Curse Doll', icon: '🧸', element: 'spooky', mana: 2, trigger: 'enemyLegendaryActs', effects: [{ target: 'attacker', stat: 'attack', delta: -2 }], text: 'An enemy legendary acts for the first time → it gets −2 attack for the battle.' },
+  { id: 'smokePuff', name: 'Vanishing Veil', icon: '🪄', element: 'neutral', mana: 1, trigger: 'enemyAttack', special: 'forceMiss', text: 'The first enemy attack → misses.' },
+  { id: 'luckyCharm', name: 'Phoenix Feather', icon: '🪶', element: 'neutral', mana: 2, trigger: 'allyWouldFaint', special: 'survive', text: 'The first ally that would faint → survives with 1 health.' },
+  { id: 'gustTrap', name: 'Sylph Wings', icon: '🧚', element: 'wind', mana: 1, trigger: 'allyHit', effects: [{ target: 'allies', grant: 'flying', to: 'round' }], text: 'The first time an ally is hit → all allies gain Flying for that round.' },
+  { id: 'tailwind', name: 'Rune of Haste', icon: '🌀', element: 'wind', mana: 2, trigger: 'roundStart', round: 2, effects: [{ target: 'allies', stat: 'speed', delta: 1 }], text: 'Start of round 2 → all allies +1 speed for the rest of the battle.' },
+  { id: 'pitfall', name: 'Golem\'s Grasp', icon: '🗿', element: 'earth', mana: 2, trigger: 'enemyMelee', effects: [{ target: 'attacker', stat: 'armor', delta: -2 }, { target: 'attacker', stat: 'speed', delta: -2 }], text: 'The first enemy melee attack → that attacker −2 armor and −2 speed.' },
+  { id: 'rockWall', name: 'Stoneskin Ward', icon: '🛡️', element: 'earth', mana: 2, trigger: 'allyBelowHalf', effects: [{ target: 'unit', stat: 'armor', delta: 3 }], text: 'An ally drops below half health → it gets +3 armor.' },
+  { id: 'bubbleNet', name: 'Mermaid\'s Lullaby', icon: '🧜', element: 'water', mana: 2, trigger: 'enemyMelee', effects: [{ target: 'attacker', stat: 'speed', delta: -3 }], text: 'The first enemy melee attack → that attacker gets −3 speed for the battle.' },
+  { id: 'healingRain', name: 'Fairy Fountain', icon: '⛲', element: 'water', mana: 3, trigger: 'firstAllyFaint', effects: [{ target: 'allies', heal: 3 }], text: 'The first ally faints → all other allies heal 3.' },
+  { id: 'hotCoals', name: 'Ember Sigil', icon: '🕯️', element: 'fire', mana: 1, trigger: 'enemyMelee', effects: [{ target: 'attacker', poison: true }], text: 'The first enemy melee attack → that attacker gets Burn (Poison).' },
+  { id: 'fireworks', name: 'Meteor Spell', icon: '☄️', element: 'fire', mana: 3, trigger: 'firstEnemyFaint', effects: [{ target: 'enemies', magicDamage: 2 }], text: 'The first enemy faints → 2 magic damage to all enemies.' },
+  { id: 'mirrorMimic', name: 'Arcane Mirror', icon: '🪞', element: 'spooky', mana: 3, trigger: 'enemyMagic', special: 'reflect', text: 'The first enemy magic attack → bounces back at the attacker.' },
+  { id: 'curseDoll', name: 'Witch\'s Hex', icon: '🧿', element: 'spooky', mana: 2, trigger: 'enemyLegendaryActs', effects: [{ target: 'attacker', stat: 'attack', delta: -2 }], text: 'An enemy legendary acts for the first time → it gets −2 attack for the battle.' },
 ];
 export const SPELLS_BY_ID = Object.fromEntries(SPELLS.map((s) => [s.id, s]));
 

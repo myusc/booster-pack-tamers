@@ -265,7 +265,7 @@
      - Neutral Tamers (Sunny Shield, Lulu Lute) instead pick one other element's spell pair at each lineup phase, so they also get 4 options and stay flexible.
      - Spells get no affinity discount.
      - A lineup can hold at most 1 copy of each spell.
-     - Opponents know your Tamer, so they can narrow down your possible traps. This is meant to support reading and bluffing, and the Lineup Builder's opponent panel shows "Possible traps: 🫧 🌧️ 🍌 🍀".
+     - Opponents know your Tamer, so they can narrow down your possible traps. This is meant to support reading and bluffing, and the Lineup Builder's opponent panel shows "Possible traps: 🧜 ⛲ 🪄 🪶".
    - **Pre-programmed.** Each spell is a `{ trigger, target, effect }` entry in the same effect system Tamers use. It fires once when its trigger happens, then it is spent. If the trigger never happens, the spell *fizzles* and its mana is wasted, so choosing a trap is a read on what the opponent will do.
    - **Hidden.** The opponent sees only how many face-down spells are set, shown as "?" cards. When one springs, a big "TRAP!" reveal plays, with a Pako line and a sound.
    - **Triggers**: battle start; start of round N; the first enemy melee, ranged or magic attack; the first time an ally is hit; the first ally faints; the first enemy faints; an ally drops below half health; an enemy legendary acts for the first time.
@@ -273,18 +273,18 @@
 
      | Spell | Element | Mana | Trigger → effect |
      |---|---|---|---|
-     | 🍌 Banana Peel | Neutral | 1 | The first enemy attack → misses |
-     | 🍀 Lucky Charm | Neutral | 2 | The first ally that would faint → survives with 1 health |
-     | 🌬️ Gust Trap | Wind | 1 | The first time an ally is hit → all allies gain **Flying** for that round |
-     | 🍃 Tailwind | Wind | 2 | Start of round 2 → all allies +1 speed for the rest of the battle |
-     | 🕳️ Pitfall | Earth | 2 | The first enemy melee attack → that attacker −2 armor and −2 speed |
-     | 🪨 Rock Wall | Earth | 2 | An ally drops below half health → it gets +3 armor |
-     | 🫧 Bubble Net | Water | 2 | The first enemy melee attack → that attacker gets −3 speed for the battle |
-     | 🌧️ Healing Rain | Water | 3 | The first ally faints → all other allies heal 3 |
-     | 🔥 Hot Coals | Fire | 1 | The first enemy melee attack → that attacker gets **Poison** ("Burn") |
-     | 🎆 Fireworks | Fire | 3 | The first enemy faints → 2 magic damage to all enemies |
-     | 🪞 Mirror Mimic | Spooky | 3 | The first enemy magic attack → bounces back at the attacker |
-     | 🧸 Curse Doll | Spooky | 2 | An enemy legendary acts for the first time → it gets −2 attack for the battle |
+     | 🪄 Vanishing Veil | Neutral | 1 | The first enemy attack → misses (was Banana Peel; old replay links map to it) |
+     | 🪶 Phoenix Feather | Neutral | 2 | The first ally that would faint → survives with 1 health |
+     | 🧚 Sylph Wings | Wind | 1 | The first time an ally is hit → all allies gain **Flying** for that round |
+     | 🌀 Rune of Haste | Wind | 2 | Start of round 2 → all allies +1 speed for the rest of the battle |
+     | 🗿 Golem's Grasp | Earth | 2 | The first enemy melee attack → that attacker −2 armor and −2 speed |
+     | 🛡️ Stoneskin Ward | Earth | 2 | An ally drops below half health → it gets +3 armor |
+     | 🧜 Mermaid's Lullaby | Water | 2 | The first enemy melee attack → that attacker gets −3 speed for the battle |
+     | ⛲ Fairy Fountain | Water | 3 | The first ally faints → all other allies heal 3 |
+     | 🕯️ Ember Sigil | Fire | 1 | The first enemy melee attack → that attacker gets **Poison** ("Burn") |
+     | ☄️ Meteor Spell | Fire | 3 | The first enemy faints → 2 magic damage to all enemies |
+     | 🪞 Arcane Mirror | Spooky | 3 | The first enemy magic attack → bounces back at the attacker |
+     | 🧿 Witch's Hex | Spooky | 2 | An enemy legendary acts for the first time → it gets −2 attack for the battle |
 
    - Spells also follow the no-stacking rule: a granted ability a monster already has does nothing.
    - Bots pick spells by heuristic: a counter for the opponent's most common attack type, using leftover mana.
@@ -511,7 +511,7 @@ The tables above are the **starting design**. After the M2 balance pass, the liv
 - Effects:
   - melee lunge, 🏹 and ✨ projectiles, hit flash and shake;
   - floating damage numbers, with armor damage shown separately as 🛡-N;
-  - MISS (🍌 MISS for Banana Peel), heal, poison and stun floats, and a 🪞 bounce for Mirror Mimic;
+  - MISS (🪄 MISS for Vanishing Veil), heal, poison and stun floats, and a 🪞 bounce for Arcane Mirror;
   - fainting spins into ⭐ and the line closes up;
   - banners for the Battlefield, set bonuses, rounds, signatures, **TRAP!**, legendary uniques and sudden death.
 - Face-down trap cards flip up when they fire. The text log stays available in a collapsible "📜 Battle log".
@@ -520,7 +520,7 @@ The tables above are the **starting design**. After the M2 balance pass, the liv
 
 **Pako lines** (`src/client/pako-lines.js`). Pako has lines for these moments:
 - battle start, and the rival reveal ("So Ben brought Griffin Cub… kowai~!"), using the rival's highest-rarity monster as soon as the battle shows it;
-- the first signature, trap, first faint, first big hit (5 or more), legendary unique, Lucky Charm survive, and sudden death;
+- the first signature, trap, first faint, first big hit (5 or more), legendary unique, Phoenix Feather survive, and sudden death;
 - win and lose;
 - a legendary in the current draft pack.
 Draft-screen lines are chosen by pick number, so the line doesn't flicker when the screen re-renders.
@@ -745,3 +745,79 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - Each player row shows the Tamer sprite, the player's name, the Tamer, and 🎴 perk. The separate player list was removed.
 - Each match header shows the battlefield icon, the mana cap and the rounds played, in one line.
 - On narrow phones the top bar's 🏆 button shows only the icon.
+
+**Tamer art (redrawn with pixel-art-studio)**
+- The 12 Tamers are hand-shaded 48×48 pixel maps. The source of truth is `pixel-art/tamers/build.py`, which draws them with hue-shifted ramps, top-left cel shading and a selective outline.
+- Running `python pixel-art/tamers/build.py` regenerates `src/shared/art/tamers.js` (a palette plus 48 rows per Tamer) and the PNGs in `pixel-art/tamers/out/`.
+- The game draws these "baked" sprites exactly as stored (`rasterize`/`colorGrid` skip the auto outline and lighting). Monsters and icons still use the recipe system.
+
+**Beast art (repainted with pixel-art-studio)**
+- The 48 beasts keep their card designs: the shapes still come from the recipes in `src/shared/art/monsters.js`. `pixel-art/beasts/build.py` repaints them in the Tamer style:
+  - hue-shifted 5-step ramps;
+  - top-left cel shading, a shadow band plus one soft highlight per form, with no edge banding or pillow shading;
+  - a selective outline, lighter on the lit side;
+  - per-beast colour fixes (`TOUCH`).
+- Running `python pixel-art/beasts/build.py` regenerates `src/shared/art/beasts.js`, drawn exactly as stored like the Tamers. To change a beast's shape, edit its recipe and rerun.
+- Legendary sparkles keep the key `p`.
+
+**Battlefield backdrops (redrawn with pixel-art-studio)**
+- There are 13 scenes, each 240×120, painted by `pixel-art/backdrops/build.py` and saved as PNGs in `src/client/art/backdrops/`. Before, the browser drew them at runtime.
+- `src/client/backdrops.js` now only maps a battlefield id to its PNG URL. The URL is absolute because it goes inside a CSS custom property.
+- Each scene has 3 depth layers: far, which is paler and bluer, then mid, then ground. Forms are shaded from the top-left with hue-shifted ramps.
+- The ground under the beasts stays calm and mid-toned, so the units read clearly.
+- Rerun the script to change a scene. It's seeded, so the output is the same every time.
+
+**Tamers in battle**
+- Each Tamer stands on the field at the back of their team's half. The formation leaves that space free.
+- Tamers bob while idle and react to the battle:
+  - a hop when their beast lands a big hit (4+ damage) or knocks out an enemy;
+  - a flinch with a 💦 when their own beast faints;
+  - a cheer and their `win` line when they win, or a slump and their `lose` line when they lose.
+- Stickers pop over the player's Tamer.
+- A name tag under each Tamer shows the player (with a "you" badge), the Tamer's name and the 🪤 trap cards (hidden ? until sprung), replacing the bar above the teams. The winner's tag turns gold with a 🏆.
+- **Signature cut-in:** when a signature fires, a band in the Tamer's element colour slides in from their side, holds, then slides out. It shows the Tamer at 112px, the move name and their `intro` catchphrase. It respects speed and Skip. With reduced motion, the old banner shows instead.
+- Replays get all of this too (same `BattleViewer`).
+
+**Landscape only on phones in full screen**
+- The manifest asks for `orientation: landscape`, so the installed Android app is locked sideways.
+- The ⛶ button locks landscape after going full screen (`screen.orientation.lock`) and unlocks when exiting.
+- iPhones can't lock orientation. So in full screen or the home-screen app, an upright phone gets a "Turn your phone sideways" screen (`.rotate-guard`), and a running battle pauses (`tamers:upright` event).
+- A normal browser tab still works upright, with battles turned by CSS as before.
+
+**Trap spell effects**
+- Each trap plays its own pixel effect when it springs, drawn live with pixelfx (vendored in `src/client/pixelfx`, MIT), recoloured to its element. Config is `TRAP_FX` in `src/client/trap-fx.js`:
+
+| Trap | Effect | Where |
+|---|---|---|
+| 🪄 Vanishing Veil | lavender poof | over the owner's team |
+| 🪶 Phoenix Feather | ring of fire rising up the beast | the ally that survives |
+| 🧚 Sylph Wings | burst of wind-green feathers | over the owner's team |
+| 🌀 Rune of Haste | turning rune circle | under the owner's team |
+| 🗿 Golem's Grasp | stone arms burst from a pit and clutch | the attacker |
+| 🛡️ Stoneskin Ward | earthen shield bubble | the ally below half health |
+| 🧜 Mermaid's Lullaby | sleepy Zs | the attacker |
+| ⛲ Fairy Fountain | healing ring and sparkles | the owner's team |
+| 🕯️ Ember Sigil | fiery sigil traced in the air, then flares | the attacker |
+| ☄️ Meteor Spell | meteor crashes in | the enemy team |
+| 🪞 Arcane Mirror | arcane shield facing the enemy | the front ally |
+| 🧿 Witch's Hex | skull curse floods the body violet | the enemy legendary |
+
+- Effects that wrap a body use the beast's own sprite as the pixelfx "actor", drawn at the beast's exact pixel size and position (layout coordinates, so the rotated phone view works too).
+- Trap events now carry `unit` (the beast that set it off or is protected).
+- Effects follow battle speed and pause. Long ones are sped up to about 2 seconds. Skip clears them, and reduced motion turns them off.
+- Look-at sheet: `node pixel-art/trap-fx/preview.mjs 2`.
+- **Tamers cast their traps.** When a trap springs and its Tamer is on the field:
+  1. The Tamer rears back and thrusts towards the field, glowing in the spell's colour (`tamerCast`).
+  2. A pixelfx mana burst in the trap's palette plays on them (`playCastFx`, `arcane/mana-burst`).
+  3. When the magic leaves the hand, the trap's icon flies to its target.
+  4. The trap's own effect lands there.
+
+  Skip cancels a cast in flight. With no Tamer on the field, the effect just plays.
+
+**Hover cards in battle**
+- Point at (or tap, or focus) a trap card or a field Tamer to get a card:
+  - **Sprung trap:** its name, mana, element and effect.
+  - **Your own hidden trap:** which trap it is.
+  - **Opponent's hidden trap:** every trap their Tamer may use, and nothing more.
+  - **Tamer:** name, race, element, player, passive, signature, perk and catchphrase.
+- The card lives inside the stage, so it turns with the rotated phone view. It opens above the target, below if there's no room, otherwise beside it.

@@ -2,6 +2,7 @@
 import { Pix, BASE_PALETTE, shadeMap, outlineMap, mix, FLAT_KEYS } from './pixel.js';
 import { MONSTERS } from './monsters.js';
 import { TAMERS } from './tamers.js';
+import { BEASTS } from './beasts.js';
 import { face } from './kit.js';
 
 // Small UI sprites (Pako the mascot, pixel stars, sparkles, rarity gems).
@@ -33,16 +34,23 @@ export function rasterize(id) {
   const m = MONSTERS[id]; const t = TAMERS[id]; const icon = ICONS[id];
   const def = m || t || icon;
   if (!def) return null;
-  const size = m ? 32 : t ? 48 : icon.size;
+  // Tamers and beasts are hand-shaded pixel maps (pixel-art/tamers, pixel-art/beasts): drawn exactly as stored.
+  const baked = t || BEASTS[id];
+  if (baked) {
+    const size = t ? 48 : 32;
+    return { id, w: size, h: size, grid: baked.rows.map((r) => [...r].map((k) => (k === '.' ? null : k))), pal: baked.pal, kind: t ? 'tamer' : 'monster', baked: true };
+  }
+  const size = m ? 32 : icon.size;
   const p = new Pix(size, size);
   def.draw(p);
-  return { id, w: size, h: size, grid: p.g, pal: { ...BASE_PALETTE, ...def.pal }, kind: m ? 'monster' : t ? 'tamer' : 'icon' };
+  return { id, w: size, h: size, grid: p.g, pal: { ...BASE_PALETTE, ...def.pal }, kind: m ? 'monster' : 'icon' };
 }
 
 // The final colour of every pixel (auto outline + top-left lighting), or null for transparent.
 // Used by the browser (canvas sprites) and by tools/make-icons.js (PNG app icons).
 const INK = '#2a1a35';
 export function colorGrid(s) {
+  if (s.baked) return s.grid.map((row) => row.map((k) => (k == null ? null : s.pal[k])));
   const shade = shadeMap(s.grid);
   const outline = outlineMap(s.grid);
   const color = (k) => s.pal[k] || '#ff00ff';

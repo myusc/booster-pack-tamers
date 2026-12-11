@@ -192,9 +192,9 @@ test('Element set bonus: 3 of an element (2 on Rainbow Sky)', () => {
 
 // ---------- Trap Spells ----------
 
-test('Traps: Banana Peel, Lucky Charm, Fireworks, Mirror Mimic, Curse Doll, fizzle', () => {
-  const bp = simulate(team([card({ name: 'Hit', speed: 9 })]), team([dummy()], null, ['bananaPeel']), { seed: 1 });
-  assert.equal(ev(bp, 'miss')[0].reason, 'Banana Peel');
+test('Traps: Vanishing Veil, Phoenix Feather, Meteor Spell, Arcane Mirror, Witch’s Hex, fizzle', () => {
+  const bp = simulate(team([card({ name: 'Hit', speed: 9 })]), team([dummy()], null, ['smokePuff']), { seed: 1 });
+  assert.equal(ev(bp, 'miss')[0].reason, 'Vanishing Veil');
   const lc = simulate(team([card({ type: 'magic', attack: 9, speed: 9 })]), team([dummy({ name: 'Lucky', health: 5 })], null, ['luckyCharm']), { seed: 1 });
   assert.equal(ev(lc, 'survive')[0].name, 'Lucky');
   const fw = simulate(team([card({ type: 'magic', attack: 9, speed: 9 })], null, ['fireworks']),
@@ -208,7 +208,7 @@ test('Traps: Banana Peel, Lucky Charm, Fireworks, Mirror Mimic, Curse Doll, fizz
   assert.deepEqual(fz.fizzled, [{ side: 'B', spell: 'bubbleNet' }]);
 });
 
-test('Traps: melee triggers (Pitfall, Bubble Net, Hot Coals) hit the attacker', () => {
+test('Traps: melee triggers (Golem’s Grasp, Mermaid’s Lullaby, Ember Sigil) hit the attacker', () => {
   const res = simulate(team([card({ name: 'Bonker', attack: 1, speed: 9, armor: 3, health: 30 })]),
     team([dummy({ speed: 1 })], null, ['pitfall', 'hotCoals']), { seed: 1 });
   assert.deepEqual(res.trapsFired.B.sort(), ['hotCoals', 'pitfall']);
@@ -230,9 +230,9 @@ test('validateLineup: ownership, slots, mana, Battlefield limits, spellbook', ()
   assert.equal(validateLineup({ monsters: ['p0', 'p1', 'p2', 'p3', 'p4'] }, pool, opts).mana, 21); // narwhal 5 + kirin 6 + selkie 3 + kappa 1 + raiju 6 (water affinity)
   assert.equal(validateLineup({ monsters: ['p1'] }, pool, { ...opts, battlefield: 'hush' }).ok, false);
   assert.equal(validateLineup({ monsters: ['p0'] }, pool, { ...opts, battlefield: 'treehouse' }).ok, false);
-  assert.equal(validateLineup({ monsters: ['p3'], spells: ['bubbleNet', 'bananaPeel'] }, pool, opts).ok, true);
+  assert.equal(validateLineup({ monsters: ['p3'], spells: ['bubbleNet', 'smokePuff'] }, pool, opts).ok, true);
   assert.equal(validateLineup({ monsters: ['p3'], spells: ['fireworks'] }, pool, opts).ok, false);
-  assert.equal(validateLineup({ monsters: ['p0', 'p1', 'p2', 'p3', 'p4'], spells: ['bananaPeel', 'luckyCharm'] }, pool, { ...opts, manaCap: 40 }).ok, false);
+  assert.equal(validateLineup({ monsters: ['p0', 'p1', 'p2', 'p3', 'p4'], spells: ['smokePuff', 'luckyCharm'] }, pool, { ...opts, manaCap: 40 }).ok, false);
   const sunny = TAMERS_BY_ID['sunny-shield'];
   assert.equal(validateLineup({ monsters: ['p3'], spells: ['fireworks'] }, pool, { ...opts, tamer: sunny, spellElement: 'fire' }).ok, true);
 });

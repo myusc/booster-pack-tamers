@@ -31,7 +31,7 @@ export function describe(e, names) {
       return `<div>${ATTACK_ICONS[e.kind]} ${u(e.attackerName, e.attacker)} ${verb} ${u(e.targetName, e.target)} for ${parts}</div>`;
     }
     case 'miss': {
-      const why = e.reason === 'Banana Peel' ? ' — slips on a 🍌 Banana Peel!' : e.reason === 'dodge' ? ' — it flutters out of the way!' : '';
+      const why = e.reason === 'Vanishing Veil' ? ' — the 🪄 Vanishing Veil hides its target!' : e.reason === 'dodge' ? ' — it flutters out of the way!' : '';
       return `<div class="miss">💨 ${u(e.attackerName, e.attacker)} misses ${esc(e.targetName)}${why}</div>`;
     }
     case 'hurt': {
@@ -45,7 +45,7 @@ export function describe(e, names) {
     case 'retaliate': return `<div>↩️ ${u(e.attackerName, e.attacker)} hits back at ${esc(e.targetName)} for ${(e.armorDamage || 0) + (e.healthDamage || 0)}!</div>`;
     case 'nap': return `<div class="miss">💤 ${u(e.name, e.unit)} takes a Power Nap… zzZ</div>`;
     case 'unique': return `<div class="sig">${ABILITIES[e.ability]?.icon || '🌟'} ${u(e.name, e.unit)} ${esc(e.text)}</div>`;
-    case 'survive': return `<div class="trap">🍀 ${u(e.name, e.unit)} hangs on with 1 health!</div>`;
+    case 'survive': return `<div class="trap">🪶 ${u(e.name, e.unit)} rises from the ashes with 1 health!</div>`;
     case 'faint': return `<div class="faint">⭐ ${u(e.name, e.unit)} faints and puffs into stars!</div>`;
     case 'sudden': return '<div class="sudden">⏰ Sudden death! Everyone takes 1 damage.</div>';
     case 'end': return `<div class="round">🏁 Battle over after ${e.round} rounds${e.tiebreak ? ` (tiebreak: ${e.tiebreak})` : ''}.</div>`;

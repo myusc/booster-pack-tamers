@@ -187,7 +187,7 @@ export function simulate(teamA, teamB, { seed = 1, battlefield = 'sunny', snapsh
       if (!t.armed || t.spell.trigger !== trigger) continue;
       if (trigger === 'roundStart' && t.spell.round !== round) continue;
       t.armed = false;
-      emit({ type: 'trap', round, side, spell: t.id, name: t.spell.name, icon: t.spell.icon });
+      emit({ type: 'trap', round, side, spell: t.id, name: t.spell.name, icon: t.spell.icon, unit: (ctx.unit ?? ctx.attacker)?.uid });
       if (t.spell.special) fired.push(t.spell.special);
       if (t.spell.effects) applyEffects(side, t.spell.effects, t.spell.name, ctx, true);
       if (snapshots) emit({ type: 'effect', round, side, source: t.spell.name });
@@ -351,7 +351,7 @@ export function simulate(teamA, teamB, { seed = 1, battlefield = 'sunny', snapsh
     const base = { round, kind, attacker: u.uid, attackerName: u.name, target: target.uid, targetName: target.name };
 
     if (fireTraps(def, 'enemyAttack', { attacker: u }).includes('forceMiss')) {
-      emit({ ...base, type: 'miss', reason: 'Banana Peel' });
+      emit({ ...base, type: 'miss', reason: 'Vanishing Veil' });
       return;
     }
     if (kind === 'melee') { fireTraps(def, 'enemyMelee', { attacker: u }); if (!u.alive || winner) return; }

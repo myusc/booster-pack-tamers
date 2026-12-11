@@ -90,7 +90,7 @@ export function mostCommonElement(pool, skipNeutral = true) {
 
 // Spell priorities for bots (a simple read: generically useful first).
 const SPELL_PRIORITY = ['luckyCharm', 'healingRain', 'fireworks', 'rockWall', 'bubbleNet', 'pitfall', 'hotCoals',
-  'tailwind', 'gustTrap', 'curseDoll', 'mirrorMimic', 'bananaPeel'];
+  'tailwind', 'gustTrap', 'curseDoll', 'mirrorMimic', 'smokePuff'];
 
 // opts: { tamer, affinity, manaCap, battlefield, spellElement }
 // Returns { monsters: [iid], spells: [id], spellElement }.

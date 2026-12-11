@@ -1,0 +1,4 @@
+# Scratch outputs from the art builds (regenerable, not needed to rebuild)
+old.json
+zoom.png
+trap-fx/preview*.png
