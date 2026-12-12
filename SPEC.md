@@ -21,8 +21,8 @@
 2. **Lobby**: create a room and get a 5-letter code, 4 seats, ready-up, and the host starts. The host can also fill empty seats with bots (see section 16).
 3. **Tamer selection: deal 3, keep 1.** The leader characters are called **Tamers**: "Pick your Tamer!". Do not call them heroes or summoners.
    - There are **12 Tamers, exactly 2 per element**: Neutral has Human and Half-Elf, Wind has Elf and Halfling, Earth has Dwarf and Goliath, Water has Gnome and Triton, Fire has Dragonborn and Half-Orc, and Spooky has Tiefling and Dark Elf.
-   - Each player is dealt 3 random Tamers from the 12 and keeps 1. Everyone picks at the same time, so there is no seat order.
-   - Hands are dealt independently, so two players can end up with the same Tamer. Mirror matches are allowed.
+   - All 12 Tamers are shuffled once and dealt out, 3 to each of the 4 players; each keeps 1. Everyone picks at the same time, so there is no seat order.
+   - Because the hands come from one deck, the 4 Tamers in a bracket are always different and there are no mirror matches. (Hands used to be dealt independently; old replay links can still hold a mirror match.)
    - Players have 20s to pick, and a timeout picks at random. Each player's pick is revealed to everyone when the draft starts.
    - Tamers are chibi anime characters with a cute nickname and a personality quirk. For example:
      - *Bonnie Bonk*, the Dwarf Forgepriest, is tiny and fiery, and is never seen without her hammer.
@@ -395,7 +395,7 @@
 16. **Bots (in scope)**:
     - The host can fill any empty seat with a bot. Bots also take over a disconnected player's seat after 30s and hand it back if the player reconnects.
     - Bots run on the server and use simple heuristics:
-      - Tamer: picks the best of its 3 dealt Tamers from a fixed tier list, and uses its draft perk on the first pick where it helps.
+      - Tamer: picks one of its 3 dealt Tamers at random (it used to take the best from a fixed tier list, so the same few kept turning up), and uses its draft perk on the first pick where it helps.
       - Draft: score each card by rarity + stat total + fit with the Tamer's element.
       - Lineup: tank or Taunt card in front, ranged and magic cards behind, filled greedily under the mana cap and respecting the Battlefield.
       - Spoils: take the highest-scoring card.
@@ -736,10 +736,23 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 **Tamer pick**
 - The 3 dealt Tamers sit in one row as equal-size cards (a CSS grid of 3 equal columns, stretched to the same height). This holds on phones too, using smaller art and text below 560px.
 
-**Bracket** (compact, so the whole bracket screen fits a phone without scrolling)
-- The two semifinals sit side by side, joined by a line to the Final below.
-- Each player row shows the Tamer sprite, the player's name, the Tamer, and 🎴 perk. The separate player list was removed.
-- Each match header shows the battlefield icon, the mana cap and the rounds played, in one line.
+**Main menu: the same poster** (`renderTitle` in main.js, `.menu` in style.css)
+- The whole panel is the night sky with the glowing border, the pixel trophy and a gold "Booster Pack Tamers" title.
+- All 12 Tamers show as close-ups in frames glowing in their element's colour: six on each side on computers, a row above and a row below the menu on tablets and upright phones, two rows on the left on sideways phones. They pop in once per visit; not with reduced motion.
+- "Play with friends" and "Practice" are gold-framed boxes like the Final box. It fits phones without scrolling; Pako's greeting is dropped on short phones.
+
+**Pack page: the same poster** (`renderDraft` in main.js, `.draft` in style.css)
+- You and your semifinal rival face each other at the top in glowing frames, with the gold "Pack Time!" title, "Pick N of 6" and one diamond per pick between them.
+- The perk and "My picks" are gold-framed boxes. My picks always shows 6 slots; empty ones are a dashed "?".
+- Cards glow in their element's colour, or their rarity's from rare up. On phones all 6 cards fit at once, 3 wide, without scrolling (Keen Eye bonus cards and the Dark Pact peek can still scroll).
+- Online, waiting for the others between picks keeps the same page.
+
+**Bracket: the Sparkle Cup poster** (`bracketHtml` in main.js, `.cup` in style.css)
+- A night-sky tournament poster: a semifinal on each side (two glowing close-up portraits with name, Tamer, 🎴 perk and VS), lines that join and run to the Final box in the middle, and the pixel trophy on top (`cup` icon in `art/index.js`).
+- It follows the game: winners get a gold frame and their line lights up gold, losers turn grey, finalists fill the Final box, and the champion's portrait with a crown replaces the trophy. Battlefield, mana cap and rounds show under each match. No spoilers while a battle plays.
+- On the bracket page the portraits fly in from their sides, once per bracket; not with reduced motion.
+- The same poster is used in the 🏆 overlay, while waiting online and on the results page (without headline and perks there).
+- `--pw` (portrait width) scales it: 132px on computers, up to 96px on upright phones, where it fills the frame. Sideways phones put names beside the portraits and drop the headline.
 - On narrow phones the top bar's 🏆 button shows only the icon.
 
 **Tamer art (redrawn with pixel-art-studio)**
@@ -797,6 +810,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - **Traps fly from their card** on the field to the target, then the effect lands there. With no card on the field (old wide battle, reduced motion) they fly from the owner's name tag. Skip cancels one in flight.
 
 **Hover cards in battle**
+- **Battle log:** trap, signature move and ability names are underlined with dots; point at or tap one to see what it does. Keys (`ability:`, `sig:`, `spell:`) come from `battle-text.js`. The log stops scrolling while its tip is open.
 - Point at (or tap, or focus) a trap card or a name tag to get a card:
   - **Sprung trap:** its name, mana, element and effect.
   - **Your own hidden trap:** which trap it is.
@@ -811,10 +825,10 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - Sideways layouts:
   - **Home:** two columns.
   - **Tamer pick:** three compact cards.
-  - **Bracket:** each match on one line.
-  - **Draft:** the pack is a swipe row of cards (class `swipe`), and your picks are a thin strip (class `tiles strip`).
+  - **Bracket:** the poster fills the frame (see "Bracket: the Sparkle Cup poster").
+  - **Draft:** you, your rival, the perk and your picks on the left; the pack as a 3-wide grid on the right (see "Pack page").
   - **Perk:** the card list shows once, as tiles.
-  - **Lineup:** two columns that scroll on their own (cards and traps | your lineup, then the rival). The Suggest / Fight bar is pinned at the bottom of the frame.
+  - **Lineup:** the field on the left; the battlefield's rule and the drawer on the right (see "Lineup page"). The Suggest / Fight bar is pinned at the bottom of the frame.
   - **Battle:** edge to edge as before.
   - **Champion:** the winner on the left, the bracket on the right.
 - Upright, the same screens stack. The semifinals stack too, the lineup comes first on the lineup screen.
@@ -863,7 +877,10 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - `rasterize(turned(id))` returns the turned sprite. They are stored facing left, and CSS mirrors the team on the left. Trap effects that trace a sprite get the same `mirrored` flag.
 
 **Lineup page (field preview)** — phones and computers
-- **Field preview:** your team stands on the battlefield's backdrop in its battle formation, facing right. Slot 1 (the front) is nearest the rival, under "Rival: <rival> ▶".
+- Look: the Sparkle Cup poster (night sky, glowing border). You and your rival face each other at the top with a gold "Line Up!" title (`posterHead`, shared with the pack page), and the battlefield's rule and mana cap sit in a gold-framed box.
+- Beasts on the field are dark tiles glowing in their element's colour. A gold trail shows the order, and the front slot has a gold badge.
+- On phones the Beasts tab shows small tiles (art beside name and stats), so six fit without scrolling. On tablets the drawer sits under the field with six cards in a row. Sideways phones drop the title row.
+- **Field preview:** your team stands on the battlefield's backdrop in its battle formation, facing right. Slot 1 (the front) is nearest the rival, under "<rival> ▶".
   - The slots use the battle's two rows, read from right to left: 1, 2, 3 on top (the front row) and 4, 5, 6 below.
   - **Order trail:** a dotted line joins the slots from last to first (`.lu-trail`), and its dots run towards the front (still with reduced motion). Free slots get a faint line. Slot 1 is labelled "1 Front" and the last beast "Last". A line under the field explains it: "1 Front takes most hits. When it faints, the rest move up."
   - Each beast shows its slot number, sprite, name, attack, health and mana. ⚠️ marks ranged in front and ⏳ marks melee that waits.

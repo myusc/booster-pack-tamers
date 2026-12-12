@@ -137,7 +137,7 @@ test('mana caps cluster in the middle (two dice): extremes are rare but possible
 test('bot lineups are always legal on every Battlefield', () => {
   for (let s = 1; s <= 30; s++) {
     const g = createGame(s, 'x', 0);
-    botsPickTamers(g, { random: true });
+    botsPickTamers(g);
     startDraft(g);
     while (!g.draft.done) draftRound(g);
     for (const p of g.players) {
@@ -172,4 +172,20 @@ test('Tamer hands: 3 distinct Tamers each', () => {
     assert.equal(new Set(p.dealt.map((t) => t.id)).size, 3);
     assert.ok(p.dealt.every((t) => TAMERS_BY_ID[t.id]));
   }
+});
+
+test('all 12 Tamers are dealt once, so the 4 players always have different ones', () => {
+  const seen = {}; const N = 1200;
+  for (let s = 1; s <= N; s++) {
+    const g = createGame(s);
+    assert.equal(new Set(g.players.flatMap((p) => p.dealt.map((t) => t.id))).size, 12, `seed ${s}: hands overlap`);
+    g.players[0].tamer = g.players[0].dealt[0];
+    botsPickTamers(g);
+    for (const p of g.players) assert.ok(p.dealt.includes(p.tamer));
+    const id = g.players[1].tamer.id;
+    seen[id] = (seen[id] || 0) + 1;
+    assert.equal(new Set(g.players.map((p) => p.tamer.id)).size, 4);
+  }
+  assert.equal(Object.keys(seen).length, 12);
+  for (const [id, n] of Object.entries(seen)) assert.ok(n > N * 0.05 && n < N * 0.12, `${id}: ${n}`);
 });

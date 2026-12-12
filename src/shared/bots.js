@@ -11,14 +11,8 @@ const ABILITY_VALUE = {
   honeyBreak: 4, powerNap: 3, phoenixRebirth: 6, inkCloud: 4, fullMoon: 5, mixMatch: 3,
 };
 
-// Bots prefer Tamers in this order (all are viable; this only breaks ties).
-const TAMER_TIER = ['nami-splash', 'bonnie-bonk', 'kiko-cog', 'rory-roar', 'mimi-moon', 'sunny-shield',
-  'gogo-grr', 'fifi-feather', 'big-bo', 'kuro-kage', 'lulu-lute', 'pippy-pocket'];
-
-export function botPickTamer(dealt, rng = null) {
-  if (rng) return rng.pick(dealt); // variety: the balance sim wants every Tamer played
-  return [...dealt].sort((a, b) => TAMER_TIER.indexOf(a.id) - TAMER_TIER.indexOf(b.id))[0];
-}
+// Bots pick at random from their dealt Tamers, so you keep meeting different rivals.
+export const botPickTamer = (dealt, rng) => rng.pick(dealt);
 
 export function cardScore(card, tamer, affinity = tamer?.element) {
   let score = card.attack * 2 + card.speed + card.armor * 1.2 + card.health / 2;

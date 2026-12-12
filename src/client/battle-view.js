@@ -402,7 +402,7 @@ export class BattleViewer {
     if (!line) return;
     const log = this.q('[data-log]');
     log.insertAdjacentHTML('beforeend', line);
-    log.scrollTop = log.scrollHeight;
+    if (!log.contains(this.tipFor?.())) log.scrollTop = log.scrollHeight;        // hold still while a tip in the log is being read
   }
 
   // ---------- effects ----------
@@ -608,11 +608,22 @@ export class BattleViewer {
     const tip = document.createElement('div');
     tip.className = 'tipcard'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
     this.q('.stage').appendChild(tip);
-    let cur = null;
+    let cur = null; let shownAt = 0;
+    this.tipFor = () => cur;
     const show = (el) => {
       const html = this.tipHtml(el.dataset.tip);
       if (!html) return;
+      if (cur !== el) shownAt = performance.now();
       cur = el; tip.innerHTML = html; tip.hidden = false;
+      const wrap = el.closest('.log-wrap');
+      (wrap || this.q('.stage')).appendChild(tip);
+      if (wrap) {                                                  // a name in the battle log: under its line, or above it near the bottom
+        const w = wrap.getBoundingClientRect(); const t = el.getClientRects()[0];
+        const below = t.bottom + 6 + tip.offsetHeight < Math.min(innerHeight, Math.max(w.bottom, innerHeight - 60));
+        tip.style.left = `${Math.max(4, Math.min(w.width - tip.offsetWidth - 4, t.left - w.left))}px`;
+        tip.style.top = `${(below ? t.bottom + 6 : t.top - 6 - tip.offsetHeight) - w.top}px`;
+        return;
+      }
       const stage = this.q('.stage'); const b = boxIn(el, stage);
       const w = tip.offsetWidth, h = tip.offsetHeight, W = stage.clientWidth, H = stage.clientHeight;
       const clampX = (v) => Math.max(4, Math.min(W - w - 4, v)), clampY = (v) => Math.max(4, Math.min(H - h - 4, v));
@@ -631,9 +642,10 @@ export class BattleViewer {
     this.c.addEventListener('pointerout', (ev) => { if (ev.pointerType === 'mouse' && target(ev) && !target(ev).contains(ev.relatedTarget)) this.hideTip(); });
     this.c.addEventListener('click', (ev) => {
       const t = target(ev);
-      if (t && ev.pointerType !== 'mouse') { if (cur === t) this.hideTip(); else show(t); }
+      if (t && ev.pointerType !== 'mouse') { if (cur !== t) show(t); else if (performance.now() - shownAt > 500) this.hideTip(); }      // the tap's own focus may have just opened it
       else if (!t && !ev.target.closest('.tipcard')) this.hideTip();
     });
+    this.q('[data-log]').addEventListener('scroll', () => { if (cur?.closest('.log')) this.hideTip(); });
     this.c.addEventListener('focusin', (ev) => { if (target(ev)) show(target(ev)); });
     this.c.addEventListener('focusout', (ev) => { if (target(ev)) this.hideTip(); });
   }
@@ -644,7 +656,15 @@ export class BattleViewer {
       <span class="tip-el">${ELEMENTS[sp.element]?.icon || ''} ${ELEMENTS[sp.element]?.name || ''}</span><div>${esc(sp.text)}</div></div></div>`;
     if (kind === 'spell') {
       const sp = SPELLS_BY_ID[s];
-      return sp && `<div class="tip-head">🪤 Trap sprung!</div>${spellRow(sp)}`;
+      return sp && `<div class="tip-head">🪤 Trap Spell</div>${spellRow(sp)}`;
+    }
+    if (kind === 'ability') {
+      const a = ABILITIES[s];
+      return a && `<div class="tip-spell"><span class="tip-icon">${a.icon}</span><div><b>${esc(a.name)}</b> <span class="tip-el">${a.unique ? 'Legendary ability' : 'Ability'}</span><div>${esc(a.text)}</div></div></div>`;
+    }
+    if (kind === 'sig') {
+      const t = TAMERS_BY_ID[s];
+      return t && `<div class="tip-spell"><span class="tip-icon">🌟</span><div><b>${esc(t.signature.name)}</b> <span class="tip-el">${esc(t.name)}’s signature move</span><div>${esc(t.signature.text)}</div></div></div>`;
     }
     if (kind === 'hidden') {
       // Your own hidden traps you know; the opponent's could be any trap their Tamer may use.

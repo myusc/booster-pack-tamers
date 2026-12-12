@@ -15,9 +15,11 @@ export const BOT_NAMES = ['Bot Mochi', 'Bot Taiyaki', 'Bot Dango'];
 export function createGame(seed, humanName = 'You', humans = 1) {
   const rng = makeRng(seed);
   const names = [humanName, ...BOT_NAMES];
+  // All hands come from one shuffled deck (4 players x 3 = all 12 Tamers), so no two players can share a Tamer.
+  const deck = rng.shuffle(TAMERS); const hand = TUNING.TAMERS_DEALT;
   const players = names.map((name, i) => ({
     id: i, name, isBot: i >= humans,
-    dealt: rng.shuffle(TAMERS).slice(0, TUNING.TAMERS_DEALT), // each hand dealt independently
+    dealt: deck.slice(i * hand, (i + 1) * hand),
     tamer: null, affinity: null,
   }));
   const order = rng.shuffle([0, 1, 2, 3]);
@@ -42,8 +44,9 @@ export function rivalOf(game, playerId) {
   return null;
 }
 
-export function botsPickTamers(game, { random = false } = {}) {
-  for (const p of game.players) if (p.isBot && !p.tamer) p.tamer = botPickTamer(p.dealt, random ? game.rng : null);
+export function botPick(game, p) { p.tamer = botPickTamer(p.dealt, game.rng); }
+export function botsPickTamers(game) {
+  for (const p of game.players) if (p.isBot && !p.tamer) botPick(game, p);
 }
 
 export function startDraft(game) {
@@ -146,9 +149,9 @@ export function takeSpoils(game, winnerId, loserId, offer, index) {
 }
 
 // Fully automatic game (all bots) — used by tests and tools/balance-sim.js.
-export function playBotGame(seed, { randomTamers = true, snapshots = false } = {}) {
+export function playBotGame(seed, { snapshots = false } = {}) {
   const game = createGame(seed, 'Bot Ume', 0);
-  botsPickTamers(game, { random: randomTamers });
+  botsPickTamers(game);
   startDraft(game);
   while (!game.draft.done) draftRound(game);
   botsAfterDraft(game);

@@ -111,6 +111,18 @@ test('timers: a human who never acts gets the default choices and the game still
   assert.equal(room.game.draft.picks[0].length >= 6, true);
 });
 
+test('online: 4 different Tamers, also when nobody picks in time', () => {
+  for (let seed = 1; seed <= 60; seed++) {
+    const { room, seats, clock } = makeRoom(4, seed);
+    start(room, seats);
+    if (seed % 2) act(room, seats[0]);          // one picks, or nobody does: the timer picks for the rest
+    clock.advance(TIMERS.TAMER + 1000);
+    const ids = room.game.players.map((p) => p.tamer?.id);
+    assert.ok(ids.every(Boolean), `seed ${seed}`);
+    assert.equal(new Set(ids).size, 4, `seed ${seed}: ${ids}`);
+  }
+});
+
 test('battle records let the client replay the same battle', () => {
   const { room, clock, seats } = makeRoom(1);
   start(room, seats);

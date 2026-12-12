@@ -12,9 +12,9 @@ import { applyPicks, tinkerNow, pickpocketNow, darkPactNow } from '../src/shared
 import { validateLineup } from '../src/shared/engine.js';
 import {
   createGame, startDraft, poolOf, poolCards, playMatch, rollConditions, lineupOptions, botLineupFor,
-  afterDraftPerk, spoilsOffer, takeSpoils, teamOf, BOT_NAMES,
+  afterDraftPerk, spoilsOffer, takeSpoils, teamOf, botPick, BOT_NAMES,
 } from '../src/shared/game.js';
-import { botPickTamer, botDraftChoice, botSpoilsPick } from '../src/shared/bots.js';
+import { botDraftChoice, botSpoilsPick } from '../src/shared/bots.js';
 
 export const realClock = {
   now: () => Date.now(),
@@ -153,7 +153,7 @@ export class Room {
       TAMER_PICK: {
         ms: TIMERS.TAMER,
         enter: players,
-        bot: (i) => { g.players[i].tamer = botPickTamer(g.players[i].dealt); },
+        bot: (i) => { botPick(g, g.players[i]); },
         timeout: (i) => { g.players[i].tamer = g.rng.pick(g.players[i].dealt); },
         next: () => {
           startDraft(g);
