@@ -30,8 +30,6 @@ const PHASE_LABEL = {
 };
 export { PHASE_LABEL };
 
-export const EMOTE_IDS = ['cheer', 'cry', 'shock', 'heart'];
-export const EMOTE_COOLDOWN = 1500; // ms between stickers from one player
 
 const isInt = (n) => Number.isInteger(n) && n >= 0 && n < 100;
 const cardName = (inst) => CARDS_BY_ID[inst.id].name;
@@ -282,7 +280,6 @@ export class Room {
   handle(seat, msg) {
     const i = this.seats.indexOf(seat);
     if (i < 0) return 'You are not in this room.';
-    if (msg.type === 'emote') return this.emote(i, msg.id);
     const err = this.dispatch(i, msg);
     this.broadcast();
     return err;
@@ -443,17 +440,6 @@ export class Room {
     this.phase = 'LOBBY';
     this.pending = new Set();
     this.deadline = null;
-  }
-
-  // Stickers are relayed to everyone in the room; they don't change the game.
-  emote(i, id) {
-    if (!EMOTE_IDS.includes(id)) return 'Unknown sticker.';
-    const seat = this.seats[i];
-    const now = this.clock.now();
-    if (seat.lastEmote != null && now - seat.lastEmote < EMOTE_COOLDOWN) return 'One sticker at a time~';
-    seat.lastEmote = now;
-    for (const s of this.seats) if (s.conn) this.send(s.conn, { type: 'emote', seat: i, id });
-    return undefined;
   }
 
   // ---------- output ----------

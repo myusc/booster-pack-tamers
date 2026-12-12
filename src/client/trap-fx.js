@@ -84,10 +84,13 @@ export function playTrapFx(layer, id, place, side, rate = () => 1) {
   return cfg ? playFx(layer, cfg, place, side, rate) : Promise.resolve();
 }
 
-/** The Tamer's casting burst for trap `id`, in the trap's colours. `onRelease` fires when the magic leaves the hand. */
-export function playCastFx(layer, id, place, side, rate = () => 1, onRelease = () => {}) {
-  const pal = TRAP_FX[id]?.opts?.palette || PAL.fire;
-  return playFx(layer, { fx: 'arcane/mana-burst', opts: { palette: pal }, maxSeconds: 1.2, releaseAt: 0.22, onRelease, minScale: 2 }, place, side, rate);
+/** The card effects (pixelfx/fx/cards): land, summon, trap-set, trap-open, vanish. `pal` = a PAL name or a ramp. */
+export function playCardFx(layer, name, place, pal, rate = () => 1) {
+  const palette = typeof pal === 'string' ? PAL[pal] : pal;
+  return playFx(layer, { fx: `cards/${name}`, opts: palette ? { palette } : {} }, place, 'A', rate).catch(() => {});
+}
+export function preloadCardFx() {
+  for (const n of ['land', 'summon', 'trap-set', 'trap-open', 'vanish']) Promise.all([loadCore(), loadFx(`cards/${n}`)]).catch(() => {});
 }
 
 async function playFx(layer, cfg, place, side, rate) {
@@ -107,7 +110,7 @@ async function playFx(layer, cfg, place, side, rate) {
     ({ x: ax, y: ay, scale } = place);
     scale = Math.min(scale, 2.5);            // team-wide effects: don't swamp the field
   }
-  scale = Math.max(cfg.minScale ?? 1, scale);                // same pixel size as the beasts, so the magic lines up with them
+  scale = Math.max(1, scale);                // same pixel size as the beasts, so the magic lines up with them
 
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H; cv.className = 'trapfx';
@@ -118,7 +121,6 @@ async function playFx(layer, cfg, place, side, rate) {
   const frame = core.createFrame(W, H);
   const inst = core.createFx(mod, { x: OX, y: OY, flip, ...cfg.opts, ...(actor ? { actor } : {}) });
   const speedUp = meta.loop ? 1 : Math.max(1, meta.duration / (cfg.maxSeconds ?? MAX_SECONDS));
-  let released = !cfg.onRelease;
   const showFor = meta.loop ? (cfg.loopFor ?? 1.5) : Infinity;
 
   return new Promise((resolve) => {
@@ -128,12 +130,11 @@ async function playFx(layer, cfg, place, side, rate) {
       last = now;
       if (dt > 0) inst.update(dt);
       if (inst.t >= showFor) inst.stop();
-      if (!released && inst.t >= cfg.releaseAt) { released = true; cfg.onRelease(); }
       core.clearFrame(frame);
       inst.draw(frame);
       core.composite(frame, img.data, null);
       ctx.putImageData(img, 0, 0);
-      if (inst.done() || !cv.isConnected) { if (!released) cfg.onRelease(); cv.remove(); resolve(); return; }
+      if (inst.done() || !cv.isConnected) { cv.remove(); resolve(); return; }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);

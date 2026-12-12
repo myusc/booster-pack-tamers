@@ -4,7 +4,8 @@ import { MONSTERS } from './monsters.js';
 import { TAMERS } from './tamers.js';
 import { BEASTS } from './beasts.js';
 import { BEASTS_TURNED } from './beasts-turned.js';
-import { TAMERS_TURNED } from './tamers-turned.js';
+import { PORTRAITS, PORTRAIT_SIZE } from './tamers-portraits.js';
+import { CARDS_FIELD, CARD_SIZE } from './cards.js';
 import { face } from './kit.js';
 
 // Small UI sprites (Pako the mascot, pixel stars, sparkles, rarity gems).
@@ -32,19 +33,39 @@ export const ICONS = {
 
 export const SPRITE_IDS = [...Object.keys(MONSTERS), ...Object.keys(TAMERS)];
 
-// The same 60 turned towards their rival (three-quarter view), for battles and the lineup field. They face left:
+// The 48 beasts turned towards their rival (three-quarter view), for battles and the lineup field. They face left:
 // the team on the left (side A) is mirrored in style.css.
 const TURNED = ':turned';
 export const turned = (id) => id + TURNED;
 
+// Front-facing close-ups of the Tamers for the battle cut-ins. Frames: 'rest', 'talk', 'blink'.
+const CLOSE = ':close:';
+export const hasPortrait = (id) => !!PORTRAITS[id];
+export const portrait = (id, frame = 'rest') => id + CLOSE + frame;
+
+// Cards lying on the battlefield. kind: mine | rival | trap | open-<element>; turn: 0 flat, 1 half turned, 2 edge-on.
+const FIELD_CARD = 'fieldcard:';
+export const fieldCard = (kind, turn = 0) => `${FIELD_CARD}${kind}-${turn}`;
+
 export function rasterize(name) {
+  if (name.startsWith(FIELD_CARD)) {
+    const c = CARDS_FIELD[name.slice(FIELD_CARD.length)];
+    return c ? { id: name, ...CARD_SIZE, grid: c.rows.map((r) => [...r].map((k) => (k === '.' ? null : k))), pal: c.pal, kind: 'card', baked: true } : null;
+  }
+  if (name.includes(CLOSE)) {
+    const [id, frame] = name.split(CLOSE);
+    const p = PORTRAITS[id];
+    if (!p) return null;
+    const rows = frame === 'rest' ? p.rest : p.rest.map((r, y) => p[frame][y] ?? r);
+    return { id: name, ...PORTRAIT_SIZE, grid: rows.map((r) => [...r].map((k) => (k === '.' ? null : k))), pal: p.pal, kind: 'portrait', baked: true };
+  }
   const isTurned = name.endsWith(TURNED);
   const id = isTurned ? name.slice(0, -TURNED.length) : name;
   const m = MONSTERS[id]; const t = TAMERS[id]; const icon = ICONS[id];
   const def = m || t || icon;
   if (!def) return null;
   // Tamers and beasts are hand-shaded pixel maps (pixel-art/tamers, pixel-art/beasts): drawn exactly as stored.
-  const baked = isTurned ? TAMERS_TURNED[id] || BEASTS_TURNED[id] : t || BEASTS[id];
+  const baked = isTurned ? BEASTS_TURNED[id] : t || BEASTS[id];
   if (isTurned && !baked) return null;
   if (baked) {
     const size = t ? 48 : 32;

@@ -36,8 +36,8 @@ test('only legendary monsters carry sparkle stars', () => {
   }
 });
 
-test('every card and Tamer also has turned art for battles, the same size as its front art', () => {
-  for (const id of SPRITE_IDS) {
+test('every beast also has turned art for battles, the same size as its front art', () => {
+  for (const { id } of CARDS) {
     const front = rasterize(id); const s = rasterize(turned(id));
     assert.ok(s, `missing turned art for ${id}`);
     assert.deepEqual([s.w, s.h, s.kind], [front.w, front.h, front.kind], id);

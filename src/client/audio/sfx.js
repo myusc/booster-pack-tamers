@@ -92,6 +92,15 @@ export const SFX = {
     seq(['C7', 'G7', 'E7'], 0.05, { wave: 'triangle', vol: 0.06 }, 0.26);
   },
   round: () => seq(['G5', 'C6'], 0.07, { wave: 'triangle', vol: 0.08 }),
+  cardLand: () => { // a card slaps down on the grass
+    tone({ wave: 'noise', dur: 0.05, vol: 0.09, filter: { type: 'bandpass', f0: 900 } });
+    tone({ wave: 'triangle', f0: 300, f1: 150, dur: 0.07, vol: 0.1 });
+  },
+  summon: () => { // a beast climbs out of its card
+    tone({ wave: 'triangle', f0: 420, f1: 1250, dur: 0.3, vol: 0.06 });
+    tone({ wave: 'square', f0: 1680, dur: 0.06, vol: 0.03, at: 0.28, filter: { f0: 4000 } });
+  },
+  trapSet: () => { tone({ wave: 'square', f0: 700, dur: 0.04, vol: 0.05, filter: { f0: 2400 } }); tone({ wave: 'square', f0: 470, dur: 0.07, vol: 0.06, at: 0.07, filter: { f0: 2000 } }); },
   trap: () => {
     seq(['G4', 'C5'], 0.08, { wave: 'square', vol: 0.09, filter: { f0: 3000 } });
     tone({ wave: 'noise', dur: 0.16, vol: 0.07, filter: { type: 'bandpass', f0: 1500 }, at: 0.14 });
@@ -120,7 +129,6 @@ export const SFX = {
     seq(['G4', 'F#4', 'F4'], 0.22, { wave: 'triangle', vol: 0.13 });
     tone({ wave: 'triangle', f0: 'E4', f1: 'D4', dur: 0.7, vol: 0.13, at: 0.66, vibrato: 6 });
   },
-  pop: () => tone({ wave: 'sine', f0: 600, f1: 1100, dur: 0.07, vol: 0.12 }),
 };
 
 export function sfx(name) {

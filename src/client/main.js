@@ -438,9 +438,9 @@ function renderLineup() {
 
   // ---- The field preview: your team in its battle formation, facing the side your rival will stand on.
   // You always fight on the left, so slot 1 (the front) is at the right and each later slot one step further back.
-  // --dx / --dy: the battle's two rows, evenly spaced so the order reads straight across from right to left.
-  const at = (i) => ({ x: 1 - i / 5, y: i % 2 ? 1 : 0 });
-  const spot = (i) => `--dx:${at(i).x};--dy:${at(i).y};--z:${10 + i % 2}`;
+  // --dx / --dy: the battle's two rows, read from right to left: 1, 2, 3 in front (top) and 4, 5, 6 behind.
+  const at = (i) => ({ x: i < 3 ? 1 - i * 0.4 : 0.8 - (i - 3) * 0.4, y: i < 3 ? 0 : 1 });
+  const spot = (i) => `--dx:${at(i).x};--dy:${at(i).y};--z:${i < 3 ? 10 : 11}`;
   // The trail through the slots, from the last beast up to the front one: its dots run towards the front.
   const last = L.monsters.length - 1;
   const path = (from, to) => Array.from({ length: Math.max(0, from - to + 1) }, (_, k) => at(from - k)).map((p) => `${p.x * 100},${p.y * 100}`).join(' ');
@@ -458,7 +458,7 @@ function renderLineup() {
         <button class="small" data-action="move" data-pos="${pos}" data-dir="-1" ${pos === 0 ? 'disabled' : ''} aria-label="Move forward" title="Towards the front">▲${pos || ''}</button>
         <button class="small" data-action="move" data-pos="${pos}" data-dir="1" ${pos === L.monsters.length - 1 ? 'disabled' : ''} aria-label="Move back" title="Towards the back">▼${pos < last ? pos + 2 : ''}</button>
         <button class="small" data-action="remove" data-pos="${pos}" aria-label="Remove">✕</button></span>` : '';
-    return `<div class="lu-unit el-${card.element} ${pos < 4 ? 'tools-l' : ''} ${sel ? 'sel' : ''}" style="${spot(pos)}" data-drag="slot" data-pos="${pos}" data-action="lu-select"
+    return `<div class="lu-unit el-${card.element} ${at(pos).x > 0.3 ? 'tools-l' : ''} ${sel ? 'sel' : ''}" style="${spot(pos)}" data-drag="slot" data-pos="${pos}" data-action="lu-select"
         title="${esc(card.name)}">
       <span class="lu-pos ${pos === 0 ? 'first' : pos === last ? 'last' : ''}">${pos + 1}${pos === 0 ? ' Front' : pos === last ? ' Last' : ''}</span>${note}
       <span class="lu-art">${spriteImg(turned(card.id), 'px-mini', card.name)}</span>
@@ -601,7 +601,6 @@ function showBattleResult() {
     <p class="center muted"><i>${esc(winTamer.name)}: “${esc(winTamer.win)}”</i></p>
     ${fizz.length ? `<p class="center muted small">Fizzled traps: ${fizz.join(', ')}</p>` : ''}${next}
     <div class="actions"><button data-action="after-battle">Continue</button> <button class="ghost" data-action="share-replay" data-key="${r.key}">🔗 Share replay</button></div>`;
-  if (!online()) botEmotesAfter(r);
 }
 
 // ---------- Spoils and results ----------
@@ -962,8 +961,6 @@ function onMessage(m) {
   } else if (m.type === 'news') {
     state.news = [...state.news, esc(m.text)].slice(-6);
     if (state.screen === 'perk') state.ui.result = esc(m.text);
-  } else if (m.type === 'emote') {
-    showEmote(m.seat, m.id);
   } else if (m.type === 'peek') {
     state.ui.peek = m.pack;
     if (state.screen === 'draft') render();
@@ -1077,51 +1074,11 @@ function toast(text) {
   toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
 }
 
-// ---------- Emote stickers and the bracket overlay ----------
-
-const EMOTES = { cheer: '🎉', cry: '😭', shock: '😱', heart: '💖' };
-let lastEmote = 0;
-// Phones (the same frame as style.css) have no sticker bar: the screen is too small for it.
-// Stickers other players send still pop up in battle.
-const PHONE = matchMedia('(orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px)');
-PHONE.addEventListener('change', () => updateChrome());
+// ---------- The bracket overlay ----------
 
 function updateChrome() {
-  const bar = document.getElementById('emotes');
-  const inGame = !!state.game && state.screen !== 'title';
-  if (bar) {
-    bar.hidden = PHONE.matches || !(inGame || online());
-    if (!bar.dataset.built) {
-      bar.innerHTML = Object.entries(EMOTES).map(([id, icon]) => `<button class="emote" data-action="emote" data-id="${id}" title="${id}">${icon}</button>`).join('');
-      bar.dataset.built = '1';
-    }
-  }
   const bb = document.getElementById('bracket-btn');
   if (bb) bb.hidden = !(state.game?.bracket && state.screen !== 'title' && state.game.players.every((p) => p.tamer));
-}
-
-function showEmote(seat, id) {
-  const icon = EMOTES[id];
-  if (!icon) return;
-  const name = state.game?.players[seat]?.name || net.view?.seats[seat]?.name || '?';
-  sfx('pop');
-  const stack = document.getElementById('stickers');
-  const el = document.createElement('div');
-  el.className = 'sticker';
-  el.innerHTML = `<span class="big">${icon}</span> ${esc(name)}`;
-  stack.appendChild(el);
-  setTimeout(() => el.remove(), 2600);
-  const r = state.match;
-  if (viewer && state.screen === 'battle' && r && (r.a === seat || r.b === seat)) viewer.sticker(r.a === seat ? 'A' : 'B', icon);
-}
-
-// In practice games the bots react after a battle.
-function botEmotesAfter(r) {
-  const pick = (a, b) => (Math.random() < 0.5 ? a : b);
-  setTimeout(() => {
-    if (player(r.winnerId).isBot && Math.random() < 0.8) showEmote(r.winnerId, pick('cheer', 'heart'));
-    if (player(r.loserId).isBot && Math.random() < 0.6) showEmote(r.loserId, pick('cry', 'shock'));
-  }, 600);
 }
 
 function openOverlay(html) {
@@ -1131,12 +1088,6 @@ function openOverlay(html) {
 }
 
 Object.assign(actions, {
-  emote(el) {
-    if (Date.now() - lastEmote < 1500) { toast('One sticker at a time~'); return; }
-    lastEmote = Date.now();
-    if (online()) send({ type: 'emote', id: el.dataset.id });
-    else showEmote(ME, el.dataset.id);
-  },
   bracket() {
     if (!state.game?.bracket) return;
     openOverlay(`<h2>🏆 Sparkle Cup bracket</h2>${bracketHtml()}`);
@@ -1168,8 +1119,8 @@ setupDrag(app, {
 
 document.getElementById('overlay')?.addEventListener('click', (ev) => { if (ev.target.id === 'overlay') ev.target.hidden = true; });
 
-// These actions make their own sound (pick, chirp, sticker pop…).
-const QUIET_ACTIONS = new Set(['draft-pick', 'bonus-pick', 'pick-tamer', 'take-spoils', 'emote', 'after-perk']);
+// These actions make their own sound (pick, chirp…).
+const QUIET_ACTIONS = new Set(['draft-pick', 'bonus-pick', 'pick-tamer', 'take-spoils', 'after-perk']);
 
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-action]');

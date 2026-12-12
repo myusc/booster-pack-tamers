@@ -262,14 +262,3 @@ test('end to end over WebSocket: create, join, start, and timers finish the game
     await srv.close();
   }
 });
-
-test('emote stickers: relayed to the room, rate-limited, unknown ids refused', () => {
-  const { room, clock, seats } = makeRoom(2);
-  const before = seats[1].c.msgs.length;
-  assert.equal(room.handle(seats[0], { type: 'emote', id: 'cheer' }), undefined);
-  assert.deepEqual(seats[1].c.msgs.slice(before), [{ type: 'emote', seat: 0, id: 'cheer' }]); // no state resend
-  assert.match(room.handle(seats[0], { type: 'emote', id: 'heart' }), /sticker/);
-  clock.advance(1500);
-  assert.equal(room.handle(seats[0], { type: 'emote', id: 'heart' }), undefined);
-  assert.ok(room.handle(seats[1], { type: 'emote', id: '<script>' }));
-});

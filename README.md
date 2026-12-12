@@ -8,8 +8,8 @@ A cute 4-player booster-draft auto-battler for the browser. Rip packs, draft chi
 - **How to play**: `howto.html` explains the rules and lists every Tamer, beast card, Trap Spell, Battlefield and ability.
 - **Home-screen app**: on a phone, *Add to Home Screen* gives the game its own Pako icon, and it opens full screen with no browser bars. On Android, the ⛶ button in the top bar also goes full screen in the browser. Installing it as an app on Android needs HTTPS (hosted online).
 - **Share replays**: every battle has a 🔗 *Share replay* link that anyone can watch. No account is needed and nothing is stored on a server.
-- **Pixel-art battles**: hand-made pixel sprites for every beast, Tamer and battlefield backdrop. Both Tamers stand on the field with their name tag and trap cards under them.
-- **Magic Trap Spells**: 12 fantasy traps (Vanishing Veil, Phoenix Feather, Meteor Spell…). When one springs, its Tamer casts it with an animated pixel effect that flies to the target.
+- **Pixel-art battles**: hand-made pixel sprites for every beast, Tamer and battlefield backdrop. Battles open with the two Tamers facing off in talking close-ups, then their cards drop onto the field, beasts climb out of them and trap cards lie in wait until they spring.
+- **Magic Trap Spells**: 12 fantasy traps (Vanishing Veil, Phoenix Feather, Meteor Spell…). When one springs, its Tamer calls it out, and the spell bursts from its card and flies to the target.
 - **Hover cards**: point at (or tap) a beast, a Tamer or a trap card in battle to see everything about it: live stats with changes since the battle began, abilities, status, perks, and which traps your rival might be hiding.
 - **Same battle everywhere**: computers show the same tall, diagonal battle as phones, with the battle log beside it.
 - **Made for phones**: played upright, the game fits one screen with no scrolling. Battles are a diagonal face-off: your team at the bottom left, the rival's at the top right, with the beasts in each move stepping forward. Battles are portrait only: held sideways, the game pauses and asks you to turn the phone upright. Sound starts on your first tap.
