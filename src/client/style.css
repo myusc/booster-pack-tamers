@@ -268,7 +268,6 @@ code { background: #120b33; padding: 2px 6px; border-radius: 6px; }
   background: #fff; color: var(--ink); border-radius: 18px; padding: 10px 22px; font-size: 1.5rem; font-weight: 900; text-align: center; box-shadow: 0 6px 0 rgba(0,0,0,.08); transition: all .2s; }
 .banner small { font-size: .9rem; font-weight: 700; }
 .banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-.banner.round { background: var(--btn); color: #fff; }
 .banner.sig { background: linear-gradient(90deg, #fff3b0, #ffd36e); }
 .banner.trap { background: #d0306e; color: #fff; font-size: 1.8rem; }
 .banner.legend { background: linear-gradient(90deg, #fff6d6, #ffe08a); box-shadow: 0 0 24px var(--gold); }
@@ -548,11 +547,8 @@ ul.plain li { background: rgba(20, 12, 54, .85); border: 2px solid var(--line); 
   .howto .tamer { width: 100%; }
 }
 
-/* Pause: idle bobbing freezes and a "Paused" tag shows over the field. */
-.stage.paused *, .stage.paused *::after { animation-play-state: paused !important; }
-.stage.paused::after { content: "⏸ Paused"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8;
-  background: rgba(19, 12, 51, .92); color: #fff; border: 3px solid var(--lit); border-radius: 999px; padding: 6px 18px;
-  font-weight: 900; font-size: 1.2rem; pointer-events: none; }
+/* Pause: idle bobbing freezes. Pako keeps moving to announce it. */
+.stage.paused :not(.announcer, .announcer *), .stage.paused *::after { animation-play-state: paused !important; }
 .speed .pause-btn.on { background: var(--btn); color: #fff; }
 
 /* Damage numbers: big, outlined so they read on every battlefield, popping in before they drift up. */
@@ -881,7 +877,6 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   body.in-battle .oface.dazed::after { content: "💫"; inset: -5px -3px auto auto; font-size: .8rem; }
   body.in-battle .order-bar.over .o-done { opacity: 1; }
 
-  body.in-battle .banner { top: 38%; }
 }
 @keyframes pakohop { 40% { transform: translateY(-4px); } }
 @keyframes pakoleap { 25%, 75% { transform: translateY(-9px) rotate(-4deg); } 50% { transform: none; } }

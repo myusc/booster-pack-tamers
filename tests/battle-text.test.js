@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { describe, termKey, turnStates, lineRows, lineSpot } from '../src/client/battle-text.js';
+import { battleLine } from '../src/client/battle-lines.js';
 import { TAMERS } from '../src/shared/data/tamers.js';
 import { SPELLS } from '../src/shared/data/rules.js';
 import { ABILITIES } from '../src/shared/data/abilities.js';
@@ -54,4 +55,20 @@ test('the line of beasts is a triangle: 1, then 2, then 3 beasts, each place a s
   for (const row of [0, 1, 2]) assert.equal(at.filter((p) => p.row === row).reduce((sum, p) => sum + p.col, 0), 0, `row ${row + 1} is centred`);
   for (let i = 1; i < 6; i++) assert.ok(Math.abs(at[i].col - at[i - 1].col) <= 1 && at[i].row - at[i - 1].row <= 1, `${i} to ${i + 1}`);
   assert.deepEqual([1, 2, 3, 4, 5, 6].map(lineRows), [1, 2, 2, 3, 3, 3]);
+});
+
+test('Pako calls every round, with a cheer each time', () => {
+  for (let round = 1; round <= 60; round++) {
+    const line = battleLine({ type: 'round', round }, names, () => null);
+    assert.equal(line.text, `Round ${round}!`);
+    assert.ok(line.sub && line.sub.length <= 32, `round ${round}`);
+  }
+});
+
+test('news that used to pop up over the field has its own line for Pako', () => {
+  const line = (e) => battleLine(e, names, () => null);
+  assert.deepEqual(line({ type: 'setBonus', side: 'B', name: 'Water Trio', text: 'Heals.' }), { text: '✨ Water Trio!', sub: 'Heals.', side: 'B', wrap: true });
+  const full = line({ type: 'unique', unit: 'A1', name: 'Wolfie Moon', ability: 'fullMoon', text: 'transforms!' });
+  assert.ok(full.text.endsWith('Wolfie Moon') && full.sub === 'Transforms!' && full.side === 'A');
+  assert.match(line({ type: 'sudden' }).text, /Sudden death/);
 });

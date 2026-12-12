@@ -1,6 +1,7 @@
 // The text line under the phone battle: what just happened, in one short line and a smaller second one.
 import { describe } from './battle-text.js';
 import { BATTLEFIELDS_BY_ID } from '../shared/data/rules.js';
+import { ABILITIES } from '../shared/data/abilities.js';
 
 // Each beast's attack has a name, just for flavour.
 export const MOVES = {
@@ -28,6 +29,11 @@ function plain(html) {
   return d.textContent.replace(/—/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+// Pako calls every round: the first few have their own cheer, then these take turns.
+const ROUND_CHEERS = ['Ready, set, go~!', 'Keep it up!', 'Ooh, this is getting good!'];
+const LATER_CHEERS = ['Nobody is giving up!', 'Ganbatte, everyone!', 'What a battle!', 'Hang in there!'];
+const roundCheer = (n) => ROUND_CHEERS[n - 1] || LATER_CHEERS[(n - ROUND_CHEERS.length - 1) % LATER_CHEERS.length];
+
 /** { text, sub, side, wrap } for an event, or null to keep the current line. `wrap`: the second line may take two. `cardOf(uid)` gives the card id. */
 export function battleLine(e, names, cardOf) {
   if (QUIET.has(e.type)) return null;
@@ -39,6 +45,10 @@ export function battleLine(e, names, cardOf) {
       : e.reflected ? `It bounced back for ${e.amount} damage!` : `${e.targetName} takes ${hurt}.`;
     return { text, sub, side: e.attacker[0] };
   }
+  if (e.type === 'round') return { text: `Round ${e.round}!`, sub: roundCheer(e.round), side: '' };
+  if (e.type === 'setBonus') return { text: `✨ ${e.name}!`, sub: e.text, side: e.side, wrap: true };
+  if (e.type === 'unique') return { text: `${ABILITIES[e.ability]?.icon || '🌟'} ${e.name}`, sub: e.text[0].toUpperCase() + e.text.slice(1), side: e.unit[0], wrap: true };
+  if (e.type === 'sudden') return { text: '⏰ Sudden death!', sub: 'Everyone takes 1 damage each round.', side: '' };
   if (e.type === 'battlefield') {
     const b = BATTLEFIELDS_BY_ID[e.battlefield];
     return { text: `${b.icon} ${b.name}`, sub: b.text, side: '', wrap: true };

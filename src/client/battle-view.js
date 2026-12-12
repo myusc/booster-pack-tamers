@@ -1,5 +1,5 @@
 // Animated Battle Viewer (M4). Plays a battle log on a stage: lunges, projectiles, damage numbers,
-// banners for rounds / signatures / traps, fainting into stars, Pako announcing each move in the message box,
+// fainting into stars, Pako announcing each move in the message box,
 // and the attack order bar along the bottom.
 // M6: each event also plays a synthesized sound through opts.sfx / opts.chirp.
 import { BATTLEFIELDS_BY_ID, SPELLS_BY_ID, allowedSpells } from '../shared/data/rules.js';
@@ -27,13 +27,14 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '
 
 // Base duration (ms at 1×) for each event type. Events not listed play instantly (traps and signatures keep their own time: battle-scene.js).
 const DURATION = {
-  battlefield: 900, setBonus: 800, start: 500, signature: 0, grant: 160, grantIgnored: 120, round: 650,
+  battlefield: 900, setBonus: 800, start: 500, signature: 0, grant: 160, grantIgnored: 120, round: 900,
   trap: 0, attack: 620, miss: 480, hurt: 420, heal: 380, poisoned: 280, stun: 340, stunned: 560,
   retaliate: 520, nap: 520, unique: 1000, survive: 700, faint: 720, sudden: 900,
 };
 const PROJECTILE = { ranged: '🏹', magic: '✨' };
 const SPEEDS = [1, 2, 0.5];                                  // the speed button steps through these
-const BIG_NEWS = new Set(['signature', 'unique', 'trap']);   // Pako hops higher for these
+const PAUSED = { text: 'Paused!', sub: 'Tap ▶ when you’re ready~!' };
+const BIG_NEWS = new Set(['round', 'signature', 'unique', 'trap']);   // Pako hops higher for these
 
 
 export class BattleViewer {
@@ -307,7 +308,7 @@ export class BattleViewer {
 
   // ---------- spotlight and text line (tall battle) ----------
 
-  // The beasts in the current move step towards each other and grow a little while the others dim.
+  // The beasts in the current move step towards each other (unless they are neighbours) and grow a little while the others dim.
   spotlight(...els) {
     this.c.querySelectorAll('.bunit.spot').forEach((x) => { if (!els.includes(x)) x.classList.remove('spot'); });
     const on = this.tall ? els.filter(Boolean) : [];
@@ -316,8 +317,11 @@ export class BattleViewer {
       const other = on[1 - i];
       if (other && !x.classList.contains('spot')) {
         const a = this.center(x); const b = this.center(other);
-        x.style.setProperty('--sx', `${Math.round((b.x - a.x) * 0.12)}px`);
-        x.style.setProperty('--sy', `${Math.round((b.y - a.y) * 0.12)}px`);
+        // Neighbours have no room to step closer: they move apart a little, so neither covers the other as they grow.
+        const dy = Math.abs(b.y - a.y) / x.offsetHeight;
+        const [beside, nextRow] = [dy < 0.6, dy >= 0.6 && dy < 1.5];
+        x.style.setProperty('--sx', `${Math.round(beside ? Math.sign(a.x - b.x) * x.offsetWidth * 0.14 : (b.x - a.x) * 0.12)}px`);
+        x.style.setProperty('--sy', `${Math.round(beside ? 0 : nextRow ? Math.sign(a.y - b.y) * x.offsetHeight * 0.14 : (b.y - a.y) * 0.12)}px`);
       } else if (!other) { x.style.setProperty('--sx', '0px'); x.style.setProperty('--sy', '0px'); }
       x.classList.add('spot');
     });
@@ -333,12 +337,17 @@ export class BattleViewer {
   // he keeps still for a Tamer's own words.
   say(line, big = false) {
     if (!line) return;
+    this.lastLine = line;
+    if (!this.paused) this.showLine(line, big);             // while paused it waits its turn (setPaused)
+  }
+
+  showLine(line, big = false, hop = true) {
     const m = this.q('[data-msg]');
     m.className = `bmsg ${line.side ? (this.isLeft(line.side) ? 'left' : 'right') : ''}`;
     m.querySelector('.btext').innerHTML = `<b>${esc(line.text)}</b>${line.sub ? `<span${line.wrap ? ' class="wrap"' : ''}>${esc(line.sub)}</span>` : ''}`;
     const p = this.q('.announcer');
     p.className = 'announcer';
-    if (line.text.startsWith('“')) return;
+    if (!hop || line.text.startsWith('“')) return;
     void p.offsetWidth;
     p.style.setProperty('--hop', `${Math.round((big ? 660 : 440) / this.speed)}ms`);
     p.classList.add('talk', ...(big ? ['big'] : []));
@@ -363,8 +372,11 @@ export class BattleViewer {
   // Pausing stops the clock between moves; a move already playing finishes, and idle animations freeze.
   setPaused(p) {
     if (this.done) p = false;
-    if (p !== !!this.paused) this.o.onPause?.(p);   // e.g. pause the music too
+    const changed = p !== !!this.paused;
+    if (changed) this.o.onPause?.(p);   // e.g. pause the music too
     this.paused = p;
+    // Pako announces it, and the line from before comes back afterwards.
+    if (changed) this.showLine(p ? PAUSED : this.lastLine || { text: '' }, false, p);
     this.q('.stage')?.classList.toggle('paused', p);
     const b = this.q('.pause-btn');
     if (b) { b.textContent = p ? '▶' : '⏸'; b.setAttribute('aria-label', p ? 'Resume' : 'Pause'); b.classList.toggle('on', p); }
@@ -475,8 +487,7 @@ export class BattleViewer {
       case 'battlefield': this.banner(`${BATTLEFIELDS_BY_ID[e.battlefield].icon} ${esc(BATTLEFIELDS_BY_ID[e.battlefield].name)}`, d, 'field'); break;
       case 'setBonus': this.snd('heal'); this.banner(`✨ ${esc(this.o.names[e.side])}: ${esc(e.name)}!`, d, `side-${e.side}`); break;
       case 'round':
-        this.banner(`Round ${e.round}`, d, 'round');
-        this.snd('round');
+        this.snd('round');                                  // Pako calls it in the message box
         break;
       case 'signature':
         this.snd('signature');
@@ -820,7 +831,9 @@ export class BattleViewer {
     if (from) fire(from); else land();
   }
 
+  // Only for the old wide battle, which has no message box: in the tall one Pako says it and nothing covers the field.
   banner(html, ms, cls = '') {
+    if (this.tall) return;
     const b = this.q('[data-banner]');
     b.className = `banner show ${cls}`;
     b.innerHTML = html;
