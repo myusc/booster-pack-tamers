@@ -505,6 +505,41 @@ body { --bw: 100vw; --bh: 100dvh; }   /* the battle's width and height on screen
   .overlay-card { max-height: 90dvh; }
 }
 
+/* Battle on computers and tablets: the same tall, diagonal battle as on phones, in a frame as tall as the window.
+   Rooms 900px and wider keep the title, result and battle log in a column beside it. Phones override this below. */
+@media (min-height: 501px), (orientation: portrait) {
+  body.in-battle { --sh: clamp(440px, calc(100dvh - 124px), 940px); --sw: max(380px, calc(var(--sh) * .58)); }
+  body.in-battle .stage { display: flex; flex-direction: column; box-sizing: border-box; height: var(--sh); min-height: 0; width: min(100%, var(--sw)); margin: 0 auto; }
+  body.in-battle .arena { flex: 1; min-height: 0; }
+  body.in-battle .bunit .bname, body.in-battle .bunit .bstatus .ab, body.in-battle .bunit .bstats span:nth-child(2) { display: none; }   /* on the hover card */
+  body.in-battle .bunit .bstats { margin-top: 6px; font-size: .68rem; }
+  body.in-battle .bunit .bsprite::after { height: 13px; bottom: -6px; }
+  body.in-battle .cutin .px-cutin { width: 80px; height: 80px; margin: -18px 0 -5px; }
+  body.in-battle .cutin-text b { font-size: 1.2rem; }
+  body.in-battle .cutin-text small, body.in-battle .cutin-text i { font-size: .8rem; }
+  body.in-battle .banner { font-size: 1.3rem; }
+}
+@media (min-width: 900px) and (min-height: 501px) {
+  body.in-battle main { max-width: calc(var(--sw) + 440px); padding-top: 14px; padding-bottom: 0; }
+  body.in-battle .battle-panel { position: relative; box-sizing: border-box; height: calc(var(--sh) + 32px); padding: 14px 14px 14px calc(var(--sw) + 34px);
+    display: flex; flex-direction: column; margin-bottom: 0; }
+  body.in-battle .battle-panel > h2 { margin: 4px 0 8px; font-size: 1.15rem; }
+  body.in-battle .battle-panel .stage { position: absolute; left: 14px; top: 14px; width: var(--sw); }
+  body.in-battle .battle-panel > #after { order: 1; flex: none; }
+  body.in-battle .battle-panel > #stage { order: 2; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  body.in-battle .log-wrap { flex: 1; min-height: 0; margin: 4px 0 52px; }      /* room for the sticker bar */
+  body.in-battle .log-wrap .log { height: calc(var(--sh) - 190px); margin-top: 6px; box-sizing: border-box; }
+  body.in-battle .battle-panel:has(#after:not(:empty)) .log { height: max(120px, calc(var(--sh) - 400px)); }
+  body.in-battle .emote-bar { left: calc(50% + (var(--sw) - 440px) / 2 + 54px); bottom: auto; top: calc(var(--sh) + 40px); }
+}
+@media (max-width: 899px) and (min-height: 501px) {
+  body.in-battle { --sh: clamp(440px, calc(100dvh - 160px), 940px); }      /* leaves room for the sticker bar */
+  body.in-battle .battle-panel > h2, body.in-battle .battle-panel > p:not(.warn) { display: none; }
+  body.in-battle #after:not(:empty) { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; box-sizing: border-box;
+    width: min(520px, 92vw); max-height: 92dvh; overflow: auto; background: var(--panel); border: 3px solid var(--line);
+    border-radius: 18px; padding: 8px 16px 12px; box-shadow: 0 10px 40px rgba(59, 33, 66, .35); }
+}
+
 /* Full-screen landscape battle: phones held sideways, and upright phones (turned by the rules further down). */
 @media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) and (pointer: coarse) {
   /* The battle takes the whole screen. */
@@ -512,7 +547,7 @@ body { --bw: 100vw; --bh: 100dvh; }   /* the battle's width and height on screen
   body.in-battle .battle-panel > .warn { margin: 0; padding: 2px 10px; font-size: .72rem; }
   body.in-battle main { padding: 0; max-width: none; margin: 0; }
   body.in-battle .battle-panel { padding: 0; margin: 0; border: 0; border-radius: 0; box-shadow: none; background: none; }
-  body.in-battle .stage { height: var(--bh); min-height: 0; border: 0; border-radius: 0; display: flex; flex-direction: column;
+  body.in-battle .stage { height: var(--bh); width: auto; margin: 0; min-height: 0; border: 0; border-radius: 0; display: flex; flex-direction: column;
     padding: 4px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left)); }
   body.in-battle .stage-top { flex-wrap: nowrap; gap: 4px; }
   body.in-battle .stage-top .chip { padding: 2px 8px; font-size: .72rem; white-space: nowrap; }
@@ -962,13 +997,16 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
 }
 
 /* =====================================================================================================
-   Tall battle: upright phones. A diagonal face-off: your team at the bottom left (a bit bigger), the rival's
+   Tall battle: every screen. A diagonal face-off: your team at the bottom left (a bit bigger), the rival's
    at the top right (a bit smaller), each on its own patch of ground. Both sides cover the whole field, and
    battle-view.js tallFormation() places the beasts (--x in %, --y in px). Same query as TALL_BATTLE there.
    ===================================================================================================== */
 .patch, .bmsg { display: none; }
 @media (orientation: portrait) and (max-width: 560px) and (pointer: coarse) {
   body.in-battle .stage { padding: max(4px, env(safe-area-inset-top)) 4px max(6px, env(safe-area-inset-bottom)); }
+}
+@media (min-height: 501px), (orientation: portrait) {
+  body.in-battle .stage { container-type: size; }      /* sprites are sized from the stage (cqw, cqh) */
   body.in-battle .stage.has-backdrop { background-size: auto 135%; }      /* lower the horizon's share: both teams on the ground */
   body.in-battle .stage-top { flex-wrap: wrap; row-gap: 4px; justify-content: center; }
   body.in-battle .stage-top .speed { margin-left: 0; width: 100%; justify-content: center; }
@@ -983,9 +1021,9 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   body.in-battle .arena .on-right .patch { right: -20%; }
 
   /* Yours are nearer, so bigger */
-  body.in-battle .arena .bunit { --bw: min(70px, 17.6vw); --sp: 60px; width: var(--bw); margin-left: calc(var(--bw) / -2);
+  body.in-battle .arena .bunit { --bw: min(18cqw, 12.5cqh); --sp: min(15.7cqw, 9.4cqh); width: var(--bw); margin-left: calc(var(--bw) / -2);
     transition: left .45s ease, top .45s ease, opacity .35s, scale .18s ease, translate .18s ease, filter .18s ease; transform-origin: 50% 80%; }
-  body.in-battle .arena .on-left .bunit { --bw: min(84px, 21vw); --sp: min(80px, 20.5vw); }
+  body.in-battle .arena .on-left .bunit { --bw: min(21.5cqw, 15cqh); --sp: min(21cqw, 12.4cqh); }
   body.in-battle .arena.placing .bunit, body.in-battle .arena.placing .patch { transition: none; }
   body.in-battle .arena .bunit .px-battle { width: var(--sp); height: var(--sp); }
   body.in-battle .arena .bunit .bsprite::after { width: var(--sp); margin-left: calc(var(--sp) / -2); }
@@ -994,9 +1032,9 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   body.in-battle .arena.spotting .bunit:not(.spot) { filter: brightness(.72) saturate(.75); }
   body.in-battle .arena .bunit.spot { scale: 1.28; translate: var(--sx, 0) var(--sy, 0); z-index: 24; }
 
-  body.in-battle .arena .ftamer { width: 60px; margin-left: 0; }
-  body.in-battle .arena .ftamer .px-ftamer { width: 60px; height: 60px; }
-  body.in-battle .arena .ftamer.on-left { left: 4px; top: auto; bottom: 40px; z-index: 14; }
+  body.in-battle .arena .ftamer { --tm: clamp(56px, 15.7cqw, 84px); width: var(--tm); margin-left: 0; }
+  body.in-battle .arena .ftamer .px-ftamer { width: var(--tm); height: var(--tm); }
+  body.in-battle .arena .ftamer.on-left { left: 4px; top: auto; bottom: 54px; z-index: 14; }
   body.in-battle .arena .ftamer.on-right { left: auto; right: 4px; top: 2px; }
   body.in-battle .arena .ftamer.on-left .ftamer-tag { left: 0; }
   body.in-battle .arena .ftamer.on-right .ftamer-tag { right: 0; }
@@ -1030,8 +1068,8 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
 /* =====================================================================================================
    Lineup page (renderLineup): a field preview of your team in battle formation, a tabbed drawer
    (Beasts | Traps | Rival) and an action bar with mana, Clear, Suggest and Fight.
-   The field uses the same formation as the battle: slot 1 (the front) nearest the rival's side (--p, 0 = left edge,
-   1 = right edge), later slots further back in two rows (--s, 0 or 1). Upright phones use the diagonal battle's spots (--dx, --dy).
+   The field uses the same formation as the battle: slot 1 (the front) nearest the rival's side, later slots
+   further back in two diagonal rows (--dx, 0 = left edge, 1 = right edge; --dy, 0 = top, 1 = bottom).
    ===================================================================================================== */
 .lu-body { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .lu-field { position: relative; height: 440px; border: 2px solid var(--line); border-radius: 16px; overflow: hidden;
@@ -1041,7 +1079,7 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
 .lu-front .px-inline { width: 20px; height: 20px; margin: -4px 0; }
 .lu-line { position: absolute; inset: 34px 8px 34px; }
 .lu-art img { transform: scaleX(-1); }      /* beasts are drawn facing left */
-.lu-unit, .lu-empty { position: absolute; left: calc((100% - var(--uw)) * var(--p)); top: calc((100% - var(--uh)) * var(--s)); z-index: var(--z);
+.lu-unit, .lu-empty { position: absolute; left: calc((100% - var(--uw)) * var(--dx)); top: calc((100% - var(--uh)) * var(--dy)); z-index: var(--z);
   width: var(--uw); height: var(--uh); box-sizing: border-box; border-radius: 14px; transition: top .3s ease, left .3s ease; }
 .lu-unit { background: rgba(255, 255, 255, .9); border: 2px solid var(--line); text-align: center; padding: 4px 3px 2px; cursor: grab; touch-action: none; user-select: none;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end; color: var(--ink); }
@@ -1051,14 +1089,27 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
 .lu-unit .lu-stats { font-size: .62rem; font-weight: 700; white-space: nowrap; }
 .lu-unit .lu-stats i { font-style: normal; color: var(--muted); }
 .lu-pos { position: absolute; left: -7px; top: -7px; width: 22px; height: 22px; border-radius: 50%; background: var(--pink); color: #fff; font-weight: 900; font-size: .78rem;
-  line-height: 22px; text-align: center; box-shadow: 0 2px 0 rgba(0, 0, 0, .12); }
+  line-height: 22px; text-align: center; box-shadow: 0 2px 0 rgba(0, 0, 0, .12); z-index: 2; white-space: nowrap; text-shadow: none; }
+.lu-pos.first, .lu-pos.last { width: auto; border-radius: 999px; padding: 0 8px; }
+.lu-pos.first { background: var(--pink-dark); }
+.lu-pos.last { background: #8a63d8; }
+/* The order: a dotted trail through the slots' middles, its dots running towards the front */
+.lu-trail { position: absolute; left: calc(var(--uw) / 2); top: calc(var(--uh) / 2); width: calc(100% - var(--uw)); height: calc(100% - var(--uh)); overflow: visible; pointer-events: none; z-index: 1; }
+.lu-trail polyline { fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round; }
+.lu-trail .rest { stroke: rgba(255, 255, 255, .75); stroke-width: 4px; stroke-dasharray: 0 12; }
+.lu-trail .edge { stroke: rgba(255, 255, 255, .85); stroke-width: 12px; }
+.lu-trail .dots { stroke: var(--pink-dark); stroke-width: 6px; stroke-dasharray: 0 14; animation: lu-march 1s linear infinite; }
+@keyframes lu-march { to { stroke-dashoffset: -14px; } }
+@media (prefers-reduced-motion: reduce) { .lu-trail .dots { animation: none; } }
+.lu-how { margin: 6px 0 0; font-size: .8rem; color: var(--muted); text-align: center; }
+.lu-how b { color: var(--pink-dark); }
 .lu-note { position: absolute; right: -6px; top: -8px; font-size: .9rem; cursor: help; }
 .lu-unit.sel { border-color: var(--pink); box-shadow: 0 0 0 3px rgba(255, 126, 182, .35); z-index: 40; }
 .lu-unit.drop-on, .lu-empty.drop-on { border-color: var(--pink); box-shadow: 0 0 0 4px var(--pink); }
 /* Tap a beast: its tools stand beside it, on the side towards the middle of the field */
 .lu-tools { position: absolute; top: 50%; left: calc(100% + 4px); transform: translateY(-50%); display: flex; flex-direction: column; gap: 3px; z-index: 41; }
 .lu-unit.tools-l .lu-tools { left: auto; right: calc(100% + 4px); }
-.lu-tools button { width: 32px; height: 30px; padding: 0; line-height: 1; }
+.lu-tools button { width: 36px; height: 30px; padding: 0; line-height: 1; font-size: .8rem; }
 .lu-empty { border: 2px dashed rgba(255, 255, 255, .95); background: rgba(255, 255, 255, .35); color: #fff; font-weight: 900; font-size: 1.1rem;
   display: grid; place-items: center; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); text-align: center; line-height: 1.1; }
 .lu-empty.trap { font-size: 1.2rem; }
@@ -1109,7 +1160,9 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   .lu-unit .lu-stats { font-size: .54rem; }
   .lu-pos { width: 18px; height: 18px; line-height: 18px; font-size: .66rem; left: -5px; top: -5px; }
   .lu-note { font-size: .75rem; }
-  .lu-tools button { width: 30px; height: 28px; }
+  .lu-tools button { width: 34px; height: 28px; }
+  .lu-pos.first, .lu-pos.last { width: auto; padding: 0 6px; }
+  .lu-how { margin: 3px 0 0; font-size: .66rem; flex: none; }
   .lu-foot { bottom: 4px; }
   .lu-bonus { font-size: .62rem; padding: 1px 8px; }
   .lu-traps { margin-top: 4px; font-size: .68rem; }
@@ -1148,7 +1201,6 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
 @media (orientation: portrait) and (max-width: 560px) {
   .lu-field { --uw: min(84px, 23vw); --uh: 92px; }
   .lu-unit .lu-art img { width: 48px; height: 48px; }
-  .lu-unit, .lu-empty { left: calc((100% - var(--uw)) * var(--dx)); top: calc((100% - var(--uh)) * var(--dy)); }
 }
 @media (orientation: portrait) and (max-width: 560px) and (max-height: 720px) {
   .lu-field { --uh: 74px; }

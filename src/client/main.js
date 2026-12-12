@@ -438,9 +438,15 @@ function renderLineup() {
 
   // ---- The field preview: your team in its battle formation, facing the side your rival will stand on.
   // You always fight on the left, so slot 1 (the front) is at the right and each later slot one step further back.
-  // --p / --s: the wide battle's zigzag (computers). --dx / --dy: the diagonal battle's two rows (upright phones).
-  const spot = (i) => { const c = Math.floor(i / 2); const back = i % 2;
-    return `--p:${1 - i / 5};--s:${back ? 0 : 1};--dx:${(back ? 1 : 0.76) - c * 0.38};--dy:${back ? 0.9 + c * 0.05 : c * 0.05};--z:${10 + i % 2}`; };
+  // --dx / --dy: the battle's two rows, evenly spaced so the order reads straight across from right to left.
+  const at = (i) => ({ x: 1 - i / 5, y: i % 2 ? 1 : 0 });
+  const spot = (i) => `--dx:${at(i).x};--dy:${at(i).y};--z:${10 + i % 2}`;
+  // The trail through the slots, from the last beast up to the front one: its dots run towards the front.
+  const last = L.monsters.length - 1;
+  const path = (from, to) => Array.from({ length: Math.max(0, from - to + 1) }, (_, k) => at(from - k)).map((p) => `${p.x * 100},${p.y * 100}`).join(' ');
+  const trail = `<svg class="lu-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <polyline class="rest" points="${path(slotsUsed >= TUNING.MAX_LINEUP ? Math.max(last, 0) : TUNING.MAX_LINEUP - 1, Math.max(last, 0))}"/>
+      <polyline class="edge" points="${path(last, 0)}"/><polyline class="dots" points="${path(last, 0)}"/></svg>`;
   const units = L.monsters.map((iid, pos) => {
     const card = cardOf(byIid[iid]);
     const reach = card.abilities.includes('reach') || card.abilities.includes('sneak') || cond.battlefield === 'cave';
@@ -449,12 +455,12 @@ function renderLineup() {
         ? '<span class="lu-note" title="Waits until it reaches the front">⏳</span>' : '';
     const sel = state.luSel === pos;
     const tools = sel ? `<span class="lu-tools">
-        <button class="small" data-action="move" data-pos="${pos}" data-dir="-1" ${pos === 0 ? 'disabled' : ''} aria-label="Move forward" title="Towards the front">▶</button>
-        <button class="small" data-action="move" data-pos="${pos}" data-dir="1" ${pos === L.monsters.length - 1 ? 'disabled' : ''} aria-label="Move back" title="Towards the back">◀</button>
+        <button class="small" data-action="move" data-pos="${pos}" data-dir="-1" ${pos === 0 ? 'disabled' : ''} aria-label="Move forward" title="Towards the front">▲${pos || ''}</button>
+        <button class="small" data-action="move" data-pos="${pos}" data-dir="1" ${pos === L.monsters.length - 1 ? 'disabled' : ''} aria-label="Move back" title="Towards the back">▼${pos < last ? pos + 2 : ''}</button>
         <button class="small" data-action="remove" data-pos="${pos}" aria-label="Remove">✕</button></span>` : '';
     return `<div class="lu-unit el-${card.element} ${pos < 4 ? 'tools-l' : ''} ${sel ? 'sel' : ''}" style="${spot(pos)}" data-drag="slot" data-pos="${pos}" data-action="lu-select"
         title="${esc(card.name)}">
-      <span class="lu-pos">${pos + 1}</span>${note}
+      <span class="lu-pos ${pos === 0 ? 'first' : pos === last ? 'last' : ''}">${pos + 1}${pos === 0 ? ' Front' : pos === last ? ' Last' : ''}</span>${note}
       <span class="lu-art">${spriteImg(turned(card.id), 'px-mini', card.name)}</span>
       <span class="lu-name">${esc(card.name)}</span>
       <span class="lu-stats">${ATTACK_ICONS[card.type]}${card.attack} ❤${card.health} <i>${effectiveMana(card, affinityOf(me()))}💎</i></span>
@@ -464,7 +470,7 @@ function renderLineup() {
     const i = L.monsters.length + k;
     const open = k < free;
     // The next free spot is a full "+" box; later ones are small numbered dots (🪤 for a slot a trap uses).
-    const label = !open ? '🪤' : k === 0 ? (L.monsters.length ? '+' : '+ Tap a beast') : i + 1;
+    const label = !open ? '🪤' : k === 0 ? `<span class="lu-pos ${i ? '' : 'first'}">${i ? i + 1 : '1 Front'}</span>${i ? '+' : '+ Tap a beast'}` : i + 1;
     return `<div class="lu-empty ${k === 0 && open ? 'next' : 'dot'} ${open ? '' : 'trap'}" ${open ? 'data-open' : ''} style="${spot(i)}">${label}</div>`;
   }).join('');
   const trapChips = L.spells.map((id) => {
@@ -513,10 +519,11 @@ function renderLineup() {
     <div class="lu-body">
       <section class="lu-fieldwrap">
         <div class="lu-field bf-${field.id}" style="--bd: url(${backdropUrl(field.id)})">
-          <div class="lu-front">Front · ${nameTag(opp.id)} ▶</div>
-          <div class="lu-line" data-dropzone="lineup">${units}${empties}</div>
+          <div class="lu-front">Rival: ${nameTag(opp.id)} ▶</div>
+          <div class="lu-line" data-dropzone="lineup">${trail}${units}${empties}</div>
           <div class="lu-foot">${bonus}${picnic}</div>
         </div>
+        <p class="lu-how"><b>1 Front</b> takes most hits. When it faints, the rest move up.</p>
         ${trapChips ? `<div class="lu-traps">🪤 ${trapChips}</div>` : ''}
       </section>
       <section class="lu-drawer">

@@ -13,8 +13,11 @@ import { canFullscreen, isSideways } from './fullscreen.js';
 import { TAMERS_BY_ID } from '../shared/data/tamers.js';
 import { TRAP_FX, playTrapFx, playCastFx, preloadTrapFx, boxIn } from './trap-fx.js';
 
-// Upright phones: the tall battle. The same query is in style.css ("Tall battle").
-export const TALL_BATTLE = '(orientation: portrait) and (max-width: 560px) and (pointer: coarse)';
+// The tall battle, on phones and computers alike. Only a very short window (a phone on its side, behind the
+// "turn your phone" screen) is left out. The same query is in style.css ("Tall battle").
+export const TALL_BATTLE = '(min-height: 501px), (orientation: portrait)';
+// Wide enough to keep the battle log open beside the field (style.css "Battle on computers").
+const LOG_BESIDE = '(min-width: 900px) and (min-height: 501px)';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const RARITY_RANK = { common: 0, rare: 1, epic: 2, legendary: 3 };
@@ -71,7 +74,6 @@ export class BattleViewer {
   build() {
     const r = this.o.record;
     this.left = this.o.me || 'A';                         // you always stand on the left (A when watching)
-    // Upright phones get the diagonal battle; keep in step with style.css "Tall battle".
     this.vq = window.matchMedia?.(TALL_BATTLE);
     this.tall = !!this.vq?.matches;
     this.onVq = () => { this.tall = !!this.vq.matches; if (this.lastUnits) this.formation(this.lastUnits); };
@@ -114,7 +116,7 @@ export class BattleViewer {
       <div class="banner" data-banner></div>
       <div class="pako-stage" data-pako><span class="face">${this.o.sprite('pako', 'px-pako')}</span><span class="bubble"></span></div>
     </div>
-    <details class="log-wrap"><summary>📜 Battle log</summary><div class="log" data-log></div></details>`;
+    <details class="log-wrap" ${window.matchMedia?.(LOG_BESIDE).matches ? 'open' : ''}><summary>📜 Battle log</summary><div class="log" data-log></div></details>`;
     this.q = (sel) => this.c.querySelector(sel);
     const first = this.log[0].units;
     for (const u of first) {
@@ -143,6 +145,9 @@ export class BattleViewer {
     this.applyUnits(first);
     void arena.offsetWidth;
     arena.classList.remove('placing');
+    this.sizeWatch?.disconnect();                         // the window was resized or the phone turned: line up again
+    this.sizeWatch = window.ResizeObserver && new ResizeObserver(() => { if (this.lastUnits) this.formation(this.lastUnits); });
+    this.sizeWatch?.observe(arena);
     this.setSpeed(this.speed);
   }
 
@@ -198,7 +203,7 @@ export class BattleViewer {
     }
   }
 
-  // Tall battle (upright phones): a diagonal face-off. Your team stands at the bottom left, a bit bigger; the
+  // Tall battle: a diagonal face-off. Your team stands at the bottom left, a bit bigger; the
   // rival's at the top right, a bit smaller. Each team has two staggered rows: slots 1, 3, 5 in the row nearest the
   // rival and 2, 4, 6 in the one behind, every pair one step further back. The Tamer keeps the outer corner.
   tallFormation(units) {
@@ -373,7 +378,7 @@ export class BattleViewer {
     this.o.onEnd?.();
   }
 
-  destroy() { this.hideTip?.(); this.token++; this.done = true; document.removeEventListener('keydown', this.onKey); window.removeEventListener('tamers:sideways', this.onSideways); this.vq?.removeEventListener?.('change', this.onVq); }
+  destroy() { this.hideTip?.(); this.sizeWatch?.disconnect(); this.token++; this.done = true; document.removeEventListener('keydown', this.onKey); window.removeEventListener('tamers:sideways', this.onSideways); this.vq?.removeEventListener?.('change', this.onVq); }
 
   appendLog(e) {
     const line = this.o.describe(e, this.o.names);

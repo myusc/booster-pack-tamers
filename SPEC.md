@@ -624,7 +624,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
   - all 12 Tamers have a chirp.
 
 - **Battle formation** (changed during M6, at the user's request): the two teams face each other across the field instead of standing in two rows of boxes.
-  - Each team stands in a staggered zigzag. Slot 1 (the front) is nearest the middle, and each next slot steps further back, alternating between a low and a high row.
+  - (Replaced: every screen now uses the diagonal tall battle, see "Portrait mode".) Each team stood in a staggered zigzag. Slot 1 (the front) is nearest the middle, and each next slot steps further back, alternating between a low and a high row.
   - Each monster stands on a ground shadow. An attack badge and HP bar float over its head, with its name and health, speed and armor below.
   - When a monster faints, the rest walk forward into the open slots. The viewer moves them with `--x` / `--y` CSS variables and a transition.
   - Phones keep the same face-off at a smaller size.
@@ -841,7 +841,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 **Portrait mode (tall battle)**
 - Phones play upright. The manifest asks for `orientation: portrait`; the ⛶ button and the installed Android app lock portrait (`screen.orientation.lock('portrait')`).
 - **Battles are portrait only on phones**, in a browser tab too. Held sideways, the phone shows a "Turn your phone upright" screen (`.rotate-guard`) and the battle pauses (`tamers:sideways` event). It carries on by itself once the phone is upright, unless you had paused it. In full screen or the home-screen app, the same screen covers the menus too (iPhones can't lock orientation).
-- **Tall battle** on upright phones (`TALL_BATTLE` in battle-view.js, the same media query in style.css):
+- **Tall battle** on every screen, phones and computers alike (`TALL_BATTLE` in battle-view.js, the same media query in style.css). Only windows 500px tall or less that are wider than tall keep the old wide layout:
   - **Diagonal face-off:** your team stands at the bottom left and a bit bigger, the rival's at the top right and a bit smaller. The backdrop is zoomed in so both teams stand on its ground.
   - `tallFormation()` gives each team two staggered rows: slots 1, 3, 5 in the row nearest the rival, and 2, 4, 6 behind. Each pair is one step further back. Each Tamer keeps their outer corner.
   - **Ground patches** (`src/client/patches.js`): a pixel-art oval under each team, themed per Battlefield (a rug in the library, ice in the hailstorm, a picnic cloth…).
@@ -849,6 +849,11 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
   - **Text line** (`src/client/battle-lines.js`) under the field: "Griffin Cub used Swoop!" and the result, with a pink border for your team and purple for the rival's. Every beast's attack has a name, for flavour only. Other events reuse the battle log's wording.
   - The top bar takes two rows (chips, then speed buttons). Pako comments from the left edge, between the teams.
   - Team-wide trap effects land over the middle of the team as it stands. "Front beast" lookups use each beast's slot, not its screen position.
+  - Sprites are sized from the stage (`cqw` / `cqh`), and a `ResizeObserver` lines the teams up again when the window changes size.
+- **Computers and tablets** show the same tall field in a frame as tall as the window (`--sh`, `--sw` in style.css, "Battle on computers"):
+  - 900px and wider: the title, the result and the battle log (open from the start) sit in a column beside the field, with the sticker bar under them. Nothing covers the field and the page doesn't scroll.
+  - Narrower: the field is centred, the result pops up over it, and the log is below.
+  - Beast names, speed and abilities are on the hover card, as on phones.
 - **You are always on the left**, on phones and computers, whichever side of the bracket pair you are (`isLeft()`; side A is on the left when you only watch). The CSS uses `.on-left` / `.on-right`.
 - Menus, draft and lineup already had upright layouts (see "Phone frame").
 - Checked at 390×780 and 360×640 as side A, side B and in replays, with 6 against 6, traps and the result card.
@@ -861,12 +866,13 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - `rasterize(turned(id))` returns the turned sprite. They are stored facing left, and CSS mirrors the team on the left. Trap effects that trace a sprite get the same `mirrored` flag.
 
 **Lineup page (field preview)** — phones and computers
-- **Field preview:** your team stands on the battlefield's backdrop in its battle formation, facing right. Slot 1 (the front) is nearest the rival, under "Front · <rival> ▶".
-  - Upright phones show the diagonal battle's two rows. Computers show the wide battle's zigzag.
+- **Field preview:** your team stands on the battlefield's backdrop in its battle formation, facing right. Slot 1 (the front) is nearest the rival, under "Rival: <rival> ▶".
+  - The slots use the battle's two rows, evenly spaced, so the order reads straight across: 1 at the far right, 6 at the far left.
+  - **Order trail:** a dotted line joins the slots from last to first (`.lu-trail`), and its dots run towards the front (still with reduced motion). Free slots get a faint line. Slot 1 is labelled "1 Front" and the last beast "Last". A line under the field explains it: "1 Front takes most hits. When it faints, the rest move up."
   - Each beast shows its slot number, sprite, name, attack, health and mana. ⚠️ marks ranged in front and ⏳ marks melee that waits.
   - Free slots: the next one is a "+" box ("+ Tap a beast" when the lineup is empty). Later ones are numbered dots, and 🪤 marks a slot a trap uses.
   - The set bonus (or the hint for it) and the Picnic count sit at the bottom of the field. Chosen traps show as chips under it, each with ✕.
-- **Tap a beast** on the field to show its tools beside it: an arrow towards the front, an arrow towards the back, and ✕ remove. Tap again to hide them.
+- **Tap a beast** on the field to show its tools beside it: ▲ towards the front and ▼ towards the back (each with the slot number it goes to), and ✕ remove. Tap again to hide them.
 - **Dragging** uses the nearest slot: drop a beast on another to take its place (the others shift), on a free slot to add it at the end, or on the drawer to remove it.
 - **Drawer tabs:**
   - **🐾 Beasts:** your cards; tap or drag to add. Cards in the lineup are marked "✔ in lineup", and banned ones are marked 🚫.
