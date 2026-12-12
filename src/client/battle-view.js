@@ -13,6 +13,7 @@ import { canFullscreen, isSideways } from './fullscreen.js';
 import { TAMERS_BY_ID } from '../shared/data/tamers.js';
 import { TRAP_FX, playTrapFx, preloadTrapFx, boxIn } from './trap-fx.js';
 import { BattleScene } from './battle-scene.js';
+import { barSections } from './battle-text.js';
 
 // The tall battle, on phones and computers alike. Only a very short window (a phone on its side, behind the
 // "turn your phone" screen) is left out. The same query is in style.css ("Tall battle").
@@ -125,10 +126,9 @@ export class BattleViewer {
       el.dataset.card = u.cardId;
       el.dataset.tip = `beast:${u.uid}`;
       el.innerHTML = `<div class="bstatus"></div>
-        <div class="bhud"><span class="batk"></span><div class="bhp"><div></div></div></div>
+        <div class="bhud"><span class="bpos"></span><div class="bhp" role="img"></div></div>
         <div class="bsprite">${this.o.sprite(turned(u.cardId), 'px-battle')}</div>
-        <div class="bname">${esc(u.name)}</div>
-        <div class="bstats"></div>`;
+        <div class="bname">${esc(u.name)}</div>`;
       this.q(`[data-line="${u.side}"]`).appendChild(el);
       this.els[u.uid] = el;
       (this.sideOf ||= {})[u.uid] = u.side;
@@ -177,15 +177,16 @@ export class BattleViewer {
       if (!el) continue;
       (this.now ||= {})[u.uid] = u;                     // latest stats, for the hover card
       (this.start ||= {})[u.uid] ??= u;                 // stats at the start of the battle
-      const pct = Math.max(0, Math.min(100, (u.health / u.maxHealth) * 100));
-      const bar = el.querySelector('.bhp > div');
-      bar.style.width = `${pct}%`;
-      bar.className = pct <= 30 ? 'low' : pct <= 60 ? 'mid' : '';
-      el.querySelector('.batk').textContent = `${ATTACK_ICONS[u.type]}${u.attack}`;
-      el.querySelector('.bstats').innerHTML = `<span>❤${Math.max(0, u.health)}</span><span>⚡${u.speed}</span>${u.armor ? `<span>🛡${u.armor}</span>` : ''}`;
+      const bar = el.querySelector('.bhp');
+      const label = `${Math.max(0, u.health)} of ${u.maxHealth} health${u.armor > 0 ? `, ${u.armor} armor` : ''}`;
+      if (bar.getAttribute('aria-label') !== label) {
+        bar.setAttribute('aria-label', label);
+        bar.innerHTML = barSections(u).map((c) => `<i class="${c}"></i>`).join('');
+      }
       const n = place[u.uid];
       el.classList.toggle('front', n === 1);
-      el.querySelector('.bstatus').innerHTML = `${n ? `<span class="bpos">${n}${n === 1 ? ' Front' : ''}</span>` : ''}${(u.abilities || []).map((a) => this.o.abilityBadge(a, true)).join('')}${u.poisoned ? '<span title="Poisoned">☠️</span>' : ''}${u.stunned ? '<span title="Stunned">💫</span>' : ''}`;
+      if (n) el.querySelector('.bpos').textContent = n;
+      el.querySelector('.bstatus').innerHTML = `${(u.abilities || []).map((a) => this.o.abilityBadge(a, true)).join('')}${u.poisoned ? '<span class="bst" title="Poisoned">☠️</span>' : ''}${u.stunned ? '<span class="bst" title="Stunned">💫</span>' : ''}`;
       if (u.alive && el.classList.contains('gone')) el.classList.remove('gone', 'fainting'); // Phoenix Rebirth
       if (!u.alive && !el.classList.contains('fainting')) el.classList.add('gone');
     }

@@ -4,6 +4,7 @@ import { decodeReplay, runReplay } from '../shared/replay.js';
 import { BATTLEFIELDS_BY_ID } from '../shared/data/rules.js';
 import { ART, spriteImg, installPixelStyles } from './sprites.js';
 import { BattleViewer } from './battle-view.js';
+import { resultCard, battleTitle } from './battle-result.js';
 import { describe, abilityBadge, esc } from './battle-text.js';
 import { sfx, chirp, playMusic, stopMusic, setMusicPaused, installSound } from './audio/index.js';
 import { installFullscreen } from './fullscreen.js';
@@ -41,7 +42,7 @@ function start() {
   };
   const tamer = (s) => replay.teams[s].tamer;
   app.innerHTML = `<div class="panel battle-panel">
-    <h2>🎬 ${replay.stage === 'final' ? 'Final' : 'Semifinal'} replay: ${ART[tamer('A').id] || ''} ${esc(nm.A)} vs ${ART[tamer('B').id] || ''} ${esc(nm.B)}</h2>
+    ${battleTitle({ stage: replay.stage, names: nm, tamers: { A: tamer('A'), B: tamer('B') }, replay: true })}
     <p class="muted small">${field.icon} ${esc(field.name)} — ${esc(field.text)} · 💎 Mana cap ${replay.manaCap}</p>
     ${replay.outdated ? `<p class="warn">⚠️ This replay was saved with an older version of the battle rules (v${replay.version}), so it may play out differently than it did live.</p>` : ''}
     <div id="stage"></div>
@@ -58,10 +59,10 @@ function start() {
       stopMusic();
       sfx('victory');
       chirp(win.id, 1.5);
-      document.getElementById('after').innerHTML = `
-        <div class="result win">${esc(nm[result.winner])} wins! 🎉</div>
-        <p class="center muted"><i>${esc(win.name)}: “${esc(win.win)}”</i></p>
-        <div class="actions"><button data-action="again">▶ Watch again</button> <a class="button ghost" href="./">Play Booster Pack Tamers</a> <a class="button ghost" href="howto.html">📖 How to play</a></div>`;
+      document.getElementById('after').innerHTML = resultCard({
+        result, stage: replay.stage, names: nm, tamers: { A: tamer('A'), B: tamer('B') },
+        actions: '<button data-action="again">▶ Watch again</button> <a class="button ghost" href="./">Play the game</a> <a class="button ghost" href="howto.html">📖 How to play</a>',
+      });
     },
   });
   playMusic(replay.stage === 'final' ? 'final' : 'battle');

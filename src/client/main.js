@@ -15,12 +15,14 @@ import { ART, spriteImg, installPixelStyles } from './sprites.js';
 import { backdropUrl } from './backdrops.js';
 import { BattleViewer } from './battle-view.js';
 import { describe, abilityBadge } from './battle-text.js';
+import { posterCorners, confetti, resultCard, battleTitle } from './battle-result.js';
 import { sayAt } from './pako-lines.js';
 import { setupDrag } from './drag.js';
 import { turned, portrait } from '../shared/art/index.js';
 import { connect } from './net.js';
 import { TAMERS, TAMERS_BY_ID } from '../shared/data/tamers.js';
 import { simulate } from '../shared/engine.js';
+import { coach } from '../shared/coach.js';
 import { encodeReplay } from '../shared/replay.js';
 import { VERSION } from '../shared/version.js';
 import { qrSvg } from '../shared/qr.js';
@@ -129,7 +131,7 @@ const inviteLink = (code) => `${shareBase}?room=${code}`;
 function shareGame() {
   const url = shareBase;
   openOverlay(`<div class="share-card center">
-    <h2>📱 Share Booster Pack Tamers</h2>
+    <h2 class="cup-title"><small>Booster Pack Tamers</small>Share the game</h2>
     <p class="muted">Scan with a phone camera to open the game.</p>
     <div class="qr-box">${qrSvg(url, { label: `QR code for ${url}` })}</div>
     <p class="small"><code class="share-url">${esc(url)}</code> <button class="small ghost" data-action="copy-text" data-text="${esc(url)}">Copy</button></p>
@@ -330,7 +332,6 @@ function elementTally(insts) {
 }
 
 // The pack page is a Sparkle Cup poster too: you and your rival at the top, the pack in the middle, your picks below.
-const posterCorners = '<i class="cup-corner"></i><i class="cup-corner"></i><i class="cup-corner"></i><i class="cup-corner"></i>';
 // You and your rival face to face, with a gold title between you (pack and lineup pages).
 function posterHead(small, title, rivalId, below = '') {
   const face = (id, tag) => { const p = player(id); const t = p.tamer;
@@ -611,7 +612,7 @@ function renderLineup() {
         ${trapChips ? `<div class="lu-traps">🪤 ${trapChips}</div>` : ''}
       </section>
       <section class="lu-drawer">
-        <div class="lu-tabs" role="tablist">${tabBtn('beasts', `🐾 Beasts <i>${pool.length}</i>`)}${tabBtn('traps', `🪤 Traps <i>${L.spells.length}</i>`)}${tabBtn('rival', '👀 Rival')}</div>
+        <div class="lu-tabs" role="tablist">${tabBtn('beasts', `🐲 Beasts <i>${pool.length}</i>`)}${tabBtn('traps', `🪤 Traps <i>${L.spells.length}</i>`)}${tabBtn('rival', '👀 Rival')}</div>
         <div class="lu-pane">${tab === 'traps' ? trapsTab : tab === 'rival' ? rivalTab : beastsTab}</div>
       </section>
     </div>
@@ -638,21 +639,46 @@ function startPlayback(record) {
   render();
 }
 
-function stopPlayback() { viewer?.destroy(); viewer = null; }
+function stopPlayback() { viewer?.destroy(); viewer = null; stopCoach(); }
+
+// The "why you lost" tip is worked out in small pieces while the battle plays, so playback stays smooth.
+let coaching = null;   // { work, timer, tip }
+function stopCoach() { clearTimeout(coaching?.timer); coaching = null; }
+function startCoach(r) {
+  stopCoach();
+  if (r.loserId !== ME) return;
+  const teams = teamsOf(r);
+  const work = coach({ teams, side: r.a === ME ? 'A' : 'B', pool: poolCards(state.game, ME).map((x) => x.card), affinity: affinityOf(me()), cond: r.cond, seed: r.seed });
+  const job = coaching = { work, timer: 0, tip: null };
+  const piece = () => { if (!workOn(job, 4)) job.timer = setTimeout(piece, 30); };
+  job.timer = setTimeout(piece, 500);
+}
+// Works for about ms milliseconds. True once the tip is ready.
+function workOn(job, ms) {
+  const until = performance.now() + ms;
+  while (!job.tip && performance.now() < until) { const step = job.work.next(); if (step.done) job.tip = step.value; }
+  return !!job.tip;
+}
+function finishCoach() {
+  if (!coaching) return null;
+  clearTimeout(coaching.timer);
+  workOn(coaching, 1000);   // after a quick Skip; a very slow phone goes without a tip
+  return coaching.tip;
+}
 
 function renderBattle() {
   const r = state.match;
-  const stage = r.stage === 'final' ? 'Final' : 'Semifinal';
+  const names = { A: player(r.a).name, B: player(r.b).name };
+  const tamers = { A: player(r.a).tamer, B: player(r.b).tamer };
   app.innerHTML = `<div class="panel battle-panel">
-    <h2>${stage}: ${r.b === ME ? `${nameTag(r.b)} vs ${nameTag(r.a)}` : `${nameTag(r.a)} vs ${nameTag(r.b)}`}</h2>
+    ${battleTitle({ stage: r.stage, names, tamers, left: r.b === ME ? 'B' : 'A' })}
     <div id="stage"></div>
     <div id="after"></div>
   </div>`;
   viewer?.destroy();
   viewer = new BattleViewer(document.getElementById('stage'), {
     record: r,
-    names: { A: player(r.a).name, B: player(r.b).name },
-    tamers: { A: player(r.a).tamer, B: player(r.b).tamer },
+    names, tamers,
     me: r.a === ME ? 'A' : r.b === ME ? 'B' : null,
     describe, art: ART, sprite: spriteImg, abilityBadge, sfx, chirp,
     speed: state.battleSpeed || 1,
@@ -661,30 +687,25 @@ function renderBattle() {
     onEnd: showBattleResult,
   });
   viewer.play();
+  startCoach(r);
 }
 
 function showBattleResult() {
   const r = state.match;
   const after = document.getElementById('after');
   if (!after) return;
-  const involved = r.a === ME || r.b === ME;
-  const won = r.winnerId === ME;
-  const winTamer = player(r.winnerId).tamer;
-  const text = involved ? (won ? 'You win! 🎉' : 'You lost… 💧') : `${esc(player(r.winnerId).name)} wins!`;
+  const me = r.a === ME ? 'A' : r.b === ME ? 'B' : null;
   stopMusic();
-  sfx(involved && !won ? 'defeat' : 'victory');
-  chirp(winTamer.id, 1.5);
-  const fizz = r.result.fizzled.map((f) => `${SPELLS_BY_ID[f.spell].icon} ${esc(SPELLS_BY_ID[f.spell].name)} (${esc(player(f.side === 'A' ? r.a : r.b).name)})`);
-  let next = '';
-  if (r.stage === 'semi' && state.otherSemi) {
-    const o = state.otherSemi;
-    next = `<p class="center">Other semifinal: ${nameTag(o.a)} vs ${nameTag(o.b)} → <b>${esc(player(o.winnerId).name)}</b> wins.</p>`;
-  }
-  after.innerHTML = `
-    <div class="result ${involved ? (won ? 'win' : 'lose') : ''}">${text}</div>
-    <p class="center muted"><i>${esc(winTamer.name)}: “${esc(winTamer.win)}”</i></p>
-    ${fizz.length ? `<p class="center muted small">Fizzled traps: ${fizz.join(', ')}</p>` : ''}${next}
-    <div class="actions"><button data-action="after-battle">Continue</button> <button class="ghost" data-action="share-replay" data-key="${r.key}">🔗 Share replay</button></div>`;
+  sfx(me && r.winnerId !== ME ? 'defeat' : 'victory');
+  chirp(player(r.winnerId).tamer.id, 1.5);
+  const o = r.stage === 'semi' && state.otherSemi;
+  after.innerHTML = resultCard({
+    result: r.result, stage: r.stage, me, tip: finishCoach(),
+    names: { A: player(r.a).name, B: player(r.b).name },
+    tamers: { A: player(r.a).tamer, B: player(r.b).tamer },
+    extra: o ? `<p>Other semifinal: <b>${esc(player(o.winnerId).name)}</b> beat ${esc(player(o.winnerId === o.a ? o.b : o.a).name)}</p>` : '',
+    actions: `<button data-action="after-battle">Continue</button> <button class="ghost" data-action="share-replay" data-key="${r.key}">🔗 Share replay</button>`,
+  });
 }
 
 // ---------- Spoils and results ----------
@@ -707,9 +728,7 @@ function renderResults() {
   const g = state.game;
   const champ = player(g.bracket.champion);
   if (lastChampion !== g) { lastChampion = g; chirp(champ.tamer.id, 0.6); }
-  const colors = ['#ff7eb6', '#ffd84a', '#5ccfac', '#6cc4ff', '#a65cff', '#ff9a76'];
-  const confetti = Array.from({ length: 36 }, (_, k) => `<i style="left:${(k * 37) % 100}%;background:${colors[k % colors.length]};animation-delay:${(k % 9) * 0.35}s;animation-duration:${2.6 + (k % 5) * 0.4}s"></i>`).join('');
-  app.innerHTML = `<div class="panel poster poster-page champion">${posterCorners}<div class="confetti" aria-hidden="true">${confetti}</div>
+  app.innerHTML = `<div class="panel poster poster-page champion">${posterCorners}${confetti(36)}
     <div class="champ-art"><div class="crown">👑</div><div class="cup-frame">${spriteImg(portrait(champ.tamer.id), 'px-cup', champ.tamer.name)}</div></div>
     <h1 class="cup-title"><small>${champ.id === ME ? 'You are the' : `${esc(champ.name)} is the`}</small>Champion!</h1>
     <p class="champ-line">${esc(champ.tamer.name)}: “${esc(champ.tamer.win)}”</p>
@@ -941,12 +960,15 @@ const actions = {
 
 // ---------- Replay share links (M7) ----------
 
+// Both teams of a battle as simulate() takes them. Online records carry them; practice looks them up.
+function teamsOf(r) {
+  const team = (t) => ({ name: t.name, tamer: TAMERS_BY_ID[t.tamerId], cards: t.cards, spells: t.spells });
+  return r.teams ? { A: team(r.teams.A), B: team(r.teams.B) } : { A: teamOf(state.game, r.a, r.lineups[r.a]), B: teamOf(state.game, r.b, r.lineups[r.b]) };
+}
+
 // The battle's inputs, packed into a link that replay.html re-runs. No player names are included.
 function replayLink(r) {
-  const teams = r.teams
-    ? { A: { tamerId: r.teams.A.tamerId, cards: r.teams.A.cards, spells: r.teams.A.spells }, B: { tamerId: r.teams.B.tamerId, cards: r.teams.B.cards, spells: r.teams.B.spells } }
-    : { A: teamOf(state.game, r.a, r.lineups[r.a]), B: teamOf(state.game, r.b, r.lineups[r.b]) };
-  const code = encodeReplay({ teams, battlefield: r.cond.battlefield, manaCap: r.cond.manaCap, seed: r.seed, stage: r.stage });
+  const code = encodeReplay({ teams: teamsOf(r), battlefield: r.cond.battlefield, manaCap: r.cond.manaCap, seed: r.seed, stage: r.stage });
   return `${new URL('replay.html', location.href).href.split('#')[0].split('?')[0]}#r=${code}`;
 }
 
@@ -960,7 +982,7 @@ async function shareReplay(r) {
     toast('Replay link copied! Paste it anywhere to share~ 🔗');
   } catch (err) {
     if (err?.name === 'AbortError') return; // closed the share sheet
-    openOverlay(`<h2>🔗 Replay link</h2><p class="small muted">Copy this link to share the battle:</p>
+    openOverlay(`<h2 class="cup-title center">Replay link</h2><p class="small muted">Copy this link to share the battle:</p>
       <input class="replay-link" readonly value="${esc(url)}" onclick="this.select()">`);
   }
 }
@@ -1077,8 +1099,8 @@ function gameFromView(v) {
 
 // Battles are replayed locally from their inputs: the engine is deterministic, so it's the same battle.
 function replayRecord(r) {
-  const team = (t) => ({ name: t.name, tamer: TAMERS_BY_ID[t.tamerId], cards: t.cards, spells: t.spells });
-  const result = simulate(team(r.teams.A), team(r.teams.B), { seed: r.seed, battlefield: r.cond.battlefield, snapshots: true });
+  const teams = teamsOf(r);
+  const result = simulate(teams.A, teams.B, { seed: r.seed, battlefield: r.cond.battlefield, snapshots: true });
   if ((result.winner === 'A' ? r.a : r.b) !== r.winnerId) console.warn('Replay differs from the server result:', r.key);
   return { ...r, result, lineups: { [r.a]: { spells: r.spells[r.a] }, [r.b]: { spells: r.spells[r.b] } } };
 }
@@ -1170,7 +1192,7 @@ function updateChrome() {
 
 function openOverlay(html) {
   const o = document.getElementById('overlay');
-  o.innerHTML = `<div class="overlay-card" role="dialog" aria-modal="true">${html}<div class="actions"><button data-action="close-overlay">Close</button></div></div>`;
+  o.innerHTML = `<div class="overlay-card" role="dialog" aria-modal="true">${html.startsWith('<div class="cup') ? '' : posterCorners}${html}<div class="actions"><button data-action="close-overlay">Close</button></div></div>`;
   o.hidden = false;
 }
 

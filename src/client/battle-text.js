@@ -67,3 +67,11 @@ export function describe(e, names) {
     default: return '';
   }
 }
+
+// The bar over a beast: one section per point of max health. Armor takes hits first, so it darkens the
+// filled sections from the right, where the bar empties.
+export function barSections({ health, maxHealth, armor = 0 }) {
+  const full = Math.max(0, Math.min(health, maxHealth));
+  const light = Math.max(0, full - Math.max(0, armor));
+  return Array.from({ length: maxHealth }, (_, k) => (k < light ? 'light' : k < full ? 'dark' : 'empty'));
+}

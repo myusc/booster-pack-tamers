@@ -22,7 +22,7 @@ const plain = (id) => ({ id, bonus: { attack: 0, health: 0 }, tags: [] });   // 
 
 const SECTIONS = [
   ['flow', '🗺️ A game'], ['battle', '⚔️ Battles'], ['elements', '🌈 Elements'], ['spells', '🪤 Trap Spells'],
-  ['fields', '🏞️ Battlefields'], ['abilities', '✨ Abilities'], ['tamers', '🧑‍🎤 Tamers'], ['cards', '🐾 Beast cards'],
+  ['fields', '🏞️ Battlefields'], ['abilities', '✨ Abilities'], ['tamers', '🧑‍🎤 Tamers'], ['cards', '🐲 Beast cards'],
 ];
 
 const steps = [
@@ -42,6 +42,7 @@ const battleRules = [
   [ATTACK_ICONS.magic, 'Magic', 'Always hits and ignores armor, going straight to health.'],
   ['🎯', 'Missing', `Melee misses ${pct(T.BASE_MISS)}, plus ${pct(T.MISS_PER_SPEED)} for each point of speed the target has over the attacker (at most ${pct(T.MAX_MISS)}).`],
   ['🛡', 'Armor', 'Soaks up melee and ranged damage before health does.'],
+  ['💚', 'Health bar', 'Each section over a beast is 1 health. Dark green sections are protected by armor, which takes hits first. The number is its place in line, on a diamond in its rarity’s colour: grey, blue, purple or gold.'],
   ['⭐', 'Fainting', 'A monster at 0 health faints, and the monsters behind it step forward.'],
   ['⏳', 'Sudden death', `After round ${T.SUDDEN_DEATH_AFTER_ROUND}, every monster takes 1 damage each round.`],
   ['🏆', 'Winning', 'Knock out the whole other team. If both teams fall at once, the team that dealt more damage wins.'],
@@ -57,7 +58,8 @@ function statLegend() {
 
 function render() {
   const sortedCards = [...CARDS].sort((a, b) => a.mana - b.mana || RARITY_RANK[a.rarity] - RARITY_RANK[b.rarity]);
-  app.innerHTML = `<div class="panel howto">
+  app.innerHTML = `<div class="panel howto">${'<i class="cup-corner"></i>'.repeat(4)}
+    <h1 class="cup-title"><small>Booster Pack Tamers</small>How to play</h1>
     <div class="pako"><span class="face">${spriteImg('pako', 'px-pako', 'Pako')}</span>
       <span class="bubble">Pako: Welcome, new Tamer~! Here’s everything you need to win the Sparkle Cup ✨</span></div>
     <nav class="toc">${SECTIONS.map(([id, label]) => `<a href="#${id}">${label}</a>`).join('')}</nav>
@@ -97,7 +99,7 @@ function render() {
       ${byElement(TAMERS).map(([el, list]) => `<h3>${elName(el)}</h3><div class="row">${list.map((t) => tamerHtml(t)).join('')}</div>`).join('')}
     </section>
 
-    <section id="cards"><h2>🐾 Beast cards (${CARDS.length})</h2>
+    <section id="cards"><h2>🐲 Beast cards (${CARDS.length})</h2>
       <div class="filters" role="group" aria-label="Show cards of">
         <button class="small on" data-filter="all">All</button>
         ${ELEMENT_ORDER.map((el) => `<button class="small ghost" data-filter="${el}">${elName(el)}</button>`).join('')}

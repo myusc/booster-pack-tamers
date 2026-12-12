@@ -719,7 +719,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 ## Appendix: home-screen app, full screen, Tamer pick layout
 
 **Home-screen app**
-- `manifest.webmanifest`: name "Booster Pack Tamers" (short name "Tamers"), `display: fullscreen` with a `standalone` fallback, Pako icons, and the pink theme color.
+- `manifest.webmanifest`: name "Booster Pack Tamers" (short name "Tamers"), `display: fullscreen` with a `standalone` fallback, Pako icons, and the night-purple theme color (`#130c33`, the same on every page).
 - Every page has the Apple tags (`apple-mobile-web-app-capable`, `black-translucent` status bar, `apple-touch-icon`), so *Add to Home Screen* on an iPhone opens the game full screen.
 - In app mode the top bar pads for the status bar (`env(safe-area-inset-top)`).
 - Android installs the app only over HTTPS. On a home Wi-Fi address it's a shortcut, and the ⛶ button covers full screen.
@@ -740,6 +740,13 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - The 3 dealt Tamers are posters glowing in their element's colour: a close-up portrait, name, race, which cards cost 1 less mana, then the passive, signature and draft perk. The whole poster is the button. They pop in once per deal; not with reduced motion.
 - Computers, tablets and sideways phones show them side by side; upright phones stack them with the portrait on the left. Their catchphrase and the "Pick" label are dropped on phones. Phones never scroll.
 - Online, after you pick, the poster shows your Tamer, "Get Ready!" and who is still choosing.
+
+**Colours: the Sparkle Cup night everywhere** (`:root` in style.css)
+- Every page, pop-up, the battle's surroundings, the replay page and How to Play share one dark palette: night-purple page, darker boxes, white text, lilac for quieter text, gold for titles and what matters.
+- **Things that stay light** get the old light palette back in one rule: beast and Tamer cards, the field's name tags and health bars, cut-ins and QR codes (dark on white so phones can scan them).
+- Buttons and badges with white text use `--btn`, a deeper pink than `--pink`, so they can be read. All normal text has a contrast of at least 4.5 to 1.
+- **Pop-ups** (sound, share, replay link, bracket) are night-sky cards with a gold title and gold corners (`posterCorners`). The bracket keeps only its own border. Short messages have a gold edge.
+- **How to Play:** gold title and headings, dark boxes, a dark menu that stays at the top, and the chosen element filter in gold.
 
 **Main menu: the same poster** (`renderTitle` in main.js, `.menu` in style.css)
 - The whole panel is the night sky with the glowing border, the pixel trophy and a gold "Booster Pack Tamers" title.
@@ -856,7 +863,8 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - **Tall battle** on every screen, phones and computers alike (`TALL_BATTLE` in battle-view.js, the same media query in style.css). Only windows 500px tall or less that are wider than tall keep the old wide layout:
   - **Diagonal face-off:** your team stands at the bottom left and a bit bigger, the rival's at the top right and a bit smaller. The backdrop is zoomed in so both teams stand on its ground.
   - `tallFormation()` gives each team a front row (places 1, 2, 3, nearest the rival) and a back row (4, 5, 6), half a place to the side so nobody is hidden. The order reads straight across: yours from right to left, the rival's from left to right, so each front beast leads towards the other side. When a beast faints, only place 4 changes rows. Three beasts or fewer stand in one centred row. Each Tamer keeps their outer corner.
-  - **Place in line:** every beast wears its current number (`.bpos`), and the front one says "1 Front" and stands on a coloured ring. Pink is your team, purple the rival's. The numbers move up when a beast faints.
+  - **Place in line:** every beast wears its current number (`.bpos`) on a diamond in its rarity's colour: grey, blue, purple or gold. The front one's diamond is bigger with a white edge, and it stands on a coloured ring, pink for your team and purple for the rival's. The numbers move up when a beast faints.
+  - **Health bar** (`barSections()` in battle-text.js), joined to the diamond: one section per point of max health. Damage empties sections from the right. Armor darkens as many filled sections, from the right, because it takes hits first; if it is more than the health left, all of them are dark. The bar stays green. Poison and stun show in small circles above it. Attack, speed and exact numbers are on the hover card only.
   - **Ground patches** (`src/client/patches.js`): a pixel-art oval under each team, themed per Battlefield (a rug in the library, ice in the hailstorm, a picnic cloth…).
   - **Spotlight:** the beasts in the current move step towards each other and grow, while the others dim (`spotlight()`). With reduced motion they only dim.
   - **Text line** (`src/client/battle-lines.js`) under the field: "Griffin Cub used Swoop!" and the result, with a pink border for your team and purple for the rival's. Every beast's attack has a name, for flavour only. Other events reuse the battle log's wording.
@@ -870,6 +878,26 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - **You are always on the left**, on phones and computers, whichever side of the bracket pair you are (`isLeft()`; side A is on the left when you only watch). The CSS uses `.on-left` / `.on-right`.
 - Menus, draft and lineup already had upright layouts (see "Phone frame").
 - Checked at 390×780 and 360×640 as side A, side B and in replays, with 6 against 6, traps and the result card.
+
+**The result card** (`resultCard()` in `src/client/battle-result.js`, used by the game and the replay page)
+- A night-sky poster with the winner's portrait in a gold frame, a crown, a big title, the winner's line, rounds fought and beasts still standing. Fizzled traps and the other semifinal's result show when there are any.
+- **You win:** gold title, turning rays and confetti. **You lose:** a blue title, "So close!" (the rival has at most 1 beast left) or "Good try!", your own portrait small and grey, no rays or confetti. **Watching and replays:** "X takes the Final / Victory!" with rays.
+- **Star of the battle:** the winning side's beast that dealt the most damage with attacks and counter-attacks, after armor and shields. Spells, poison and reflected hits don't count. Left out if nobody dealt any.
+- If both teams fell, it says what decided the battle instead of the beasts standing.
+- It covers the field below 900px wide and sits beside it above that. From 900px wide "You win!" takes one line. On wide screens up to 780px tall the card replaces the title row, so the battle log keeps some room.
+- On a win, one soft gold flash and a ring of sparkles from the portrait, under a second. With reduced motion nothing moves and neither shows.
+
+**Why you lost** (`src/shared/coach.js`, worded by `tipHtml()` in `battle-result.js`)
+- After a loss, the card shows one 💡 tip. The coach fights the battle again with new seeds: 200 times with your lineup, 24 times with each possible change, then 200 new battles for the best 4 changes.
+- A change is one beast moved to another spot, one unused card in a beast's place, or one added to a free slot. It must fit the mana cap and the battlefield, and win at least 12 more battles in 100.
+- It says one of: "Try X in front", "Try X instead of Y" or "Add X", each with how often that wins and how often your lineup did; "Just unlucky!" if your lineup wins 45% or more; or "A tough match-up" with your first beast to fall.
+- The same battle always gives the same tip. There is none after a win, while watching others, or in shared replays. It uses only your own cards and the rival lineup the battle has already shown.
+- The work runs in 4 ms pieces while the battle plays and is finished when it ends. If a slow phone needs over a second more, there is no tip.
+- On wide screens up to 900px tall, a card with a tip also takes the title row's place.
+
+**Around the battle**
+- The panel beside the field is a night-sky poster. `battleTitle()` in `battle-result.js` draws its title row: "Semifinal" or "The Final" in gold, and both Tamers' portraits and names with VS between them.
+- The log, the chips, the speed buttons, the text line and the hover cards are dark. Your side is pink, the rival's purple. The field, beasts and cut-ins keep their own colours.
 
 **The battle scene (staged battles)**: `src/client/battle-scene.js`, around the plain playback in `battle-view.js`. Rules, results and replays are unchanged.
 - **Face-off:** your Tamer (side A when watching) opens in a talking cut-in, the rival answers. Lines are in `src/client/tamer-lines.js`: 2 openers, 2 replies and 2 trap lines per Tamer with the rival's name filled in, 8 pairs with their own exchange, and one for two of the same Tamer. They are picked from the battle's seed.

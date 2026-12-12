@@ -17,7 +17,7 @@ export function installSound() {
   const draw = () => {
     btn.textContent = icon();
     btn.title = settings.muted ? 'Sound is muted' : 'Sound settings';
-    panel.innerHTML = `<h3>${icon()} Sound</h3>
+    panel.innerHTML = `${'<i class="cup-corner"></i>'.repeat(4)}<h3 class="cup-title">Sound</h3>
       <label class="mute-row"><input type="checkbox" data-sound="muted" ${settings.muted ? 'checked' : ''}> Mute everything</label>
       ${SLIDERS.map(([k, label]) => `<label class="slider-row"><span>${label}</span>
         <input type="range" min="0" max="100" step="5" value="${Math.round(settings[k] * 100)}" data-sound="${k}" ${settings.muted ? 'disabled' : ''}>
