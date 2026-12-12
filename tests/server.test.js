@@ -69,7 +69,7 @@ test('lobby: host-only start, ready checks, full room, late joins, host handover
   room.addHuman('C'); room.addHuman('D');
   assert.match(room.addHuman('E').error, /full/);
   assert.equal(room.addHuman.call(room, 'x').error, 'That room is full.');
-  room.detach(seats[0], seats[0].c); // host leaves the lobby
+  room.leave(seats[0], seats[0].c); // host leaves the lobby
   assert.equal(room.seats.length, 3);
   assert.equal(room.seats[room.host].name, 'P1');
   assert.equal(cleanName('  <b>Mochi</b>\u0007  '), 'bMochi/b');
@@ -77,6 +77,61 @@ test('lobby: host-only start, ready checks, full room, late joins, host handover
   const { room: r2, seats: s2 } = makeRoom(1);
   start(r2, s2);
   assert.match(r2.addHuman('late').error, /started/);
+});
+
+test('lobby: a dropped connection keeps the seat for a while', () => {
+  const { room, clock, seats: [host, guest] } = makeRoom(2);
+  room.handle(guest, { type: 'ready', ready: true });
+
+  // The guest drops: shown as offline, and the host can't start without them.
+  room.detach(guest, guest.c);
+  assert.equal(room.viewFor(0).seats[1].connected, false);
+  assert.match(room.handle(host, { type: 'start' }), /P1/);
+  clock.advance(TIMERS.LOBBY_SEAT - 1000);
+  assert.equal(room.seatByToken(guest.token), guest);
+  guest.c = conn(); room.attach(guest, guest.c);
+  clock.advance(TIMERS.LOBBY_SEAT * 2);                 // back in time: the old timer does nothing
+  assert.equal(room.seats.length, 2);
+  assert.equal(guest.ready, true);
+
+  // The host drops and comes back as the host.
+  room.detach(host, host.c);
+  clock.advance(5000);
+  host.c = conn(); room.attach(host, host.c);
+  assert.equal(room.seats[room.host], host);
+
+  // The host doesn't come back: the seat is freed and the guest takes over.
+  room.detach(host, host.c);
+  clock.advance(TIMERS.LOBBY_SEAT + 1);
+  assert.equal(room.seatByToken(host.token), null);
+  assert.deepEqual(room.seats, [guest]);
+  assert.equal(room.seats[room.host], guest);
+  assert.equal(guest.c.msgs.at(-1).view.host, guest.c.msgs.at(-1).view.you);
+  assert.equal(room.handle(guest, { type: 'start' }), undefined);
+});
+
+test('lobby: the host hand-over skips players who are offline', () => {
+  const { room, seats: [host, b, c] } = makeRoom(3);
+  room.detach(b, b.c);
+  room.leave(host, host.c);
+  assert.deepEqual(room.seats, [b, c]);
+  assert.equal(room.seats[room.host], c);
+});
+
+test('lobby: a host who steps away alone keeps the seat, also when a friend joins first', () => {
+  const { room, clock, seats: [host] } = makeRoom(1);
+  let empty = 0; room.onEmpty = () => { empty++; };
+  room.detach(host, host.c);
+  assert.equal(empty, 1);                                // the server still closes the room later
+  clock.advance(TIMERS.LOBBY_SEAT * 3);
+  assert.equal(room.seatByToken(host.token), host);
+  const { seat: friend } = room.addHuman('Friend');
+  friend.c = conn(); room.attach(friend, friend.c);
+  clock.advance(TIMERS.LOBBY_SEAT - 1000);               // the host gets a fresh minute from here
+  assert.equal(room.seats[room.host], host);
+  clock.advance(2000);
+  assert.deepEqual(room.seats, [friend]);
+  assert.equal(room.host, 0);
 });
 
 test('a full online game with 2 humans and 2 bots', () => {
@@ -214,6 +269,33 @@ test('bad messages are rejected and change nothing', () => {
   assert.match(err, /own/);
   assert.match(room.handle(seats[0], { type: 'submitLineup', lineup: { monsters: [], spells: ['__proto__'] } }), /spell|monster/i);
   assert.equal(room.pending.has(0), true);
+});
+
+test('over WebSocket: a reloaded tab resumes its lobby seat, Leave gives it up', async () => {
+  const srv = await startServer({ port: 0, log: () => {} });
+  // Opens a connection, sends one message, and waits for the first reply of one of these types.
+  const ask = (msg, types) => new Promise((resolve, reject) => {
+    const ws = new WebSocket(`ws://localhost:${srv.port}/ws`);
+    const t = setTimeout(() => reject(new Error('timeout')), 5000);
+    ws.onopen = () => ws.send(JSON.stringify(msg));
+    ws.onmessage = (e) => { const m = JSON.parse(e.data); if (types.includes(m.type)) { clearTimeout(t); resolve({ ws, m }); } };
+  });
+  const shut = (ws) => new Promise((resolve) => { ws.onclose = resolve; ws.close(); });
+  try {
+    const a = await ask({ type: 'create', name: 'Ann' }, ['joined']);
+    const session = { code: a.m.code, token: a.m.token };
+    await shut(a.ws);
+    const b = await ask({ type: 'resume', ...session }, ['state', 'error']);
+    assert.equal(b.m.type, 'state');
+    assert.equal(b.m.view.seats[b.m.view.you].name, 'Ann');
+    assert.equal(b.m.view.host, b.m.view.you);
+    b.ws.send(JSON.stringify({ type: 'leave' }));
+    await shut(b.ws);
+    const c = await ask({ type: 'resume', ...session }, ['state', 'error']);
+    assert.equal(c.m.type, 'error');
+    assert.equal(c.m.fatal, true);
+    await shut(c.ws);
+  } finally { await srv.close(); }
 });
 
 test('end to end over WebSocket: create, join, start, and timers finish the game', async () => {

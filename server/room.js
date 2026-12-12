@@ -79,23 +79,49 @@ export class Room {
     seat.connected = true;
     if (seat.takeover) { this.clock.clearTimeout(seat.takeover); seat.takeover = null; }
     seat.botControl = false;
+    // Someone is here again, so seats that were kept in an empty lobby now have a limited time to come back.
+    if (this.phase === 'LOBBY') for (const s of this.seats) if (!s.connected && !s.takeover) this.holdSeat(s);
     this.broadcast();
   }
 
+  // The player pressed Leave: in the lobby the seat is free at once.
+  leave(seat, conn) {
+    if (seat.conn !== conn) return;
+    if (this.phase === 'LOBBY') this.removeSeat(seat);
+    this.detach(seat, conn);
+  }
+
+  // The connection dropped (a reload, a phone switching apps): the seat is kept for a while.
   detach(seat, conn) {
     if (seat.conn !== conn) return;
     seat.conn = null;
     seat.connected = false;
     if (this.phase === 'LOBBY') {
-      const i = this.seats.indexOf(seat);
-      this.seats.splice(i, 1);
-      if (this.host >= this.seats.length || this.host === i) this.host = 0;
-      else if (i < this.host) this.host--;
+      if (this.seats.includes(seat)) this.holdSeat(seat);
     } else if (this.phase !== 'DONE') {
       seat.takeover = this.clock.setTimeout(() => this.takeOver(seat), TIMERS.BOT_TAKEOVER * this.timerScale);
     }
     if (!this.seats.some((s) => s.human && s.connected)) this.onEmpty(this);
     this.broadcast();
+  }
+
+  // Frees a lobby seat if its player isn't back in time. While nobody is connected no one is waiting for
+  // the seat, so it stays until the empty room closes.
+  holdSeat(seat) {
+    seat.takeover = this.clock.setTimeout(() => {
+      seat.takeover = null;
+      if (seat.connected || this.phase !== 'LOBBY' || !this.seats.some((s) => s.connected)) return;
+      this.removeSeat(seat);
+      this.broadcast();
+    }, TIMERS.LOBBY_SEAT * this.timerScale);
+  }
+
+  removeSeat(seat) {
+    const i = this.seats.indexOf(seat);
+    if (i < 0) return;
+    this.seats.splice(i, 1);
+    if (this.host === i) this.host = Math.max(0, this.seats.findIndex((s) => s.connected));
+    else if (i < this.host) this.host--;
   }
 
   takeOver(seat) {
@@ -298,7 +324,7 @@ export class Room {
       case 'start': {
         if (this.phase !== 'LOBBY') return 'Already started.';
         if (i !== this.host) return 'Only the host can start.';
-        const notReady = this.seats.filter((s, k) => k !== this.host && s.human && !s.ready);
+        const notReady = this.seats.filter((s, k) => k !== this.host && s.human && !(s.ready && s.connected));
         if (notReady.length) return `Waiting for ${notReady.map((s) => s.name).join(', ')} to be ready.`;
         this.startGame();
         return;

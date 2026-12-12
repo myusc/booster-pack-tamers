@@ -34,6 +34,7 @@ export const TIMERS = {
   BATTLE_WATCH: 180000, // everyone presses Continue after watching; this is the backstop
   SPOILS: 20000,
   BOT_TAKEOVER: 30000,  // a disconnected player's seat is played by a bot after this
+  LOBBY_SEAT: 60000,    // a dropped connection in the lobby keeps its seat this long
   EMPTY_ROOM: 600000,   // a room with nobody connected is closed after this
 };
 

@@ -173,12 +173,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .home-box { flex: 1 1 260px; border: 2px dashed var(--line); border-radius: 14px; padding: 12px; }
 .join { display: flex; gap: 8px; margin-top: 10px; }
 .join input { width: 110px; text-transform: uppercase; letter-spacing: 3px; font-weight: 800; }
-.room-code { font-size: 1.4rem; margin: 8px 0; }
-.room-code b { font-size: 2.2rem; letter-spacing: 6px; color: var(--pink-dark); }
-.seats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; max-width: 760px; margin: 12px auto; }
-.seat { border: 2px solid var(--line); border-radius: 12px; padding: 10px; background: #fff; }
-.seat.me { border-color: var(--pink); }
-.seat.empty { color: var(--muted); border-style: dashed; }
 .ok { color: var(--win); font-weight: 700; }
 code { background: #f6f0fa; padding: 2px 6px; border-radius: 6px; }
 
@@ -404,11 +398,7 @@ img.px { image-rendering: pixelated; image-rendering: crisp-edges; vertical-alig
 }
 
 /* ---------- M5: champion screen ---------- */
-.champion { position: relative; overflow: hidden; }
-.champ-art { position: relative; display: inline-block; }
-.champ-art .crown { position: absolute; left: 50%; top: -18px; transform: translateX(-50%) rotate(-8deg); font-size: 2.6rem; animation: crownbob 1.2s steps(2) infinite; z-index: 1; }
 @keyframes crownbob { 50% { transform: translateX(-50%) rotate(8deg) translateY(-3px); } }
-.champ-art img { animation: bob 1s steps(1) infinite; }
 .confetti { position: absolute; inset: 0; pointer-events: none; }
 .confetti i { position: absolute; top: -12px; width: 8px; height: 8px; animation: fall linear infinite; }
 @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
@@ -435,7 +425,6 @@ img.px { image-rendering: pixelated; image-rendering: crisp-edges; vertical-alig
 a.button { display: inline-block; text-decoration: none; }
 a.logo { text-decoration: none; }
 .warn { background: #fff4d6; border: 2px solid #ffd36e; border-radius: 12px; padding: 6px 12px; font-size: .9rem; }
-.replays { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; margin: 10px 0; }
 .replay-link { width: 100%; font: inherit; font-size: .8rem; padding: 8px; border: 2px solid var(--line); border-radius: 10px; }
 
 /* ---------- M7: phone polish ---------- */
@@ -537,9 +526,6 @@ body { --bw: 100vw; --bh: 100dvh; }   /* the battle's width and height on screen
 .qr-box.small-qr .qr { width: 150px; }
 .share-card h2 { margin-top: 0; }
 .share-url { word-break: break-all; }
-.room-share { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; text-align: left; margin: 10px 0; }
-.room-share p { max-width: 320px; margin: 0; }
-.room-share code { word-break: break-all; }
 
 .howto section { margin-top: 26px; scroll-margin-top: 64px; }
 .howto h2 { border-bottom: 2px dashed var(--line); padding-bottom: 4px; }
@@ -590,17 +576,6 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
 @media (display-mode: fullscreen), (display-mode: standalone) { .topbar { padding-top: max(8px, env(safe-area-inset-top)); } }
 
 /* ---------- Tamer pick: the 3 dealt Tamers side by side, all the same size (phones too) ---------- */
-.tamer-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: stretch; max-width: 860px; margin: 0 auto; }
-.tamer-pick .tamer { width: auto; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
-@media (max-width: 560px) {
-  .tamer-pick { gap: 5px; }
-  .tamer-pick .tamer { border-width: 6px; border-image-width: 6px; padding: 3px; }
-  .tamer-pick .px-tamer { width: 60px; height: 60px; }
-  .tamer-pick .tname { font-size: .8rem; line-height: 1.15; }
-  .tamer-pick .race { font-size: .62rem; line-height: 1.2; }
-  .tamer-pick .line { font-size: .66rem; line-height: 1.25; margin: 4px 0; }
-  .tamer-pick .muted.small { font-size: .6rem; line-height: 1.2; }
-}
 
 .bside-head .btamer-name { color: var(--muted); font-size: .78em; font-weight: 700; }
 
@@ -735,89 +710,22 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   .tiles .card.mini .stats { font-size: .56rem; letter-spacing: -.02em; }
   .tiles .card.mini .foot, .tiles .card.mini .quote { display: none; }
   .tiles .card.mini .note { font-size: .55rem; line-height: 1.1; }
-  .tiles.strip { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior: contain; padding-bottom: 2px; }
-  .tiles.strip .card.mini { flex: none; }
 
-  /* Swipe rows: a row of full cards you scroll sideways (draft pack, spoils). */
-  .swipe { flex-wrap: nowrap !important; overflow-x: auto; overscroll-behavior: contain; scroll-snap-type: x proximity; padding: 2px 2px 6px; gap: 8px; }
-  .swipe > .card { flex: none; scroll-snap-align: start; width: 128px; padding: 5px; }
-  .swipe > .card .px-card { width: 56px; height: 56px; }
-  .swipe > .card .art { margin: 3px 0; }
-  .swipe > .card .cname { font-size: .72rem; }
-  .swipe > .card .stats { font-size: .74rem; }
-  .swipe > .card .quote { display: none; }
   .conditions { font-size: .75rem; gap: 6px; margin-bottom: 4px; }
   .spells { gap: 4px; }
   .spellcard { padding: 3px 6px; font-size: .72rem; }
   .spellcard .small { font-size: .65rem; line-height: 1.2; }
 
-  /* ---- Tamer pick ---- */
-  .tamer-pick { gap: 6px; }
-  .tamer-pick .tamer { padding: 6px 8px; }
-  .tamer-pick .tname { font-size: .9rem; }
-  .tamer-pick .race, .tamer-pick .line, .tamer-pick .small { font-size: .68rem; line-height: 1.25; }
-  .tamer-pick .line { margin: 3px 0; }
-  .tamer-pick .px-tamer { width: 48px; height: 48px; }
-
-  /* ---- Bracket and results ---- */
-  .champion .px-big { width: 72px; height: 72px; }
-  .champion .crown { font-size: 1.3rem; }
-  .replays { font-size: .78rem; }
   .version { display: none; }
-}
-
-/* ---- Sideways phones: put things side by side ---- */
-@media (orientation: landscape) and (max-height: 500px) {
-
-
-  /* Results: champion on the left, bracket on the right */
-  body[data-screen="results"] .champion { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 0 12px; align-content: center; }
-  body[data-screen="results"] .champion > :not(.cup):not(.confetti) { grid-column: 1; }
-  body[data-screen="results"] .champion > .cup { grid-column: 2; grid-row: 1 / span 6; align-self: center; }
-  body[data-screen="results"] .champion h1 { font-size: 1.05rem; }
-
-  /* Room: code and QR on the left, seats and buttons on the right */
-  body[data-screen="room"] #app > .panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 12px; align-content: start; }
-  body[data-screen="room"] #app > .panel > .pako { grid-column: 1 / span 2; }
-  body[data-screen="room"] .room-share { grid-column: 1; grid-row: 3 / span 3; }
-  body[data-screen="room"] .room-code, body[data-screen="room"] .seats, body[data-screen="room"] .actions { grid-column: 2; }
-  body[data-screen="room"] .small-qr svg { width: 110px; height: 110px; }
-}
-
-/* ---- Upright phones: stack, with the pack as a 3-wide grid ---- */
-@media (orientation: portrait) and (max-width: 560px) {
-  .tamer-pick { grid-template-columns: 1fr; }
-  .tamer-pick .tamer { display: grid; grid-template-columns: 52px 1fr; column-gap: 8px; text-align: left; }
-  .tamer-pick .tamer > .art { grid-row: 1 / span 7; align-self: center; }
-  .tamer-pick .tamer > .tname, .tamer-pick .tamer > .race { text-align: left; }
 }
 
 @media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) {
   #app h2 img, #app h3 img, .conditions img { width: 20px; height: 20px; vertical-align: -5px; }
 }
-@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) {
-  #app:has(.perk-choose) .perk-pool { display: none; }   /* the choice list already shows every card */
-  body[data-screen="perk"] #app > .panel p { margin: 2px 0 4px; font-size: .8rem; }
-  .tiles.strip .card.mini .stats, .tiles.strip .card.mini .abs { display: none; }
-  .tiles.strip .card.mini { width: 60px; }
-}
-@media (orientation: landscape) and (max-height: 500px) {
-  .swipe > .card .foot { display: none; }
-}
 @media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) and (pointer: coarse) {
   /* Battles keep their own edge-to-edge layout inside the frame; the log is still a scroll away below the field. */
   body.in-battle main#app { padding: 0; gap: 0; }
   body.in-battle #app > .battle-panel { padding: 0; border: 0; border-radius: 0; }
-}
-@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) {
-  .tiles.strip .card.mini .px-mini { width: 28px; height: 28px; }
-  .tiles.strip .card.mini { width: 54px; }
-  .champion .px-big { width: 56px; height: 56px; }
-  .champion p { margin: 2px 0; font-size: .8rem; }
-  .champion .actions { margin-top: 4px; }
-}
-@media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) {
-  .champion .confetti { overflow: hidden; }   /* falling confetti must not make the panel scroll */
 }
 
 
@@ -936,8 +844,9 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
    ===================================================================================================== */
 .cup { --pw: 132px; --wire: #8f7bff; --lit: #ffd45e; position: relative; isolation: isolate; box-sizing: border-box; max-width: 760px; margin: 10px auto; padding: 18px 22px 16px;
   display: flex; flex-direction: column; color: #fff; text-align: center; border-radius: 8px; overflow: hidden; }
-/* The night sky, shared with the main menu and the pack page */
-.cup, #app > :is(.menu, .draft, .lineup-page) {
+/* The night sky. Every page with the class "poster" has it too: menu, Tamer pick, pack, lineup, lobby, perk, Spoils, champion, waiting. */
+#app > .poster { --lit: #ffd45e; position: relative; isolation: isolate; border: none; border-radius: 8px; color: #fff; }
+.cup, #app > .poster {
   background:
     radial-gradient(circle 1px at 12% 18%, #fff, transparent 2px), radial-gradient(circle 1px at 31% 9%, #cfe0ff, transparent 2px), radial-gradient(circle 1px at 44% 30%, #fff, transparent 2px),
     radial-gradient(circle 1px at 58% 14%, #ffd6ee, transparent 2px), radial-gradient(circle 1px at 72% 26%, #fff, transparent 2px), radial-gradient(circle 1px at 89% 12%, #cfe0ff, transparent 2px),
@@ -950,9 +859,9 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
 .cup-corner:nth-of-type(2) { left: auto; right: 0; transform: scaleX(-1); }
 .cup-corner:nth-of-type(3) { top: auto; bottom: 0; transform: scaleY(-1); }
 .cup-corner:nth-of-type(4) { top: auto; left: auto; right: 0; bottom: 0; transform: scale(-1); }
-:is(.cup, .menu, .draft, .lineup-page) .cup-title { margin: 0 0 12px; font-size: 2.3rem; line-height: .95; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; color: #ffc93c;
+:is(.cup, .poster) .cup-title { margin: 0 0 12px; font-size: 2.3rem; line-height: .95; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; color: #ffc93c;
   background: linear-gradient(#fff6c9 12%, #ffd24a 48%, #ff8f3d 92%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 3px 0 #5a1f6b); }
-:is(.cup, .menu, .draft, .lineup-page) .cup-title small { display: block; font-size: .5em; letter-spacing: .12em; margin-bottom: 4px; }
+:is(.cup, .poster) .cup-title small { display: block; font-size: .5em; letter-spacing: .12em; margin-bottom: 4px; }
 .cup-tree { display: grid; grid-template-columns: auto minmax(14px, 1fr) minmax(0, 172px) minmax(14px, 1fr) auto; flex: 1 1 auto; align-items: stretch; }
 .cup-side { display: grid; grid-template-rows: 1fr auto 1fr; justify-items: center; width: calc(var(--pw) + 6px); }
 .cup-card { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 0; width: 100%; }
@@ -985,7 +894,7 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
 .cup-lines.s1 { transform: scaleX(-1); }
 .cup-lines i.lit { border-color: var(--lit); filter: drop-shadow(0 0 5px var(--lit)); z-index: 1; }
 
-.cup-mid { display: grid; grid-template-rows: 1fr auto 1fr; justify-items: center; min-width: 0; }
+.cup-mid { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto 1fr; justify-items: center; min-width: 0; }
 .cup-top { align-self: end; display: flex; flex-direction: column; align-items: center; position: relative; min-width: 0; max-width: 100%; padding-bottom: 14px; line-height: 1.15; }
 .cup-top small { font-size: .72rem; font-weight: 900; text-transform: uppercase; letter-spacing: .12em; color: var(--lit); margin-top: 6px; }
 .cup-top b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.05rem; }
@@ -1015,10 +924,7 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
 .cup.reveal .cup-mid { animation: cupshow .45s 1.3s backwards; }
 @media (prefers-reduced-motion: reduce) { .cup *, .cup.reveal * { animation: none !important; } }
 
-/* Overlay and results: the poster without its headline where the page already has one */
 .overlay-card .cup { margin: 0 auto; }
-.champion .cup { --pw: 108px; }
-.champion .cup :is(.cup-title, .cup-foot, .cup-perk) { display: none; }
 
 /* Phones: the poster fills the frame */
 @media (max-width: 620px) {
@@ -1040,10 +946,6 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   #app > .cup-page { display: flex; flex-direction: column; }
   .cup-page > .cup { flex: 1 1 auto; max-height: 640px; overflow: visible; }
   .cup-page > :not(.cup) { flex: none; }
-  .champion .cup { --pw: 72px; padding: 8px; }
-  .champion .cup .cup-vs { padding: 2px 0; }
-  .champion .cup .cup-name b { font-size: .8rem; }
-  .champion .cup .cup-top .cup-frame, .champion .cup .cup-top .cup-crown { display: none; }
   .overlay { padding: 8px; }
   .overlay-card { padding: 8px; }
 }
@@ -1067,21 +969,13 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   .cup-facts { padding-top: 2px; }
   .cup-slot { height: 24px; padding: 1px 4px; }
   .cup-slot .px-slot { width: 27px; height: 24px; }
-  /* Results: the poster has half the width, so names go back under the portraits */
-  .champion .cup { --pw: 60px; }
-  .champion .cup .cup-side { width: 88px; }
-  .champion .cup .cup-side .cup-card { flex-direction: column; justify-content: center; gap: 0; text-align: center; }
-  .champion .cup .cup-name { flex: none; width: 100%; margin-top: 3px; }
-  .champion .cup .cup-name b { font-size: .74rem; }
-  .champion .cup .cup-name span { display: none; }
-  .champion .cup .cup-vs { font-size: .64rem; }
 }
 
 /* =====================================================================================================
    Main menu (main.js renderTitle): the poster again, with all 12 Tamers around the menu.
    Computers: six on each side. Narrower screens: a row above and a row below. Sideways phones: rows on the left.
    ===================================================================================================== */
-#app > .menu { --pw: 112px; --lit: #ffd45e; position: relative; isolation: isolate; border: none; border-radius: 8px; color: #fff; padding: 22px 26px 16px;
+#app > .menu { --pw: 112px; padding: 22px 26px 16px;
   display: grid; gap: 0 26px; align-items: center; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto;
   grid-template-areas: "left head right" "left home right" "foot foot foot"; }
 .menu-head { grid-area: head; display: flex; flex-direction: column; align-items: center; }
@@ -1094,7 +988,7 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
 .menu-tamer span { display: block; margin-top: 5px; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .menu .home { grid-area: home; width: 100%; max-width: 480px; }
 .menu .pako { margin-bottom: 10px; }
-:is(.menu, .draft, .lineup-page) .pako .bubble { background: #221650; border-color: #6a59b8; color: #fff; text-align: left; }
+.poster .pako .bubble { background: #221650; border-color: #6a59b8; color: #fff; text-align: left; }
 .menu .home label { margin-bottom: 18px; font-size: .9rem; }
 .menu input { background: #120b33; border-color: #6a59b8; color: #fff; }
 .menu input::placeholder { color: #8f82bd; }
@@ -1107,7 +1001,7 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
 .menu .join { margin: 0; }
 .menu .join input { flex: 1 1 0; width: 0; min-width: 0; padding: 8px; text-align: center; }
 .menu .join button { padding: 8px 14px; }
-:is(.menu, .draft, .lineup-page, .lu-bar) :is(button, a.button).ghost { background: #221650; color: #fff; border-color: #8f7bff; }
+:is(.poster, .lu-bar) :is(button, a.button).ghost { background: #221650; color: #fff; border-color: #8f7bff; }
 .menu .home-links { margin-top: 14px; }
 .menu .home-links > * { padding: 7px 16px; font-size: .9rem; }
 .menu-foot { grid-area: foot; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; justify-content: center; min-height: 20px; margin-top: 10px; color: #cdbfee; }
@@ -1189,7 +1083,7 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
 /* =====================================================================================================
    Pack page (main.js renderDraft): the poster with you and your rival at the top, the pack, then your picks.
    ===================================================================================================== */
-#app > .draft { --pw: 108px; --lit: #ffd45e; position: relative; isolation: isolate; border: none; border-radius: 8px; color: #fff; padding: 20px 24px;
+#app > .draft { --pw: 108px; padding: 20px 24px;
   display: flex; flex-direction: column; gap: 14px; }
 .poster-box { position: relative; border: 2px solid var(--lit); border-radius: 10px; background: rgba(20, 12, 54, .85); box-shadow: 0 0 14px rgba(255, 212, 94, .35); }
 .poster-box > h3 { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); margin: 0; padding: 3px 12px; border-radius: 999px; background: var(--lit); color: #3b1a52; font-size: .76rem; font-weight: 900; line-height: 1.25; white-space: nowrap; }
@@ -1203,13 +1097,13 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
 .draft > .pako { margin: 0; justify-content: center; }
 .perkbar { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; justify-content: center; text-align: center; padding: 15px 12px 10px; margin-top: 4px; font-size: .9rem; }
 .perkbar .hint { color: #ffa9d2; font-weight: 700; }
-.draft .muted { color: #cdbfee; }
+:is(.draft, .poster-page) .muted { color: #cdbfee; }
 .draft-main { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
 .pack { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; color: var(--ink); }
 .pack .card { width: 154px; }
-.draft .card.rarity-common { box-shadow: 0 0 10px var(--el); }
-.draft .card.rarity-rare { box-shadow: 0 0 14px var(--rare); }
-.draft .card.rarity-epic { box-shadow: 0 0 16px var(--epic); }
+:is(.draft, .poster-page) .card.rarity-common { box-shadow: 0 0 10px var(--el); }
+:is(.draft, .poster-page) .card.rarity-rare { box-shadow: 0 0 14px var(--rare); }
+:is(.draft, .poster-page) .card.rarity-epic { box-shadow: 0 0 16px var(--epic); }
 .draft .card.selected { outline-color: var(--lit); }
 .draft-sub { margin: 4px 0 0; text-align: center; font-size: .95rem; color: var(--lit); }
 .draft-rumor { margin: 0; text-align: center; color: #cdbfee; }
@@ -1328,7 +1222,7 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
    The field uses the same formation as the battle: slot 1 (the front) nearest the rival's side, later slots
    further back in two diagonal rows (--dx, 0 = left edge, 1 = right edge; --dy, 0 = top, 1 = bottom).
    ===================================================================================================== */
-#app > .lineup-page { --pw: 84px; --lit: #ffd45e; position: relative; isolation: isolate; border: none; border-radius: 8px; color: #fff; padding: 14px 20px; margin-bottom: 10px;
+#app > .lineup-page { --pw: 84px; padding: 14px 20px; margin-bottom: 10px;
   display: flex; flex-direction: column; gap: 10px; }
 .lineup-page .cup-title { font-size: 2.6rem; }
 .lineup-page .muted { color: #cdbfee; }
@@ -1518,4 +1412,271 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   .lineup-page > .news { grid-column: 2; grid-row: 2; }
   .lu-drawer { grid-column: 2; grid-row: 3; }
   .lu-error { grid-column: 2; grid-row: 4; }
+}
+
+/* =====================================================================================================
+   Tamer pick (main.js renderTamerPick): three Tamer posters. Computers and sideways phones: side by side.
+   Upright phones: stacked, with the portrait on the left.
+   ===================================================================================================== */
+#app > .pick { --pw: 216px; padding: 22px 28px; text-align: center;
+  display: flex; flex-direction: column; gap: 14px; }
+.pick > .cup-title { margin: 0; font-size: 3.2rem; }
+.pick > .cup-title small { font-size: .42em; }
+.pick > .pako { margin: 0; justify-content: center; }
+.pick-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; flex: 1 1 auto; }
+.pick-card { display: flex; flex-direction: column; align-items: center; gap: 9px; min-width: 0; padding: 16px 14px 14px; color: #fff; text-align: center; font-weight: 400; line-height: 1.35; white-space: normal;
+  border: 2px solid var(--el); border-radius: 12px; background: rgba(20, 12, 54, .85); box-shadow: 0 0 12px -2px var(--el); transition: transform .15s, box-shadow .15s, border-color .15s; }
+.pick-card:hover, .pick-card:focus-visible { filter: none; outline: none; transform: translateY(-5px); border-color: var(--lit); box-shadow: 0 0 22px 2px var(--lit); }
+.pick-card:active { transform: scale(.98); box-shadow: 0 0 22px 2px var(--lit); }
+.pick-card .cup-frame { flex: none; display: block; max-width: calc(100% - 6px); }
+.pick-who { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
+.pick-who b { font-size: 1.4rem; font-weight: 900; }
+.pick-who span { color: #cdbfee; font-size: .85rem; }
+.pick-who em { margin-top: 6px; padding: 2px 11px; border-radius: 999px; background: #221650; border: 1px solid var(--el); font-style: normal; font-size: .78rem; font-weight: 700; }
+.pick-text { display: flex; flex-direction: column; gap: 7px; width: 100%; font-size: .88rem; }
+.pick-line b { display: block; color: var(--lit); font-weight: 800; }
+.pick-quote { margin-top: auto; color: #cdbfee; font-size: .82rem; }
+.pick-go { padding: 8px 22px; border-radius: 999px; background: var(--pink); box-shadow: 0 3px 0 var(--pink-dark); font-weight: 800; }
+.pick.reveal .pick-card { animation: menupop .4s ease-out backwards; animation-delay: calc(.1s + var(--n) * .13s); }
+@media (prefers-reduced-motion: reduce) { .pick .pick-card { animation: none; transition: none; } }
+/* Online, after you picked: your Tamer while the others choose */
+.pick.waiting { justify-content: center; }
+#app > .pick.waiting .cup-frame { margin: 0 auto 8px; }
+.pick-mine b { font-size: 1.3rem; }
+
+@media (min-width: 561px) and (min-height: 501px) and (max-height: 930px), (min-width: 561px) and (max-width: 900px) and (min-height: 501px) {
+  #app > .pick { --pw: 144px; padding: 16px 24px; gap: 10px; }
+  .pick > .cup-title { font-size: 2.6rem; }
+}
+@media (min-width: 561px) and (min-height: 501px) and (max-height: 780px), (min-width: 561px) and (max-width: 700px) and (min-height: 501px) {
+  main:has(> .pick) { padding-top: 8px; padding-bottom: 8px; }
+  #app > .pick { --pw: 108px; padding: 10px 22px 12px; gap: 7px; margin-bottom: 0; }
+  .pick > .cup-title { font-size: 2rem; }
+  .pick-card { gap: 5px; padding: 10px 12px; }
+  .pick-who b { font-size: 1.15rem; }
+  .pick-text { gap: 3px; font-size: .8rem; line-height: 1.25; }
+  .pick-who em { margin-top: 3px; }
+  .pick-quote { display: none; }
+  .pick-go { margin-top: auto; padding: 5px 18px; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #app > .pick { --pw: 99px; padding: 14px 12px 12px; gap: 9px; }
+  .pick > .cup-title { font-size: 2.1rem; }
+  .pick-cards { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; gap: 10px; }
+  .pick-card { display: grid; grid-template-columns: 105px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 5px 11px; align-items: start; align-content: center; padding: 9px; text-align: left; border-radius: 10px; }
+  .pick-card .cup-frame { grid-column: 1; grid-row: 1 / span 2; align-self: center; max-width: none; }
+  .pick-who { grid-column: 2; align-items: flex-start; }
+  .pick-who b { font-size: 1.05rem; }
+  .pick-who span { font-size: .72rem; }
+  .pick-who em { margin-top: 3px; padding: 1px 8px; font-size: .66rem; }
+  .pick-text { grid-column: 2; gap: 3px; font-size: .72rem; line-height: 1.25; }
+  .pick-line b { display: inline; } .pick-line b::after { content: ": "; }
+  .pick-quote, .pick-go { display: none; }
+}
+@media (orientation: portrait) and (max-width: 560px) and (max-height: 719px) {
+  #app > .pick { --pw: 81px; padding: 10px 11px; gap: 7px; }
+  .pick:not(.waiting) > .pako { display: none; }
+  .pick > .cup-title { font-size: 1.8rem; }
+  .pick-cards { gap: 7px; }
+  .pick-card { grid-template-columns: 87px minmax(0, 1fr); padding: 7px 8px; }
+  .pick-text { font-size: .69rem; line-height: 1.2; gap: 2px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #app > .pick { --pw: 72px; padding: 9px 14px; gap: 6px; }
+  .pick > .cup-title { font-size: 1.25rem; }
+  .pick > .cup-title small { display: none; }
+  .pick:not(.waiting) > .pako { display: none; }
+  .pick-cards { gap: 9px; }
+  .pick-card { display: grid; grid-template-columns: 78px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 6px 8px; align-items: center; padding: 8px; text-align: left; border-radius: 10px; }
+  .pick-who { align-items: flex-start; }
+  .pick-who b { font-size: .92rem; }
+  .pick-who span { font-size: .64rem; }
+  .pick-who em { margin-top: 3px; padding: 1px 6px; font-size: .58rem; }
+  .pick-text { grid-column: 1 / -1; align-self: start; gap: 4px; font-size: .68rem; line-height: 1.2; }
+  .pick-line b { display: inline; } .pick-line b::after { content: ": "; }
+  .pick-quote, .pick-go { display: none; }
+}
+
+/* =====================================================================================================
+   The other poster pages (.poster-page in main.js): room lobby, after-draft perk, Spoils, champion and the
+   online waiting screens. All are one column; sideways phones use two. The bracket inside has no border of its own.
+   ===================================================================================================== */
+#app > .poster-page { --pw: 132px; display: flex; flex-direction: column; gap: 14px; padding: 22px 28px; text-align: center; }
+.poster-page > * { flex: none; margin: 0; }
+.poster-page > .cup-title { font-size: 3.2rem; }
+.poster-page .cup-title small { font-size: .42em; }
+.poster-page > .pako { justify-content: center; }
+.poster-page > .actions { align-items: center; margin-top: auto; }
+.poster-page .news { background: #221650; border-color: #6a59b8; color: #fff; }
+.poster-page code { background: #120b33; color: #fff; word-break: break-all; }
+.poster-page .warn { color: var(--ink); }
+.poster-page button:disabled { opacity: .55; }
+.page-head { display: flex; align-items: center; justify-content: center; gap: 24px; }
+.page-head .cup-frame { flex: none; }
+.page-head .cup-card { width: auto; flex: none; }
+.page-head .cup-title { margin: 0; font-size: 3rem; min-width: 0; }
+/* Cards you can take */
+.poster-page .card.pickable { transition: transform .15s, box-shadow .15s; }
+.poster-page .card.pickable:is(:hover, :focus-visible) { box-shadow: 0 0 0 3px var(--lit), 0 0 20px 4px var(--lit); }
+.poster-page .card.used { opacity: .45; }
+/* The bracket inside a page */
+.poster-page > .cup { --pw: 100px; align-self: center; width: 100%; padding: 0; background: none; box-shadow: none; overflow: visible; }
+.poster-page > .cup > :is(.cup-corner, .cup-title, .cup-foot), .poster-page > .cup .cup-perk { display: none; }
+
+/* Winners have a gold frame; the trophy would push their name out */
+.poster-page > .cup .cup-card.won .cup-name b::after { content: none; }
+
+/* Room lobby */
+.room-invite { display: flex; align-items: center; justify-content: center; gap: 22px; align-self: center; box-sizing: border-box; max-width: 660px; width: 100%; padding: 22px 20px 16px; text-align: left; }
+.room .qr-box { flex: none; border-color: var(--lit); border-radius: 10px; }
+.room-how { min-width: 0; }
+.room-how p { margin: 8px 0 0; font-size: .9rem; color: #cdbfee; }
+.room-code span { display: block; font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; color: #cdbfee; }
+.room-code b { font-size: 3rem; line-height: 1.05; font-weight: 900; letter-spacing: .14em; color: var(--lit); text-shadow: 0 0 16px rgba(255, 212, 94, .55); }
+.seats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.seat { position: relative; overflow: hidden; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 8px 10px; border: 3px solid var(--el); border-radius: 10px; background: rgba(20, 12, 54, .85); box-shadow: 0 0 14px -1px var(--el); font-size: .84rem; color: #cdbfee; }
+.seat b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.05rem; color: #fff; }
+.seat.me b { color: #ff9fca; }
+.seat-face { font-size: 2.3rem; line-height: 1.15; }
+.seat-face img { width: 48px; height: 48px; }
+.seat .yes { color: #7ff0b4; font-weight: 800; }
+.seat .off { color: #ffb3bd; font-weight: 800; }
+.seat.empty { border: 3px dashed #6a59b8; background: rgba(34, 22, 80, .7); box-shadow: none; }
+.seat.empty b { color: #a99bd6; }
+
+/* After-draft perk */
+.perk-box { padding: 20px 16px 14px; }
+.perk-box p { margin: 0; font-size: 1.05rem; }
+.perk-done { color: var(--lit); }
+.poster-page .draft-tray { width: 100%; box-sizing: border-box; }
+.draft-tray.big .card.mini .px-mini { width: 64px; height: 64px; }
+
+/* Spoils */
+.spoils-page .pack { gap: 22px; margin: 8px 0; }
+.spoils-page .pack .card { width: 190px; }
+
+/* Champion */
+#app > .champion { --pw: 162px; overflow: hidden; }
+.champ-art { --el: #ffd45e; position: relative; align-self: center; margin-top: 26px; }
+.champ-art .crown { position: absolute; left: 50%; top: -38px; z-index: 1; font-size: 2.8rem; line-height: 1; transform: translateX(-50%) rotate(-8deg); animation: crownbob 1.2s steps(2) infinite; }
+.champion > .cup-title { font-size: 3.8rem; }
+.champ-line { font-style: italic; color: #e6dcff; }
+.champion .confetti { z-index: -1; overflow: hidden; }
+.champion > .cup .cup-top { display: none; }      /* the champion is already at the top of the page */
+.champion > .cup .cup-final { grid-row: 2; } .champion > .cup .cup-facts { grid-row: 3; }
+.replays { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; }
+@media (prefers-reduced-motion: reduce) { .champ-art .crown { animation: none; } }
+
+/* Short screens: tighter */
+@media (min-width: 561px) and (min-height: 501px) and (max-height: 930px) {
+  main:has(> .poster-page) { padding-top: 10px; padding-bottom: 10px; }
+  #app > .poster-page { --pw: 108px; gap: 11px; padding: 14px 24px; margin-bottom: 0; }
+  .poster-page > .cup-title { font-size: 2.5rem; }
+  .poster-page > .cup { --pw: 81px; }
+}
+/* Computers: the bracket beside the champion, or beside who you're waiting for */
+@media (min-width: 901px) and (min-height: 501px) and (max-height: 930px) {
+  #app > :is(.champion, .wait-page) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); gap: 12px 24px; align-content: center; justify-items: center; }
+  :is(.champion, .wait-page) > :not(.cup):not(.confetti):not(.cup-corner) { grid-column: 1; }
+  :is(.champion, .wait-page) > .cup { --pw: 100px; grid-column: 2; grid-row: 1 / span 6; align-self: stretch; }
+  #app > .champion { --pw: 162px; }
+  .champion > .cup-title { font-size: 2.9rem; }
+  .wait-page .tray { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Tablets */
+@media (min-width: 561px) and (max-width: 900px) and (min-height: 501px) {
+  .champion > .cup-title { font-size: 3rem; }
+  .page-head .cup-title { font-size: 2.4rem; }
+  .wait-page:has(.news) .draft-tray { display: none; }
+  .spoils-page .pack { display: flex; }
+  .draft-tray.big .tray { grid-auto-flow: row; grid-template-columns: repeat(3, 150px); justify-content: center; }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  #app > .poster-page { --pw: 90px; gap: 10px; padding: 14px 13px 12px; }
+  .poster-page > .cup-title { font-size: 2.1rem; }
+  .page-head { gap: 14px; }
+  .page-head .cup-title { font-size: 1.9rem; text-align: left; }
+  .poster-page > .cup { --pw: 76px; }
+  .poster-page .news { font-size: .74rem; padding: 4px 8px; }
+  .poster-page .draft-wait b { font-size: 1.2rem; }
+  .room-invite { gap: 12px; padding: 18px 11px 12px; }
+  .room .qr-box.small-qr .qr { width: 118px; }
+  .room-code b { font-size: 2rem; }
+  .room-how p { font-size: .76rem; margin-top: 5px; }
+  .seats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .perk-box p { font-size: .92rem; }
+  .draft-tray.big { padding: 18px 9px 9px; }
+  .draft-tray.big .tray { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .draft-tray.big .card.mini .px-mini { width: 48px; height: 48px; }
+  .draft-tray.big .card.mini .cname { font-size: .68rem; }
+  .draft-tray.big .card.mini .mana { width: 18px; height: 18px; font-size: .68rem; }
+  .draft-tray.big .card.mini .stats { display: block; font-size: .64rem; }
+  #app > .spoils-page { justify-content: center; gap: 20px; }
+  .spoils-page .pack { gap: 9px; margin: 0; }
+  .spoils-page .pack .card { width: 100%; }
+  #app > .champion { --pw: 117px; gap: 8px; }
+  .champion > .cup-title { font-size: 2.6rem; }
+  .poster-page > .cup .cup-vs { padding: 2px 0; }
+  .wait-page:has(.news) .draft-tray { display: none; }   /* news and the bracket need the room */
+  .champ-line { font-size: .84rem; }
+  .replays { font-size: .76rem; }
+}
+@media (orientation: portrait) and (max-width: 560px) and (max-height: 719px) {
+  #app > .poster-page { --pw: 63px; gap: 7px; padding: 10px 11px 9px; }
+  .poster-page > .cup-title { font-size: 1.7rem; }
+  .poster-page > .cup { --pw: 63px; }
+  .poster-page:not(.spoils-page) > .pako, .wait-page .draft-tray { display: none; }
+  .wait-page > .cup .cup-name span { display: none; }
+  .wait-page > .cup .cup-top .cup-frame { width: 54px; }
+  .room .qr-box.small-qr .qr { width: 104px; }
+  .seat { padding: 7px 6px 6px; } .seat-face { font-size: 1.6rem; } .seat-face img { width: 32px; height: 32px; }
+  .draft-tray.big .card.mini .px-mini { width: 40px; height: 40px; }
+  #app > .champion { --pw: 81px; }
+  .champ-art { margin-top: 18px; } .champ-art .crown { top: -24px; font-size: 1.8rem; }
+  .champion > .cup-title { font-size: 1.9rem; }
+  .champ-line, .champion > .muted { font-size: .74rem; }
+  .champion > .actions button { padding: 7px 14px; font-size: .84rem; }
+  .champion > .cup { --pw: 54px; } .champion > .cup .cup-name span { display: none; } .champion > .cup .cup-side { width: 82px; } .champion > .cup .cup-name b { font-size: .74rem; }
+}
+/* Sideways phones: two columns, no Pako */
+@media (orientation: landscape) and (max-height: 500px) {
+  #app > .poster-page { --pw: 63px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 7px 14px; padding: 10px 14px; align-content: center; align-items: center; }
+  .poster-page > .pako { display: none; }
+  .poster-page > .cup-title { font-size: 1.5rem; }
+  .page-head { gap: 10px; } .page-head .cup-title { font-size: 1.35rem; text-align: left; }
+  .poster-page > .actions { margin: 0; }
+  .poster-page .news { font-size: .68rem; padding: 3px 8px; }
+  .poster-page > .cup { --pw: 54px; max-width: none; }
+  .poster-page > .cup .cup-side { width: 84px; }
+  .poster-page > .cup .cup-side .cup-card { flex-direction: column; justify-content: center; text-align: center; gap: 0; }
+  .poster-page > .cup .cup-name { flex: none; width: 100%; margin-top: 2px; }
+  .poster-page > .cup .cup-name b { font-size: .72rem; }
+  .poster-page > .cup .cup-name span { display: none; }
+  .poster-page > .cup .cup-vs { font-size: .62rem; }
+  .wait-page > :not(.cup):not(.cup-corner) { grid-column: 1; }
+  .wait-page > .cup { grid-column: 2; grid-row: 1 / span 4; }
+  .wait-page .draft-tray { display: none; }
+  .poster-page .draft-wait b { font-size: 1.1rem; }
+  .room > .cup-title { grid-column: 1; } .room > .room-invite { grid-column: 1; grid-row: 2 / span 3; }
+  .room > .seats { grid-column: 2; grid-row: 1 / span 3; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .room > .actions { grid-column: 2; grid-row: 4; } .room > .warn { grid-column: 1 / -1; }
+  .room-invite { gap: 10px; padding: 14px 9px 9px; }
+  .room .qr-box.small-qr .qr { width: 104px; }
+  .room-code b { font-size: 1.5rem; } .room-how p { font-size: .66rem; margin-top: 3px; }
+  .seat { padding: 6px; } .seat-face { font-size: 1.5rem; } .seat-face img { width: 32px; height: 32px; }
+  .perk-page > :not(.draft-tray):not(.cup-corner) { grid-column: 1; }
+  .perk-page > .draft-tray { grid-column: 2; grid-row: 1 / span 3; }
+  .perk-box { padding: 14px 9px 8px; } .perk-box p { font-size: .8rem; } .perk-box button { padding: 5px 10px; font-size: .78rem; }
+  .draft-tray.big .tray { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+  .draft-tray.big .card.mini .px-mini { width: 40px; height: 40px; }
+  .draft-tray.big .card.mini .cname { font-size: .66rem; }
+  .draft-tray.big .card.mini .stats { display: block; font-size: .62rem; }
+  #app > .spoils-page { grid-template-columns: minmax(0, 1fr); }
+  .spoils-page .pack { justify-self: center; width: 100%; max-width: 520px; gap: 12px; margin: 0; }
+  .spoils-page .pack .card { width: 100%; }
+  #app > .champion { --pw: 72px; gap: 4px 14px; }
+  .champion > :not(.cup):not(.confetti):not(.cup-corner) { grid-column: 1; justify-self: center; }
+  .champion > .cup { grid-column: 2; grid-row: 1 / span 6; }
+  .champ-art { margin-top: 14px; } .champ-art .crown { top: -20px; font-size: 1.5rem; }
+  .champ-line, .champion > .muted { font-size: .7rem; } .replays { font-size: .68rem; gap: 4px; } .replays button.small { padding: 2px 8px; }
 }

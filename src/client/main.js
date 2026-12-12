@@ -24,7 +24,7 @@ import { simulate } from '../shared/engine.js';
 import { encodeReplay } from '../shared/replay.js';
 import { VERSION } from '../shared/version.js';
 import { qrSvg } from '../shared/qr.js';
-import { cardHtml as cardHtmlBase, tamerHtml } from './card-html.js';
+import { cardHtml as cardHtmlBase } from './card-html.js';
 import { installFullscreen } from './fullscreen.js';
 import { sfx, chirp, playMusic, stopMusic, setMusicPaused, installSound } from './audio/index.js';
 
@@ -75,7 +75,7 @@ function renderTitle() {
   const half = TAMERS.length / 2;
   const cast = (list, side) => `<div class="menu-cast ${side}">${list.map((t, i) => `<div class="menu-tamer el-${t.element}" style="--n:${i}">
       <div class="cup-frame">${spriteImg(portrait(t.id), 'px-cup', t.name)}</div><span>${esc(t.name)}</span></div>`).join('')}</div>`;
-  app.innerHTML = `<div class="panel center menu${menuShown ? '' : ' reveal'}">
+  app.innerHTML = `<div class="panel poster center menu${menuShown ? '' : ' reveal'}">
     ${posterCorners}
     <div class="menu-head">${spriteImg('cup', 'px-trophy', '')}<h1 class="cup-title"><small>Booster Pack</small>Tamers</h1></div>
     ${cast(TAMERS.slice(0, half), 'left')}
@@ -142,21 +142,25 @@ function renderRoom() {
   const v = net.view;
   const meHost = v.host === v.you;
   const link = inviteLink(v.code);
+  const glow = ['fire', 'water', 'wind', 'spooky'];   // each seat glows in its own colour
   const slots = Array.from({ length: TUNING.PLAYERS }, (_, k) => {
     const s = v.seats[k];
-    if (!s) return '<div class="seat empty">Empty seat — a bot will join 🤖</div>';
-    return `<div class="seat ${k === v.you ? 'me' : ''}">${k === v.host ? '👑' : '🙂'} <b>${esc(s.name)}</b>
-      ${k === v.host ? '<span class="muted small">host</span>' : s.ready ? '<span class="ok">✔ ready</span>' : '<span class="muted small">not ready</span>'}
-      ${s.connected ? '' : '<span class="error small">offline</span>'}</div>`;
+    if (!s) return '<div class="seat empty"><span class="seat-face">🤖</span><b>Empty seat</b><span>A bot will join</span></div>';
+    const status = !s.connected ? '<span class="off">offline</span>' : k === v.host ? '<span>Host</span>' : s.ready ? '<span class="yes">✔ Ready</span>' : '<span>Not ready</span>';
+    return `<div class="seat el-${glow[k % glow.length]}${k === v.you ? ' me' : ''}">${k === v.you ? '<span class="cup-you">YOU</span>' : ''}
+      <span class="seat-face">${k === v.host ? '👑' : '🙂'}</span><b>${esc(s.name)}</b>${status}</div>`;
   }).join('');
   const others = v.seats.filter((s, k) => k !== v.host);
-  const allReady = others.every((s) => s.ready);
-  app.innerHTML = `<div class="panel center">
+  const gone = others.filter((s) => !s.connected).map((s) => s.name);
+  const allReady = others.every((s) => s.ready && s.connected);
+  app.innerHTML = `<div class="panel poster poster-page room">${posterCorners}
+    <h2 class="cup-title"><small>Sparkle Cup</small>Lobby</h2>
     ${pako('Gather your friends~! Share the code and press Start when everyone is ready.')}
-    <div class="room-code">Room code <b>${esc(v.code)}</b></div>
-    <div class="room-share">
+    <div class="room-invite poster-box"><h3>Invite your friends</h3>
       <div class="qr-box small-qr">${qrSvg(link, { label: `QR code to join room ${v.code}` })}</div>
-      <p class="small"><b>Scan to join</b> on a phone, or send the invite link:<br><code>${esc(link)}</code> <button class="small ghost" data-action="copy-link">Copy</button></p>
+      <div class="room-how"><div class="room-code"><span>Room code</span> <b>${esc(v.code)}</b></div>
+        <p>Scan to join on a phone, or send the invite link:</p>
+        <p><code>${esc(link)}</code> <button class="small ghost" data-action="copy-link">Copy</button></p></div>
     </div>
     ${shareNote ? `<p class="warn small">${esc(shareNote)}</p>` : ''}
     <div class="seats">${slots}</div>
@@ -165,8 +169,8 @@ function renderRoom() {
         ? `<button data-action="start-online" ${allReady ? '' : 'disabled'}>Start! (${v.seats.length} ${v.seats.length === 1 ? 'player' : 'players'} + ${TUNING.PLAYERS - v.seats.length} bots)</button>`
         : `<button data-action="ready">${v.seats[v.you].ready ? 'Not ready' : 'I’m ready!'}</button>`}
       <button class="ghost" data-action="leave">Leave</button>
+      ${meHost && !allReady ? `<span class="muted small">${gone.length ? `${esc(gone.join(', '))} lost connection. Their seat is kept for a minute…` : 'Waiting for everyone to be ready…'}</span>` : ''}
     </div>
-    ${meHost && !allReady ? '<p class="muted small">Waiting for everyone to be ready…</p>' : ''}
   </div>`;
 }
 
@@ -182,35 +186,59 @@ const WAIT_TEXT = {
   SPOILS: 'The winners are choosing their Spoils…',
 };
 
+const WAIT_TITLE = { BRACKET: 'Get Ready!', AFTER_DRAFT: 'Almost There!', SEMI_LINEUP: 'Locked In!', FINAL_LINEUP: 'Get Ready!' };
+
 function renderWaiting() {
   const v = net.view;
   const who = v.seats.map((s, k) => (v.pending[k] ? `${esc(s.name)}${s.connected || !s.human ? '' : ' (offline)'}` : null)).filter(Boolean);
   const g = state.game;
   const picks = g?.draft ? poolOf(g, ME) : [];
   if (v.phase === 'DRAFT' && g?.draft) {      // between picks: the same poster, so the page doesn't jump
-    app.innerHTML = `<div class="panel draft">${posterCorners}
+    app.innerHTML = `<div class="panel poster draft">${posterCorners}
       ${draftHead('Pick locked in!')}
       ${pako(WAIT_TEXT.DRAFT)}
       <div class="draft-main"><p class="draft-wait">Waiting for<b>${who.join(', ') || '…'}</b></p>${newsHtml()}</div>
       ${draftTray(picks)}</div>`;
     return;
   }
-  app.innerHTML = `<div class="panel">
+  if (v.phase === 'TAMER_PICK') {
+    const t = g?.players?.[ME]?.tamer;
+    app.innerHTML = `<div class="panel poster pick waiting">${posterCorners}
+      <h2 class="cup-title"><small>Tamer locked in!</small>Get Ready!</h2>
+      ${pako(WAIT_TEXT.TAMER_PICK)}
+      ${t ? `<div class="pick-mine el-${t.element}"><div class="cup-frame">${spriteImg(portrait(t.id), 'px-cup', t.name)}</div><b>${esc(t.name)}</b></div>` : ''}
+      <p class="draft-wait">Waiting for<b>${who.join(', ') || '…'}</b></p></div>`;
+    return;
+  }
+  // Everything else: who you're waiting for, the bracket so far, and your cards.
+  app.innerHTML = `<div class="panel poster poster-page wait-page">${posterCorners}
+    <h2 class="cup-title"><small>${esc(v.phaseLabel)}</small>${WAIT_TITLE[v.phase] || 'Hang On!'}</h2>
     ${pako(WAIT_TEXT[v.phase] || 'Just a moment~')}
-    <h2>${esc(v.phaseLabel)}</h2>
-    <p>Waiting for: <b>${who.join(', ') || '…'}</b></p>
+    <p class="draft-wait">Waiting for<b>${who.join(', ') || '…'}</b></p>
     ${newsHtml()}
-    ${g?.bracket && v.phase !== 'TAMER_PICK' ? bracketHtml() : ''}
-    ${picks.length ? `<h3>My cards (${picks.length}) · ${elementTally(picks)}</h3><div class="cards tiles strip">${sortByRarity(picks).map((inst) => cardHtml(inst, { mini: true })).join('')}</div>` : ''}
+    ${g?.bracket ? bracketHtml() : ''}
+    ${picks.length ? cardTray('My cards', sortByRarity(picks)) : ''}
   </div>`;
 }
 
+// Three big Tamer posters to choose from, in the same night-sky look as the bracket.
 function renderTamerPick() {
-  app.innerHTML = `<div class="panel">
-    ${pako('Pick your Tamer! You were dealt 3~')}
-    <div class="tamer-pick">${me().dealt.map((t, i) => tamerHtml(t, `data-action="pick-tamer" data-i="${i}"`, 'pickable')).join('')}</div>
+  const line = (icon, name, text) => `<span class="pick-line"><b>${icon} ${esc(name)}</b>${esc(text)}</span>`;
+  const card = (t, i) => `<button class="pick-card el-${t.element}" data-action="pick-tamer" data-i="${i}" style="--n:${i}">
+      <span class="cup-frame">${spriteImg(portrait(t.id), 'px-cup', t.name)}</span>
+      <span class="pick-who"><b>${esc(t.name)}</b><span>${esc(t.race)}</span><em>${ELEMENTS[t.element].icon} ${ELEMENTS[t.element].name} cards −1 💎</em></span>
+      <span class="pick-text">${line('💪', 'Passive', t.passiveText)}${line('🌟', t.signature.name, t.signature.text)}${line('🎴', t.perk.name, t.perk.text)}</span>
+      <i class="pick-quote">“${esc(t.intro)}”</i>
+      <span class="pick-go">Pick ${esc(t.name.split(' ')[0])}</span></button>`;
+  const key = me().dealt.map((t) => t.id).join();
+  const reveal = pickShown !== key; pickShown = key;
+  app.innerHTML = `<div class="panel poster pick${reveal ? ' reveal' : ''}">${posterCorners}
+    <h2 class="cup-title"><small>Who will you be?</small>Pick a Tamer!</h2>
+    ${pako('You were dealt 3 Tamers. Nobody else can get these~')}
+    <div class="pick-cards">${me().dealt.map(card).join('')}</div>
   </div>`;
 }
+let pickShown = '';                           // the cards pop in once per deal
 
 // The Sparkle Cup poster: a semifinal on each side, glowing lines into the final in the middle, the cup on top.
 // Used on the bracket page, in the 🏆 overlay, while waiting and on the results page.
@@ -317,15 +345,17 @@ function draftHead(small) {
   const pips = Array.from({ length: TUNING.PICKS_PER_PLAYER }, (_, i) => `<i class="${i < done ? 'done' : i === done ? 'now' : ''}"></i>`).join('');
   return posterHead(small, 'Pack Time!', rivalOf(state.game, ME), `<div class="draft-pips" aria-hidden="true">${pips}</div>`);
 }
+// A gold-framed row of small cards (pack, after-draft perk and waiting pages).
+function cardTray(title, cards, { opts = () => ({}), empty = 0, cls = '' } = {}) {
+  return `<div class="draft-tray poster-box ${cls}"><h3>${title}${cards.length ? ` · ${elementTally(cards)}` : ''}</h3>
+    <div class="tray">${cards.map((inst) => cardHtml(inst, { mini: true, ...opts(inst) })).join('')}${'<span class="tray-slot">?</span>'.repeat(empty)}</div></div>`;
+}
 function draftTray(picks) {
   const ui = state.ui;
-  const empty = Math.max(0, TUNING.PICKS_PER_PLAYER - picks.length);
-  return `<div class="draft-tray poster-box"><h3>My picks${picks.length ? ` · ${elementTally(picks)}` : ''}</h3>
-    <div class="tray">${picks.map((inst) => cardHtml(inst, {
-      mini: true,
-      attrs: ui.mode === 'pickpocket' ? `data-action="my-pick" data-iid="${inst.iid}"` : '',
-      cls: ui.mode === 'pickpocket' ? `pickable ${ui.give === inst.iid ? 'selected' : ''}` : '',
-    })).join('')}${Array.from({ length: empty }, () => '<span class="tray-slot">?</span>').join('')}</div></div>`;
+  return cardTray('My picks', picks, {
+    empty: Math.max(0, TUNING.PICKS_PER_PLAYER - picks.length),
+    opts: (inst) => (ui.mode === 'pickpocket' ? { attrs: `data-action="my-pick" data-iid="${inst.iid}"`, cls: `pickable ${ui.give === inst.iid ? 'selected' : ''}` } : {}),
+  });
 }
 
 function renderDraft() {
@@ -337,7 +367,7 @@ function renderDraft() {
   const myEvents = d.events.filter((e) => e.player !== ME && ['intimidate', 'poisonedGift', 'pickpocket', 'tinker'].includes(e.perk));
   const bonus = !d.perkUsed[ME] && d.pickNo === 0 ? d.bonus[ME] : [];
   const packKey = `${d.pickNo}:${pack.map((c) => c.iid).join(',')}`;
-  app.innerHTML = `<div class="panel draft">${posterCorners}
+  app.innerHTML = `<div class="panel poster draft">${posterCorners}
     ${draftHead(`Pick ${d.pickNo + 1} of ${TUNING.PICKS_PER_PLAYER}`)}
     ${pako(pack.some((c) => CARDS_BY_ID[c.id].rarity === 'legendary') ? sayAt('legendaryPull', d.pickNo)
       : d.pickNo === 0 ? 'Pick 1 card, then the pack goes to the player on your left~' : `${sayAt('draftPick', d.pickNo)} Here comes the next pack from the right!`)}
@@ -404,30 +434,34 @@ function finishDraft() {
 // ---------- After-draft perk ----------
 
 function renderPerk() {
-  const perk = me().tamer.perk;
+  const tamer = me().tamer; const perk = tamer.perk;
   const pool = sortByRarity(poolOf(state.game, ME));
   const done = state.game.draft.perkUsed[ME];
-  let body = '';
-  if (done) body = `<p>${state.ui.result || 'Done!'}</p>`;
+  const choose = (inst) => ({ attrs: `data-action="after-perk" data-iid="${inst.iid}"`, cls: 'pickable' });
+  let text = esc(perk.text);
+  let buttons = '';
+  let opts;                                   // set when you choose one of your cards
+  if (done) text = `<b class="perk-done">${state.ui.result || 'Done!'}</b>`;
   else if (perk.id === 'forge') {
-    body = `<p>Click a common to give it +1 attack and +1 health.</p><div class="cards tiles perk-choose">${pool.map((inst) => {
-      const ok = CARDS_BY_ID[inst.id].rarity === 'common';
-      return cardHtml(inst, { mini: true, attrs: ok ? `data-action="after-perk" data-iid="${inst.iid}"` : '', cls: ok ? 'pickable' : 'used' });
-    }).join('')}</div>`;
+    text = 'Pick a common to give it +1 attack and +1 health.';
+    opts = (inst) => (CARDS_BY_ID[inst.id].rarity === 'common' ? choose(inst) : { cls: 'used' });
   } else if (perk.id === 'tidePool') {
-    body = `<p>Click a card to swap it for a random card of the same rarity.</p><div class="cards tiles perk-choose">${pool.map((inst) => cardHtml(inst, { mini: true, attrs: `data-action="after-perk" data-iid="${inst.iid}"`, cls: 'pickable' })).join('')}</div>`;
+    text = 'Pick a card to swap it for a random card of the same rarity.';
+    opts = choose;
   } else if (perk.id === 'heavyLifter') {
-    body = '<p>Grab a 7th card: a random common from the reserve.</p><div class="actions"><button data-action="after-perk">💪 Lift!</button></div>';
+    text = 'Grab a 7th card: a random common from the reserve.';
+    buttons = '<button data-action="after-perk">💪 Lift!</button>';
   } else if (perk.id === 'versatile') {
     const best = mostCommonElement(pool);
-    body = `<p>Choose which element gets your affinity (1 less mana). You have ${elementTally(pool)}.</p>
-      <div class="actions">${ELEMENT_ORDER.map((el) => `<button class="${el === best ? '' : 'ghost'}" data-action="after-perk" data-el="${el}">${ELEMENTS[el].icon} ${ELEMENTS[el].name}</button>`).join('')}</div>`;
+    text = 'Choose which element gets your affinity (its cards cost 1 less mana).';
+    buttons = ELEMENT_ORDER.map((el) => `<button class="${el === best ? '' : 'ghost'}" data-action="after-perk" data-el="${el}">${ELEMENTS[el].icon} ${ELEMENTS[el].name}</button>`).join('');
   }
-  app.innerHTML = `<div class="panel">
+  app.innerHTML = `<div class="panel poster poster-page perk-page">${posterCorners}
+    <div class="page-head el-${tamer.element}"><div class="cup-frame">${spriteImg(portrait(tamer.id), 'px-cup', tamer.name)}</div>
+      <h2 class="cup-title"><small>${esc(tamer.name)}’s perk</small>${esc(perk.name)}</h2></div>
     ${pako(`Draft done! Time for your ${esc(perk.name)}~`)}
-    <h2>🎴 ${esc(perk.name)}</h2><p class="muted">${esc(perk.text)}</p>
-    ${body}
-    <div class="perk-pool"><h3>My cards (${pool.length})</h3><div class="cards tiles">${pool.map((inst) => cardHtml(inst, { mini: true })).join('')}</div></div>
+    <div class="perk-box poster-box"><h3>${done ? '✔ Done' : '🎴 Your move'}</h3><p>${text}</p>${buttons ? `<div class="actions">${buttons}</div>` : ''}</div>
+    ${cardTray(opts ? 'Pick a card' : 'My cards', pool, { opts, cls: 'big' })}
     <div class="actions">${done ? '<button data-action="to-lineup">Continue</button>' : '<button class="ghost" data-action="to-lineup">Skip</button>'}</div>
   </div>`;
 }
@@ -561,7 +595,7 @@ function renderLineup() {
     </div>`;
   const tabBtn = (id, label) => `<button class="lu-tab ${tab === id ? 'on' : ''}" data-action="lu-tab" data-tab="${id}" role="tab" aria-selected="${tab === id}">${label}</button>`;
 
-  app.innerHTML = `<div class="panel lineup-page">${posterCorners}
+  app.innerHTML = `<div class="panel poster lineup-page">${posterCorners}
     ${posterHead(state.stage === 'final' ? 'The Final' : `Semifinal ${Number(state.key.slice(4)) + 1}`, 'Line Up!', opp.id)}
     <div class="lu-brief">${pako(field.pako + (state.stage === 'final' ? ' It’s the FINAL~!' : ''))}
       <div class="lu-cond poster-box"><h3>${field.icon} ${esc(field.name)}</h3><span>${esc(field.text)}</span><b class="cap">💎 Mana cap ${cond.manaCap}</b></div></div>
@@ -659,9 +693,12 @@ let lastSpoils = null;
 function renderSpoils() {
   const sp = state.spoils;
   if (lastSpoils !== sp.offer) { lastSpoils = sp.offer; sfx('spoils'); }
-  app.innerHTML = `<div class="panel">
-    ${pako(`Spoils of Victory~! Pick 1 card from ${esc(player(sp.loserId).name)}’s team. You keep a copy!`)}
-    <div class="cards swipe">${sp.offer.map((inst, i) => cardHtml(inst, { attrs: `data-action="take-spoils" data-i="${i}"`, cls: 'pickable' })).join('')}</div>
+  const loser = player(sp.loserId);
+  app.innerHTML = `<div class="panel poster poster-page spoils-page">${posterCorners}
+    <div class="page-head el-${loser.tamer.element}"><div class="cup-card out"><div class="cup-frame">${spriteImg(portrait(loser.tamer.id), 'px-cup', loser.tamer.name)}</div></div>
+      <h2 class="cup-title"><small>You beat ${esc(loser.name)}</small>Spoils of Victory!</h2></div>
+    ${pako(`Pick 1 card from ${esc(loser.name)}’s team~! You keep a copy!`)}
+    <div class="pack">${sp.offer.map((inst, i) => cardHtml(inst, { attrs: `data-action="take-spoils" data-i="${i}"`, cls: 'pickable' })).join('')}</div>
   </div>`;
 }
 
@@ -672,10 +709,10 @@ function renderResults() {
   if (lastChampion !== g) { lastChampion = g; chirp(champ.tamer.id, 0.6); }
   const colors = ['#ff7eb6', '#ffd84a', '#5ccfac', '#6cc4ff', '#a65cff', '#ff9a76'];
   const confetti = Array.from({ length: 36 }, (_, k) => `<i style="left:${(k * 37) % 100}%;background:${colors[k % colors.length]};animation-delay:${(k % 9) * 0.35}s;animation-duration:${2.6 + (k % 5) * 0.4}s"></i>`).join('');
-  app.innerHTML = `<div class="panel center champion"><div class="confetti" aria-hidden="true">${confetti}</div>
-    <div class="champ-art"><div class="crown">👑</div>${spriteImg(champ.tamer.id, 'px-big', champ.tamer.name)}</div>
-    <h1>${champ.id === ME ? 'You are the Sparkle Cup champion!' : `${esc(champ.name)} wins the Sparkle Cup!`}</h1>
-    <p><i>${esc(champ.tamer.name)}: “${esc(champ.tamer.win)}”</i></p>
+  app.innerHTML = `<div class="panel poster poster-page champion">${posterCorners}<div class="confetti" aria-hidden="true">${confetti}</div>
+    <div class="champ-art"><div class="crown">👑</div><div class="cup-frame">${spriteImg(portrait(champ.tamer.id), 'px-cup', champ.tamer.name)}</div></div>
+    <h1 class="cup-title"><small>${champ.id === ME ? 'You are the' : `${esc(champ.name)} is the`}</small>Champion!</h1>
+    <p class="champ-line">${esc(champ.tamer.name)}: “${esc(champ.tamer.win)}”</p>
     ${bracketHtml()}
     <div class="replays"><span class="muted">🎬 Share a replay:</span>
       ${[...g.results].sort((x, y) => x.key.localeCompare(y.key)).map((r) => `<button class="small ghost" data-action="share-replay" data-key="${r.key}">${r.stage === 'final' ? '🏆 Final' : `Semifinal ${Number(r.key.slice(4)) + 1}`}</button>`).join(' ')}</div>

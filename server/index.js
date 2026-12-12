@@ -60,6 +60,7 @@ export function startServer({ port = 5173, host, timerScale = 1, log = console.l
         r.cleanup = setTimeout(() => {
           if (!r.seats.some((s) => s.human && s.connected)) { rooms.delete(r.code); log(`room ${r.code} closed`); }
         }, TIMERS.EMPTY_ROOM * timerScale);
+        r.cleanup.unref(); // an empty room never keeps a stopped server running
       },
     });
     rooms.set(code, room);
@@ -106,7 +107,7 @@ export function startServer({ port = 5173, host, timerScale = 1, log = console.l
     const refill = setInterval(() => { tokens = Math.min(20, tokens + 10); }, 1000);
     const reply = (msg) => send(conn, msg);
     const join = (room, seat) => {
-      if (conn.room && conn.seat && (conn.room !== room || conn.seat !== seat)) conn.room.detach(conn.seat, conn);
+      if (conn.room && conn.seat && (conn.room !== room || conn.seat !== seat)) conn.room.leave(conn.seat, conn);
       conn.room = room; conn.seat = seat;
       reply({ type: 'joined', code: room.code, token: seat.token });
       room.attach(seat, conn);
@@ -139,7 +140,7 @@ export function startServer({ port = 5173, host, timerScale = 1, log = console.l
         return;
       }
       if (msg.type === 'leave') {
-        if (conn.room) conn.room.detach(conn.seat, conn);
+        if (conn.room) conn.room.leave(conn.seat, conn);
         conn.room = null; conn.seat = null;
         return;
       }

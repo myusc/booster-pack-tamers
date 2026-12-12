@@ -488,7 +488,9 @@ The tables above are the **starting design**. After the M2 balance pass, the liv
   - Battles send only their inputs: both teams, the Battlefield and the seed. Each client replays the battle with the same deterministic engine.
 - **Reconnect**:
   - A seat token kept in `sessionStorage` lets a reloaded or dropped tab resume its seat.
-  - While a player is gone, timers keep running.
+  - **In the lobby** a dropped seat is kept for 60s (`LOBBY_SEAT`) and shows as offline. The host can't start until that player is back or the seat is freed. A host who comes back in time is still the host; otherwise the next connected player becomes host. Pressing Leave frees the seat at once.
+  - If everyone in the lobby is gone, the seats stay until the empty room closes (10 minutes). When someone connects, each missing player gets a fresh 60s.
+  - **In a game**, timers keep running while a player is gone.
   - After 30s a bot plays the seat, and it hands the seat back on reconnect.
 - **Safety**:
   - Names are cleaned and capped at 16 characters, and the client escapes all text.
@@ -577,7 +579,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - **Legendary fanfare**: when a legendary appears in your pack, rainbow rays spin behind a 4× sprite with a "LEGENDARY!" title, a pixel-sparkle burst and the card's quote. It closes after 2.8s or on a click, and plays once per legendary.
 - **Battle**: units idle with a 2-frame bob (1 sprite pixel, offset so the line doesn't bob in sync). Fainting monsters spin away and burst into 6 pixel stars.
 - **Pako**: Pako is now a pixel booster-pack mascot everywhere the 📦 emoji was.
-- **Champion screen**: the champion's Tamer sprite at 4×, with a bobbing crown and pixel confetti.
+- **Champion screen**: the champion's portrait in a gold frame, with a bobbing crown and pixel confetti.
 - **Reduced motion**: `prefers-reduced-motion` turns off the bob, deal-in, sparkles, sweeps and confetti.
 - **Phones**: cards use border-box sizing, so two cards fit per row on a 375px-wide screen. Battle sprites drop to 1× there.
 
@@ -734,12 +736,24 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - It no longer locks to landscape: battles turn themselves on upright phones, and menus stay upright.
 
 **Tamer pick**
-- The 3 dealt Tamers sit in one row as equal-size cards (a CSS grid of 3 equal columns, stretched to the same height). This holds on phones too, using smaller art and text below 560px.
+- The same poster as the bracket (`renderTamerPick` in main.js, `.pick` in style.css): night sky, glowing border and a gold "Pick a Tamer!" title.
+- The 3 dealt Tamers are posters glowing in their element's colour: a close-up portrait, name, race, which cards cost 1 less mana, then the passive, signature and draft perk. The whole poster is the button. They pop in once per deal; not with reduced motion.
+- Computers, tablets and sideways phones show them side by side; upright phones stack them with the portrait on the left. Their catchphrase and the "Pick" label are dropped on phones. Phones never scroll.
+- Online, after you pick, the poster shows your Tamer, "Get Ready!" and who is still choosing.
 
 **Main menu: the same poster** (`renderTitle` in main.js, `.menu` in style.css)
 - The whole panel is the night sky with the glowing border, the pixel trophy and a gold "Booster Pack Tamers" title.
 - All 12 Tamers show as close-ups in frames glowing in their element's colour: six on each side on computers, a row above and a row below the menu on tablets and upright phones, two rows on the left on sideways phones. They pop in once per visit; not with reduced motion.
 - "Play with friends" and "Practice" are gold-framed boxes like the Final box. It fits phones without scrolling; Pako's greeting is dropped on short phones.
+
+**Lobby, after-draft perk, Spoils, champion and waiting pages: the same poster** (`.poster-page` in style.css)
+- Every poster page shares the class `poster` (night sky, glowing border, gold title, dark buttons). These five also share `poster-page`: one column, or two on sideways phones. The bracket inside them has no border or title of its own.
+- **Lobby** (`renderRoom`): a gold-framed box with the QR code (always dark on white, so phones can scan it), the room code in big gold letters and the invite link. Four glowing seats show 👑 Host, ✔ Ready, Not ready or offline; empty seats are dashed with a 🤖.
+- **After-draft perk** (`renderPerk`): your Tamer's portrait beside the perk's name, what to do in a gold-framed box, and your cards in a tray. With Forge and Tide Pool you pick the card in that tray.
+- **Spoils** (`renderSpoils`): the beaten rival's portrait in grey, and their 3 cards. Cards you can take glow gold when you point at them.
+- **Champion** (`renderResults`): the winner's portrait in a gold frame with a bobbing crown, "Champion!", their victory line, the bracket, replay buttons and Play again or Rematch. Computers and sideways phones show the bracket beside it.
+- **Waiting, online** (`renderWaiting`): a title for the phase, who is still busy, news, the bracket so far and your cards. Phones drop the cards when there is news or the screen is short.
+- Phones never scroll on these pages.
 
 **Pack page: the same poster** (`renderDraft` in main.js, `.draft` in style.css)
 - You and your semifinal rival face each other at the top in glowing frames, with the gold "Pack Time!" title, "Pick N of 6" and one diamond per pick between them.
@@ -824,7 +838,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - `render()` sets `body[data-screen]`, and each screen lays itself out for the frame in CSS ("Phone frame" in style.css). Desktop is unchanged.
 - Sideways layouts:
   - **Home:** two columns.
-  - **Tamer pick:** three compact cards.
+  - **Tamer pick:** three compact posters side by side.
   - **Bracket:** the poster fills the frame (see "Bracket: the Sparkle Cup poster").
   - **Draft:** you, your rival, the perk and your picks on the left; the pack as a 3-wide grid on the right (see "Pack page").
   - **Perk:** the card list shows once, as tiles.
