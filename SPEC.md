@@ -676,7 +676,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 
 **Orientation**
 - No orientation is forced. iPhones ignore orientation locks in the browser, and the draft, lineup and results screens are tall lists that suit an upright phone.
-- Battles are wide, so a phone held sideways (landscape, at most 500px tall) gets a full-screen battle: the topbar and title are hidden, the stage fills the screen, monsters are 60px, and the sticker bar becomes a strip down the left edge. The battle result pops up over the field.
+- ~~A phone held sideways gets a wide full-screen battle.~~ Phone battles are upright only since v0.12 (see "Portrait mode" below).
 - ~~Upright phones get landscape battles automatically (the battle panel drawn turned 90°).~~ Replaced by the **tall battle** (see "Portrait mode" below).
 - Unit positions for lunges and projectiles are measured with layout offsets inside the stage, not screen rectangles, so the animations still aim correctly when the battle is rotated.
 - Touch devices that support fullscreen (Android) get a ⛶ button: fullscreen, plus an orientation lock where the browser allows it (portrait since "Portrait mode" below).
@@ -840,23 +840,31 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 
 **Portrait mode (tall battle)**
 - Phones play upright. The manifest asks for `orientation: portrait`; the ⛶ button and the installed Android app lock portrait (`screen.orientation.lock('portrait')`).
-- iPhones can't lock orientation. So in full screen or the home-screen app, a phone held sideways gets a "Turn your phone upright" screen (`.rotate-guard`), and a running battle pauses (`tamers:sideways` event).
+- **Battles are portrait only on phones**, in a browser tab too. Held sideways, the phone shows a "Turn your phone upright" screen (`.rotate-guard`) and the battle pauses (`tamers:sideways` event). It carries on by itself once the phone is upright, unless you had paused it. In full screen or the home-screen app, the same screen covers the menus too (iPhones can't lock orientation).
 - **Tall battle** on upright phones (`TALL_BATTLE` in battle-view.js, the same media query in style.css):
-  - The rival's team fills the top half and yours the bottom half (side A when you're only watching). Front rows meet at the VS line in the middle.
-  - `tallFormation()` places the front slot nearest the middle and each next slot one step towards the back edge, zigzagging across two columns, or three when the half gets crowded. Lower on screen draws in front.
-  - Each Tamer stands centred on their back edge with the name tag beside them. Your Tamer's speech bubble shows above them, and the rival's beside them.
-  - Beasts are 64px. The top bar takes two rows (chips, then speed buttons). Stickers sit in the top-left corner and Pako comments from the bottom-left.
-  - Casting leans up or down toward the middle. Team-wide trap effects land over the middle of the team as it stands. "Front beast" lookups use each beast's slot, not its screen position.
-  - Turning the phone sideways outside full screen switches back to the wide left-vs-right battle and re-forms the teams.
+  - Left vs right, like every other battle: side A on the left, side B on the right. (It was rival on top, you at the bottom, until v0.12.)
+  - Each half is narrow and high, so `tallFormation()` uses three rows: the front slot stands nearest the middle, and each later slot one step further back, cycling middle, top, bottom. More than 6 units adds a fourth row. The rows sit low so everyone stands on the ground.
+  - Each Tamer stands in the top outer corner behind their team, name tag underneath. Their speech bubbles open inward.
+  - Beasts are 64px. The top bar takes two rows (chips, then speed buttons). Pako comments from the bottom-left.
+  - Team-wide trap effects land over the middle of the team as it stands. "Front beast" lookups use each beast's slot, not its screen position.
 - Menus, draft and lineup already had upright layouts (see "Phone frame").
-- Checked at 390×780 and 360×640, with every beast and both Tamers on screen, plus a trap cast, tap cards and the result card.
+- Checked at 390×780 and 360×640 as side A, side B and in replays, with 6 against 6, traps and the result card.
+
+**Turned art (three-quarter view)** — used in battles, replays, the signature cut-in and the lineup field
+- All 48 beasts and 12 Tamers have a second drawing, turned towards their rival. Cards, the draft, Tamer pick, hover cards, bracket and results keep the front view.
+- Beasts: shapes in `pixel-art/beasts/turned.mjs`, painted by `pixel-art/beasts/build_turned.py` into `src/shared/art/beasts-turned.js`.
+- Tamers: `pixel-art/tamers/turned.py` writes `src/shared/art/tamers-turned.js`.
+- Each script also makes `sheet-turned.png`, with the front view above and the turned view below.
+- `rasterize(turned(id))` returns the turned sprite. They are stored facing left, and CSS mirrors side A. Trap effects that trace a sprite get the same `mirrored` flag.
 
 **Lineup page (field preview)** — phones and computers
-- **Field preview:** your team stands on the battlefield's backdrop in its real battle formation, the same zigzag as the tall battle. Slot 1 (the front) is at the top, under "▲ Front · <rival> this way".
+- **Field preview:** your team stands on the battlefield's backdrop in its battle formation, facing the side your rival will be on. Slot 1 (the front) is nearest that side, under "Front · <rival> ▶", or "◀ <rival> · Front" when you fight on the right (the second name in the bracket pair).
+  - Same layout on phones and computers: three rows, like the tall battle. A phone held sideways uses two.
   - Each beast shows its slot number, sprite, name, attack, health and mana. ⚠️ marks ranged in front and ⏳ marks melee that waits.
   - Free slots: the next one is a "+" box ("+ Tap a beast" when the lineup is empty). Later ones are numbered dots, and 🪤 marks a slot a trap uses.
   - The set bonus (or the hint for it) and the Picnic count sit at the bottom of the field. Chosen traps show as chips under it, each with ✕.
-- **Tap a beast** on the field to show its tools beside it: ▲ move forward, ▼ move back, ✕ remove. Tap again to hide them. Dragging still works too: drop a beast between others to reorder, or onto the drawer to remove it. Drop spots count only the beasts themselves, not their buttons.
+- **Tap a beast** on the field to show its tools beside it: an arrow towards the front, an arrow towards the back, and ✕ remove. Tap again to hide them.
+- **Dragging** uses the nearest slot: drop a beast on another to take its place (the others shift), on a free slot to add it at the end, or on the drawer to remove it.
 - **Drawer tabs:**
   - **🐾 Beasts:** your cards; tap or drag to add. Cards in the lineup are marked "✔ in lineup", and banned ones are marked 🚫.
   - **🪤 Traps:** your Tamer's spell book, plus the element picker for Neutral Tamers.
@@ -865,7 +873,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - **Layouts:**
   - Computers: field and drawer side by side, with the bar under them.
   - Upright phones: field on top, drawer below (it scrolls). Short phones (720px tall or less) get a smaller field and beasts.
-  - Sideways phones: the field shows the slots in a 3×2 grid (1–3 on top), beside the drawer.
+  - Sideways phones: field and drawer side by side, with the slots in two rows.
 - The tab and the selected beast are kept in `state.luTab` and `state.luSel`.
 - Checked at 390×780, 360×640, 740×360 and 1200×820. Also checked: tap tools, move, remove, add, traps, the rival tab, drag-to-reorder and Fight.
 

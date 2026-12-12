@@ -3,6 +3,8 @@ import { Pix, BASE_PALETTE, shadeMap, outlineMap, mix, FLAT_KEYS } from './pixel
 import { MONSTERS } from './monsters.js';
 import { TAMERS } from './tamers.js';
 import { BEASTS } from './beasts.js';
+import { BEASTS_TURNED } from './beasts-turned.js';
+import { TAMERS_TURNED } from './tamers-turned.js';
 import { face } from './kit.js';
 
 // Small UI sprites (Pako the mascot, pixel stars, sparkles, rarity gems).
@@ -30,15 +32,23 @@ export const ICONS = {
 
 export const SPRITE_IDS = [...Object.keys(MONSTERS), ...Object.keys(TAMERS)];
 
-export function rasterize(id) {
+// The same 60 turned towards their rival (three-quarter view), for battles and the lineup field. They face left:
+// the team on the left (side A) is mirrored in style.css.
+const TURNED = ':turned';
+export const turned = (id) => id + TURNED;
+
+export function rasterize(name) {
+  const isTurned = name.endsWith(TURNED);
+  const id = isTurned ? name.slice(0, -TURNED.length) : name;
   const m = MONSTERS[id]; const t = TAMERS[id]; const icon = ICONS[id];
   const def = m || t || icon;
   if (!def) return null;
   // Tamers and beasts are hand-shaded pixel maps (pixel-art/tamers, pixel-art/beasts): drawn exactly as stored.
-  const baked = t || BEASTS[id];
+  const baked = isTurned ? TAMERS_TURNED[id] || BEASTS_TURNED[id] : t || BEASTS[id];
+  if (isTurned && !baked) return null;
   if (baked) {
     const size = t ? 48 : 32;
-    return { id, w: size, h: size, grid: baked.rows.map((r) => [...r].map((k) => (k === '.' ? null : k))), pal: baked.pal, kind: t ? 'tamer' : 'monster', baked: true };
+    return { id: name, w: size, h: size, grid: baked.rows.map((r) => [...r].map((k) => (k === '.' ? null : k))), pal: baked.pal, kind: t ? 'tamer' : 'monster', baked: true };
   }
   const size = m ? 32 : icon.size;
   const p = new Pix(size, size);

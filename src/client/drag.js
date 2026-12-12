@@ -1,23 +1,24 @@
 // Pointer-based drag and drop for the Lineup Builder (works with mouse, pen and touch).
 // Draggables: [data-drag="pool"|"slot"] with data-iid / data-pos.
-// Drop zones: [data-dropzone="lineup"] (contains [data-pos] rows) and [data-dropzone="pool"].
+// Drop zones: [data-dropzone="lineup"] (contains [data-pos] slots and [data-open] free spots; the nearest one is used) and [data-dropzone="pool"].
 // A press that doesn't move is left alone, so tapping still works as a click.
 export function setupDrag(root, { enabled, onDrop }) {
   let st = null;
   let suppressClick = false;
 
-  const clearMarks = () => document.querySelectorAll('.drop-before, .drop-end, .drop-over')
-    .forEach((x) => x.classList.remove('drop-before', 'drop-end', 'drop-over'));
+  const clearMarks = () => document.querySelectorAll('.drop-on, .drop-over')
+    .forEach((x) => x.classList.remove('drop-on', 'drop-over'));
 
   function target(x, y) {
     const under = document.elementFromPoint(x, y);
     const zone = under?.closest('[data-dropzone]');
     if (!zone) return null;
     if (zone.dataset.dropzone === 'pool') return { zone: 'pool', el: zone };
-    const rows = [...zone.querySelectorAll(':scope > [data-pos]')];   // the slots themselves, not buttons inside them
-    let index = rows.findIndex((r) => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
-    if (index < 0) index = rows.length;
-    return { zone: 'lineup', el: zone, index, rows };
+    // The nearest spot: a taken slot (the beast takes that place, the others shift) or a free one (goes to the end).
+    const slots = [...zone.querySelectorAll(':scope > [data-pos]')];
+    const far = (el) => { const b = el.getBoundingClientRect(); return Math.hypot(x - b.left - b.width / 2, y - b.top - b.height / 2); };
+    const el = [...slots, ...zone.querySelectorAll(':scope > [data-open]')].sort((a, b) => far(a) - far(b))[0] || zone;
+    return { zone: 'lineup', el, index: slots.includes(el) ? slots.indexOf(el) : slots.length };
   }
 
   function end(apply) {
@@ -62,10 +63,8 @@ export function setupDrag(root, { enabled, onDrop }) {
     clearMarks();
     st.drop = target(e.clientX, e.clientY);
     const d = st.drop;
-    if (d?.zone === 'lineup') {
-      if (d.rows[d.index]) d.rows[d.index].classList.add('drop-before');
-      else d.el.classList.add('drop-end');
-    } else if (d?.zone === 'pool' && st.el.dataset.drag === 'slot') d.el.classList.add('drop-over');
+    if (d?.zone === 'lineup') d.el.classList.add('drop-on');
+    else if (d?.zone === 'pool' && st.el.dataset.drag === 'slot') d.el.classList.add('drop-over');
   }, { passive: false });
 
   window.addEventListener('pointerup', (e) => { if (st && e.pointerId === st.id) end(true); });

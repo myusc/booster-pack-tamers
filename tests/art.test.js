@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rasterize, SPRITE_IDS, ICONS } from '../src/shared/art/index.js';
+import { rasterize, turned, SPRITE_IDS, ICONS } from '../src/shared/art/index.js';
 import { CARDS } from '../src/shared/data/cards.js';
 import { TAMERS } from '../src/shared/data/tamers.js';
 import { shadeMap, outlineMap } from '../src/shared/art/pixel.js';
@@ -33,4 +33,21 @@ test('only legendary monsters carry sparkle stars', () => {
     const has = g.some((row, y) => row.some((_, x) => plus(g, x, y)));
     assert.equal(has, c.rarity === 'legendary', `${c.id} (${c.rarity}) ${has ? 'has' : 'lacks'} sparkles`);
   }
+});
+
+test('every card and Tamer also has turned art for battles, the same size as its front art', () => {
+  for (const id of SPRITE_IDS) {
+    const front = rasterize(id); const s = rasterize(turned(id));
+    assert.ok(s, `missing turned art for ${id}`);
+    assert.deepEqual([s.w, s.h, s.kind], [front.w, front.h, front.kind], id);
+    assert.equal(s.grid.length, s.h, id);
+    let filled = 0;
+    for (const row of s.grid) {
+      assert.equal(row.length, s.w, id);
+      for (const k of row) if (k != null) { filled++; assert.ok(s.pal[k], `${id}: key "${k}" has no colour`); }
+    }
+    assert.ok(filled > s.w * s.h * 0.2, `${id} looks too empty (${filled} px)`);
+    assert.notDeepEqual(s.grid, front.grid, `${id} is the front view`);
+  }
+  assert.equal(rasterize(turned('pako')), null);
 });

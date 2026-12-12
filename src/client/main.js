@@ -17,6 +17,7 @@ import { BattleViewer } from './battle-view.js';
 import { describe, abilityBadge } from './battle-text.js';
 import { sayAt } from './pako-lines.js';
 import { setupDrag } from './drag.js';
+import { turned } from '../shared/art/index.js';
 import { connect } from './net.js';
 import { TAMERS, TAMERS_BY_ID } from '../shared/data/tamers.js';
 import { simulate } from '../shared/engine.js';
@@ -435,10 +436,12 @@ function renderLineup() {
   const tab = state.luTab || 'beasts';
   if (state.luSel != null && state.luSel >= L.monsters.length) state.luSel = null;
 
-  // ---- The field preview: your team in its battle formation, front (slot 1) at the top, nearest the rival.
-  // Same zigzag as the tall battle: each slot one step further back, alternating between two columns.
-  // --c / --r place the same slots in a 3×2 grid instead, for a phone held sideways (too short for the zigzag).
-  const spot = (i) => `--x:${i % 2 ? 70 : 30}%;--i:${i};--z:${10 + i};--c:${i % 3};--r:${Math.floor(i / 3)}`;
+  // ---- The field preview: your team in its battle formation, facing the side your rival will stand on.
+  // The first of the pair fights on the left (side A). Slot 1 (the front) is nearest the rival and each later slot
+  // one step further back, cycling through three rows (--r), or two (--s) on a phone held sideways.
+  const pair = state.stage === 'final' ? g.bracket.semiWinners : g.bracket.semis.find((p) => p.includes(ME));
+  const left = pair[0] === ME;
+  const spot = (i) => `--p:${left ? 1 - i / 5 : i / 5};--r:${[1, 0, 2][i % 3]};--s:${i % 2 ? 0 : 1};--z:${10 + [1, 0, 2][i % 3]}`;
   const units = L.monsters.map((iid, pos) => {
     const card = cardOf(byIid[iid]);
     const reach = card.abilities.includes('reach') || card.abilities.includes('sneak') || cond.battlefield === 'cave';
@@ -447,13 +450,13 @@ function renderLineup() {
         ? '<span class="lu-note" title="Waits until it reaches the front">⏳</span>' : '';
     const sel = state.luSel === pos;
     const tools = sel ? `<span class="lu-tools">
-        <button class="small" data-action="move" data-pos="${pos}" data-dir="-1" ${pos === 0 ? 'disabled' : ''} aria-label="Move forward">▲</button>
-        <button class="small" data-action="move" data-pos="${pos}" data-dir="1" ${pos === L.monsters.length - 1 ? 'disabled' : ''} aria-label="Move back">▼</button>
+        <button class="small" data-action="move" data-pos="${pos}" data-dir="-1" ${pos === 0 ? 'disabled' : ''} aria-label="Move forward" title="Towards the front">${left ? '▶' : '◀'}</button>
+        <button class="small" data-action="move" data-pos="${pos}" data-dir="1" ${pos === L.monsters.length - 1 ? 'disabled' : ''} aria-label="Move back" title="Towards the back">${left ? '◀' : '▶'}</button>
         <button class="small" data-action="remove" data-pos="${pos}" aria-label="Remove">✕</button></span>` : '';
-    return `<div class="lu-unit el-${card.element} ${pos % 2 ? 'col-r' : ''} ${sel ? 'sel' : ''}" style="${spot(pos)}" data-drag="slot" data-pos="${pos}" data-action="lu-select"
+    return `<div class="lu-unit el-${card.element} ${left === pos < 3 ? 'tools-l' : ''} ${sel ? 'sel' : ''}" style="${spot(pos)}" data-drag="slot" data-pos="${pos}" data-action="lu-select"
         title="${esc(card.name)}">
       <span class="lu-pos">${pos + 1}</span>${note}
-      <span class="lu-art">${spriteImg(card.id, 'px-mini', card.name)}</span>
+      <span class="lu-art">${spriteImg(turned(card.id), 'px-mini', card.name)}</span>
       <span class="lu-name">${esc(card.name)}</span>
       <span class="lu-stats">${ATTACK_ICONS[card.type]}${card.attack} ❤${card.health} <i>${effectiveMana(card, affinityOf(me()))}💎</i></span>
       ${tools}</div>`;
@@ -463,7 +466,7 @@ function renderLineup() {
     const open = k < free;
     // The next free spot is a full "+" box; later ones are small numbered dots (🪤 for a slot a trap uses).
     const label = !open ? '🪤' : k === 0 ? (L.monsters.length ? '+' : '+ Tap a beast') : i + 1;
-    return `<div class="lu-empty ${k === 0 && open ? 'next' : 'dot'} ${open ? '' : 'trap'}" style="${spot(i)}">${label}</div>`;
+    return `<div class="lu-empty ${k === 0 && open ? 'next' : 'dot'} ${open ? '' : 'trap'}" ${open ? 'data-open' : ''} style="${spot(i)}">${label}</div>`;
   }).join('');
   const trapChips = L.spells.map((id) => {
     const sp = SPELLS_BY_ID[id];
@@ -510,8 +513,8 @@ function renderLineup() {
     ${newsHtml()}
     <div class="lu-body">
       <section class="lu-fieldwrap">
-        <div class="lu-field bf-${field.id}" style="--bd: url(${backdropUrl(field.id)})">
-          <div class="lu-front">▲ Front · ${nameTag(opp.id)} this way</div>
+        <div class="lu-field ${left ? 'face-r' : 'face-l'} bf-${field.id}" style="--bd: url(${backdropUrl(field.id)})">
+          <div class="lu-front">${left ? `Front · ${nameTag(opp.id)} ▶` : `◀ ${nameTag(opp.id)} · Front`}</div>
           <div class="lu-line" data-dropzone="lineup">${units}${empties}</div>
           <div class="lu-foot">${bonus}${picnic}</div>
         </div>
@@ -1148,7 +1151,7 @@ setupDrag(app, {
         L.monsters.splice(index, 0, iid);
       } else {
         const [moved] = L.monsters.splice(pos, 1);
-        L.monsters.splice(index > pos ? index - 1 : index, 0, moved);
+        L.monsters.splice(index, 0, moved);                 // takes the place it was dropped on
       }
     } else if (zone === 'pool' && kind === 'slot') {
       L.monsters.splice(pos, 1);

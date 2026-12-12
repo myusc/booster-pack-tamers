@@ -5,8 +5,9 @@ import { BATTLEFIELDS_BY_ID, SPELLS_BY_ID, allowedSpells } from '../shared/data/
 import { ATTACK_ICONS, ELEMENTS, CARDS_BY_ID } from '../shared/data/cards.js';
 import { ABILITIES } from '../shared/data/abilities.js';
 import { say } from './pako-lines.js';
+import { turned } from '../shared/art/index.js';
 import { backdropUrl } from './backdrops.js';
-import { canFullscreen } from './fullscreen.js';
+import { canFullscreen, isSideways } from './fullscreen.js';
 import { TAMERS_BY_ID } from '../shared/data/tamers.js';
 import { TRAP_FX, playTrapFx, playCastFx, preloadTrapFx, boxIn } from './trap-fx.js';
 
@@ -50,8 +51,13 @@ export class BattleViewer {
       this.setPaused(!this.paused);
     };
     document.addEventListener('keydown', this.onKey);
-    // Phone turned sideways in full screen (the "turn your phone upright" screen covers the game): pause.
-    this.onSideways = (ev) => { if (ev.detail && !this.done) this.setPaused(true); };
+    // Phone held sideways (the "turn your phone upright" screen covers the game): pause, and carry on once it's upright.
+    this.onSideways = (ev) => {
+      if (this.done) return;
+      if (ev.detail && !this.paused) { this.turnPaused = true; this.setPaused(true); }
+      else if (!ev.detail && this.turnPaused) { this.turnPaused = false; this.setPaused(false); }
+    };
+    if (isSideways()) this.onSideways({ detail: true });
     window.addEventListener('tamers:sideways', this.onSideways);
   }
 
@@ -59,12 +65,11 @@ export class BattleViewer {
 
   build() {
     const r = this.o.record;
-    // Upright phones get the tall battle (rival on top, you at the bottom); keep in step with style.css "Tall battle".
+    // Upright phones get taller, narrower halves; keep in step with style.css "Tall battle".
     this.vq = window.matchMedia?.(TALL_BATTLE);
     this.tall = !!this.vq?.matches;
     this.onVq = () => { this.tall = !!this.vq.matches; if (this.lastUnits) this.formation(this.lastUnits); };
     this.vq?.addEventListener?.('change', this.onVq);
-    this.bottom = this.o.me || 'A';                       // your team stands at the bottom (A when watching)
     const field = BATTLEFIELDS_BY_ID[r.cond.battlefield];
     // Full Tamer data (lines, element) even if the caller passed a trimmed object.
     this.tamer = (s) => { const t = this.o.tamers[s]; return t ? { ...TAMERS_BY_ID[t.id], ...t } : null; };
@@ -76,7 +81,7 @@ export class BattleViewer {
       // Name tag under the Tamer: player, "you", Tamer name, and the hidden / sprung trap cards.
       const onField = tamer ? `<div class="ftamer side-${s} el-${tamer.element}" data-ftamer="${s}" data-tip="tamer:${s}" tabindex="0" aria-label="${esc(tamer.name)}">
           <span class="fsay" data-fsay="${s}"></span><span class="bemote" data-emote-side="${s}"></span>
-          <div class="ftamer-body">${this.o.sprite(tamer.id, 'px-ftamer')}</div><div class="ftamer-shadow"></div>
+          <div class="ftamer-body">${this.o.sprite(turned(tamer.id), 'px-ftamer')}</div><div class="ftamer-shadow"></div>
           <div class="ftamer-tag"><span class="tag-name"><b>${esc(this.o.names[s])}</b>${you}</span>
             <span class="tag-tamer">${esc(tamer.name)}</span><span class="btraps" data-traps="${s}"></span></div></div>` : '';
       const head = tamer ? '' : `<div class="bside-head"><b>${esc(this.o.names[s])}</b>${you}<span class="btraps" data-traps="${s}"></span></div>`;
@@ -98,7 +103,7 @@ export class BattleViewer {
           <button class="small ghost" data-action="skip">Skip ⏭</button>${fs}
         </span>
       </div>
-      <div class="arena bottom-${this.bottom}">${side('A')}<div class="vs-mark">VS</div>${side('B')}</div>
+      <div class="arena">${side('A')}<div class="vs-mark">VS</div>${side('B')}</div>
       <div class="banner" data-banner></div>
       <div class="pako-stage" data-pako><span class="face">${this.o.sprite('pako', 'px-pako')}</span><span class="bubble"></span></div>
     </div>
@@ -113,7 +118,7 @@ export class BattleViewer {
       el.dataset.tip = `beast:${u.uid}`;
       el.innerHTML = `<div class="bstatus"></div>
         <div class="bhud"><span class="batk"></span><div class="bhp"><div></div></div></div>
-        <div class="bsprite">${this.o.sprite(u.cardId, 'px-battle')}</div>
+        <div class="bsprite">${this.o.sprite(turned(u.cardId), 'px-battle')}</div>
         <div class="bname">${esc(u.name)}</div>
         <div class="bstats"></div>`;
       this.q(`[data-line="${u.side}"]`).appendChild(el);
@@ -126,7 +131,11 @@ export class BattleViewer {
     if (!this.reduced) preloadTrapFx([...(this.o.record.lineups[r.a]?.spells || []), ...(this.o.record.lineups[r.b]?.spells || [])]);
     this.fired = { A: [], B: [] };
     this.drawTraps();
+    const arena = this.q('.arena');                       // straight to their places, no slide-in from the edge
+    arena.classList.add('placing');
     this.applyUnits(first);
+    void arena.offsetWidth;
+    arena.classList.remove('placing');
     this.setSpeed(this.speed);
   }
 
@@ -182,29 +191,30 @@ export class BattleViewer {
     }
   }
 
-  // Tall battle (upright phones): each team fills its half of the screen, front slot nearest the middle line,
-  // each next slot a step towards the back edge, zigzagging across two columns (three when it gets crowded).
-  // The Tamer keeps the strip along the back edge. Lower on screen draws in front.
+  // Tall battle (upright phones): still left vs right, but each half is narrow and high. The front slot stands
+  // nearest the middle and each next slot one step further back, cycling through rows (middle, top, bottom), so
+  // beasts in the same row never overlap. The Tamer keeps the top outer corner. Lower on screen draws in front.
   tallFormation(units) {
     for (const s of ['A', 'B']) {
-      const line = this.q(`[data-line="${s}"]`);
-      const H = line?.clientHeight || 0;
+      const H = this.q(`[data-line="${s}"]`)?.clientHeight || 0;
       const alive = units.filter((u) => u.side === s && u.alive);
       const n = alive.length;
-      const bottom = s === this.bottom;
-      const unitH = this.els[alive[0]?.uid]?.offsetHeight || 84;
-      const back = this.o.tamers[s] ? 66 : 8;            // the Tamer's strip at the back edge
-      const room = Math.max(0, H - back - 6 - unitH);
-      const step = n > 1 ? Math.min(62, room / (n - 1)) : 0;
-      const cols = step * 2 >= unitH * 0.9 ? [30, 70] : [20, 50, 80];
+      const unitH = this.els[alive[0]?.uid]?.offsetHeight || 100;
+      const order = n > 6 ? [1, 2, 0, 3] : [1, 0, 2];      // row of each slot in turn, 0 = top
+      const top = this.o.tamers[s] ? 96 : 8;               // the Tamer's corner
+      const room = Math.max(0, H - top - 44 - unitH);      // 44: Pako's corner at the bottom
+      const gap = Math.min(150, room / (order.length - 1));
+      const y0 = top + (room - gap * (order.length - 1)) * 0.8;   // low, so everyone stands on the ground
+      const step = Math.min(18, 61 / Math.max(1, n - 1));  // % of the half
       alive.forEach((u, i) => {
         const el = this.els[u.uid];
         if (!el) return;
-        const y = bottom ? 6 + i * step : H - 6 - unitH - i * step;
+        const fromMiddle = 20 + i * step;
+        const row = order[i % order.length];
         el.dataset.slot = i;
-        el.style.setProperty('--x', `${cols[i % cols.length]}%`);
-        el.style.setProperty('--y', `${Math.round(y)}px`);
-        el.style.setProperty('--z', bottom ? 10 + i : 20 - i);
+        el.style.setProperty('--x', `${s === 'A' ? 100 - fromMiddle : fromMiddle}%`);
+        el.style.setProperty('--y', `${Math.round(y0 + row * gap)}px`);
+        el.style.setProperty('--z', 2 + row);
       });
     }
   }
@@ -632,7 +642,7 @@ export class BattleViewer {
     const front = (s) => alive(s).sort((a, b) => (a.dataset.slot ?? 9) - (b.dataset.slot ?? 9))[0];
     const onBeast = (el) => {
       const img = el?.querySelector('.bsprite img');
-      return img && { spriteEl: img, spriteId: el.dataset.card, mirrored: this.sideOf[el.dataset.uid] === 'A' };
+      return img && { spriteEl: img, spriteId: turned(el.dataset.card), mirrored: this.sideOf[el.dataset.uid] === 'A' };
     };
     let place = null; let side = e.side;
     if (cfg.at === 'unit') place = onBeast(this.sideOf[e.unit] === e.side ? this.els[e.unit] : front(e.side));
@@ -667,7 +677,7 @@ export class BattleViewer {
     if (!caster || !t || !img) { land(); return; }
     const token = this.token;
     this.tamerCast(e.side, TRAP_FX[e.spell].opts.palette);
-    playCastFx(layer, e.spell, { spriteEl: img, spriteId: t.id, mirrored: false }, e.side, rate, () => {
+    playCastFx(layer, e.spell, { spriteEl: img, spriteId: turned(t.id), mirrored: e.side === 'A' }, e.side, rate, () => {
       if (this.token !== token || this.done) return;
       const to = hold || this.q(`[data-line="${cfg.at === 'enemies' ? other : e.side}"]`);
       const fly = Math.max(220, 420 / this.speed);
@@ -684,12 +694,8 @@ export class BattleViewer {
     f.style.setProperty('--cast', pal?.[5] || '#ffcf5a');
     f.classList.add('casting');
     const ms = Math.max(420, 900 / this.speed);
-    // Tall battle: rear back away from the middle line, then thrust towards it (up for the bottom team).
-    const up = side === this.bottom ? -1 : 1;
-    const keys = this.tall
-      ? [`translate(0, ${-5 * up}px) scale(1.04, .94)`, `translate(0, ${9 * up}px) scale(.96, 1.07)`, `translate(0, ${4 * up}px)`]
-      : [`translate(${-4 * dir}px, 2px) rotate(${-8 * dir}deg) scale(.96, 1.04)`, `translate(${7 * dir}px, -6px) rotate(${10 * dir}deg) scale(1.06, .96)`,
-        `translate(${4 * dir}px, -3px) rotate(${5 * dir}deg)`];
+    const keys = [`translate(${-4 * dir}px, 2px) rotate(${-8 * dir}deg) scale(.96, 1.04)`, `translate(${7 * dir}px, -6px) rotate(${10 * dir}deg) scale(1.06, .96)`,
+      `translate(${4 * dir}px, -3px) rotate(${5 * dir}deg)`];
     b.animate([
       { transform: 'none', easing: 'ease-out' },
       { transform: keys[0], offset: 0.25, easing: 'cubic-bezier(.2,1.6,.4,1)' },
@@ -738,7 +744,7 @@ export class BattleViewer {
     stage.querySelector('.cutin')?.remove();
     const c = document.createElement('div');
     c.className = `cutin side-${side} el-${t.element}`;
-    c.innerHTML = `<div class="cutin-band"><div class="cutin-art">${this.o.sprite(t.id, 'px-cutin')}</div>
+    c.innerHTML = `<div class="cutin-band"><div class="cutin-art">${this.o.sprite(turned(t.id), 'px-cutin')}</div>
       <div class="cutin-text"><b>🌟 ${esc(move)}!</b><small>${esc(t.name)} · ${esc(this.o.names[side])}</small><i>“${esc(t.intro || '')}”</i></div></div>`;
     stage.appendChild(c);
     const dir = side === 'A' ? -1 : 1;

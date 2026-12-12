@@ -2,10 +2,13 @@
 // - Full screen (hides the browser's address bar): Android browsers allow it on request; iPhones don't
 //   let pages do this, so there the ⛶ button never shows. Players get full screen there by adding the
 //   game to the Home Screen (see manifest.webmanifest, which also asks for portrait).
-// - Portrait only: in full screen or the home-screen app, phones play upright. Android lets us lock
-//   the orientation; iPhones don't, so holding the phone sideways there shows a "turn your phone upright"
-//   screen (and any battle pauses, via the 'tamers:sideways' event).
+// - Portrait only: battles (anywhere), and everything in full screen or the home-screen app, play upright on
+//   phones. Android lets us lock the orientation in full screen; everywhere else, holding the phone sideways
+//   shows a "turn your phone upright" screen (and any battle pauses, via the 'tamers:sideways' event).
 // Any element with data-action="fullscreen" toggles full screen: the ⛶ in the top bar and in battles.
+
+// Is the "turn your phone upright" screen up right now?
+export const isSideways = () => wasSideways;
 
 // Already running as a home-screen app (or full screen)? Then there's nothing to toggle.
 export const inAppMode = () => window.matchMedia?.('(display-mode: fullscreen), (display-mode: standalone)').matches
@@ -41,11 +44,12 @@ function sync() {
   syncGuard();
 }
 
-// Portrait guard: shown (by CSS) on sideways phones while in full screen / app mode.
+// Portrait guard: shown (by CSS) on sideways phones during a battle, or any time in full screen / app mode.
 let wasSideways = false;
 function syncGuard() {
-  document.documentElement.classList.toggle('fs-mode', fsMode());
-  const sideways = fsMode() && !!sidewaysPhone?.matches;
+  const uprightOnly = fsMode() || document.body.classList.contains('in-battle');
+  document.documentElement.classList.toggle('upright-only', uprightOnly);
+  const sideways = uprightOnly && !!sidewaysPhone?.matches;
   if (sideways !== wasSideways) {
     wasSideways = sideways;
     window.dispatchEvent(new CustomEvent('tamers:sideways', { detail: sideways }));
@@ -60,6 +64,7 @@ export function installFullscreen() {
   document.body.appendChild(guard);
   sidewaysPhone?.addEventListener?.('change', syncGuard);
   document.addEventListener('fullscreenchange', sync);
+  new MutationObserver(syncGuard).observe(document.body, { attributeFilter: ['class'] });   // a battle starts or ends
   if (inAppMode()) lockPortrait();        // installed app on Android: lock right away
   if (!canFullscreen()) document.querySelectorAll('[data-action="fullscreen"]').forEach((b) => b.remove());
   else document.addEventListener('click', (ev) => { if (ev.target.closest('[data-action="fullscreen"]')) toggleFullscreen(); });
