@@ -337,6 +337,7 @@ test('end to end over WebSocket: create, join, start, and timers finish the game
     assert.equal((await fetch(`http://localhost:${srv.port}/replay.html`)).status, 200);
     assert.equal((await fetch(`http://localhost:${srv.port}/SPEC.md`)).status, 404);
     assert.equal((await fetch(`http://localhost:${srv.port}/howto.html`)).status, 200);
+    assert.equal((await fetch(`http://localhost:${srv.port}/about.html`)).status, 200);
     const mf = await fetch(`http://localhost:${srv.port}/manifest.webmanifest`);
     assert.match(mf.headers.get('content-type'), /manifest\+json/);
     assert.equal((await mf.json()).display, 'fullscreen');

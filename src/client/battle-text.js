@@ -6,10 +6,11 @@ import { ATTACK_ICONS } from '../shared/data/cards.js';
 
 export const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-export function abilityBadge(id, small = false) {
+// title: the browser's own hint. Leave it out where a hover card already explains the ability.
+export function abilityBadge(id, small = false, title = true) {
   const a = ABILITIES[id];
   if (!a) return '';
-  return `<span class="ab tier-${a.tier} ${small ? 'small' : ''}" title="${esc(a.name)}: ${esc(a.text)}">${a.icon}</span>`;
+  return `<span class="ab tier-${a.tier} ${small ? 'small' : ''}"${title ? ` title="${esc(a.name)}: ${esc(a.text)}"` : ''}>${a.icon}</span>`;
 }
 
 // What a name in the log stands for, as a hover card key (battle-view tipHtml): trap, signature move or ability.
@@ -68,6 +69,19 @@ export function describe(e, names) {
   }
 }
 
+// The attack order bar: how each beast in this round's order looks. `at` is the place of the beast acting now
+// (-1 before the first turn, order.length after the last) and `skips` is true while it loses that turn to a stun.
+// States: fainted | now | done | stunned (it will lose its turn) | wait.
+export function turnStates(order, units, at = -1, skips = false) {
+  const byId = new Map(units.map((u) => [u.uid, u]));
+  return order.map((uid, i) => {
+    const u = byId.get(uid);
+    if (!u || !u.alive) return { uid, state: 'fainted', dazed: false };
+    const state = i === at ? 'now' : i < at ? 'done' : u.stunned ? 'stunned' : 'wait';
+    return { uid, state, dazed: state === 'stunned' || (state === 'now' && skips) };
+  });
+}
+
 // The bar over a beast: one section per point of max health. Armor takes hits first, so it darkens the
 // filled sections from the right, where the bar empties.
 export function barSections({ health, maxHealth, armor = 0 }) {
@@ -75,3 +89,10 @@ export function barSections({ health, maxHealth, armor = 0 }) {
   const light = Math.max(0, full - Math.max(0, armor));
   return Array.from({ length: maxHealth }, (_, k) => (k < light ? 'light' : k < full ? 'dark' : 'empty'));
 }
+
+// Where place i (0 = the front) stands, in battles and on the lineup page: a triangle with 1 in the first row,
+// 3 and 2 in the second and 4, 5, 6 in the third. The order zigzags, so the next place is always a short step away.
+// row: 0 (nearest the rival) to 2. col: places to the right of the middle (to the left for the rival's team).
+const TRIANGLE = [[0, 0], [1, 0.5], [1, -0.5], [2, -1], [2, 0], [2, 1]];
+export const lineSpot = (i) => ({ row: TRIANGLE[i][0], col: TRIANGLE[i][1] });
+export const lineRows = (n) => (n < 2 ? 1 : n < 4 ? 2 : 3);      // how many rows n beasts and traps take

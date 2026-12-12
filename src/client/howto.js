@@ -29,14 +29,15 @@ const steps = [
   ['🧑‍🎤', 'Pick your Tamer', `You’re dealt ${T.TAMERS_DEALT} Tamers and keep 1. Your Tamer gives your team a passive bonus, a signature move in battle, a one-time draft perk, and an element: cards of that element cost 1 less mana (affinity).`],
   ['🗺️', 'See the bracket', `${T.PLAYERS} players: two semifinals, then the final. You see your semifinal rival before the draft, so you can draft to beat them.`],
   ['🎁', 'Draft your team', `Everyone opens a pack of ${T.PACK.common} commons, ${T.PACK.rare} rares and ${T.PACK.epic} epic (${pct(T.LEGENDARY_UPGRADE)} chance it’s a legendary). Keep 1 card and pass the rest along. Repeat until you have ${T.PICKS_PER_PLAYER} cards.`],
-  ['📋', 'Build a lineup', `Each match rolls a mana cap (${T.MANA_CAP_MIN}–${T.MANA_CAP_MAX} 💎, usually near the middle) and a Battlefield. Fill up to ${T.MAX_LINEUP} slots with monsters and hidden Trap Spells, within the cap. Order matters: slot 1 is the front.`],
-  ['⚔️', 'Watch the battle', 'Battles play out on their own. Speed up with 2×, or skip to the end.'],
+  ['📋', 'Build a lineup', `Each match rolls a mana cap (${T.MANA_CAP_MIN}–${T.MANA_CAP_MAX} 💎, usually near the middle) and a Battlefield. Fill up to ${T.MAX_LINEUP} slots with monsters and hidden Trap Spells, within the cap. Order matters: slot 1 is the front. Point at a beast (or hold a finger on it) to see what it can do. Not sure? Suggest picks a team for you.`],
+  ['⚔️', 'Watch the battle', 'Battles play out on their own. The 1× button changes the speed (1×, 2×, ½×), ⏸ pauses and ⏭ skips to the end. Pako calls out each move.'],
   ['🎁', 'Spoils of Victory', `The winner looks at ${T.SPOILS_OFFER} random cards from the loser’s team and keeps a copy of 1.`],
   ['🏆', 'The final', 'The two semifinal winners battle for the Sparkle Cup. You can re-order your lineup for the new mana cap and Battlefield.'],
 ];
 
 const battleRules = [
   ['⚡', 'Turn order', 'Faster monsters act first. Ties go to the higher rarity, then to luck.'],
+  ['🔢', 'Attack order bar', 'The faces along the bottom of a battle show who acts when, from left to right, next to the round number. The glowing one is acting now and faded ones have had their turn. 💫 will lose its turn, ✕ has fainted. Pink is your team. Each round gets a new order.'],
   [ATTACK_ICONS.melee, 'Melee', 'Attacks only from the front (slot 1), unless it has Reach (slot 2) or Sneak.'],
   [ATTACK_ICONS.ranged, 'Ranged', `Can’t attack from the front slot. Steady aim: misses only ${pct(T.BASE_MISS)} of the time.`],
   [ATTACK_ICONS.magic, 'Magic', 'Always hits and ignores armor, going straight to health.'],
@@ -108,7 +109,7 @@ function render() {
     </section>
 
     <p class="version muted small center">Booster Pack Tamers · version ${VERSION}</p>
-    <div class="actions center"><a class="button" href="./">▶ Play now</a></div>
+    <div class="actions center"><a class="button" href="./">▶ Play now</a> <a class="button ghost" href="about.html">About &amp; privacy</a></div>
   </div>`;
 }
 

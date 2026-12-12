@@ -236,3 +236,39 @@ test('validateLineup: ownership, slots, mana, Battlefield limits, spellbook', ()
   const sunny = TAMERS_BY_ID['sunny-shield'];
   assert.equal(validateLineup({ monsters: ['p3'], spells: ['fireworks'] }, pool, { ...opts, tamer: sunny, spellElement: 'fire' }).ok, true);
 });
+
+// ---------- attack order (the bar under the battle) ----------
+
+test('each round announces its order once, and the beasts act exactly in that order', () => {
+  const all = Object.values(CARDS_BY_ID); const tamers = Object.values(TAMERS_BY_ID);
+  const fields = ['sunny', 'swamp', 'cave', 'onsen', 'hailstorm'];
+  const seen = new Set();
+  seeds(120, (s) => {
+    const pick = (k) => Array.from({ length: 6 }, (_, i) => all[(s * 7 + i * 11 + k * 5) % all.length]);
+    const battlefield = fields[s % fields.length];
+    const res = simulate(team(pick(0), tamers[s % 12]), team(pick(1), tamers[(s * 5 + 1) % 12]), { seed: s, battlefield });
+    let order = null; let at = -1; let round = 0; let units = res.log[0].units;
+    for (const e of res.log) {
+      seen.add(e.type === 'unique' ? e.ability : e.type);
+      if (e.type === 'round') { assert.equal(e.round, round + 1); round = e.round; order = null; }
+      if (e.type === 'order') {
+        assert.equal(order, null); assert.equal(e.round, round);
+        order = e.order; at = -1;
+        const now = new Map(e.units.map((u) => [u.uid, u]));
+        assert.deepEqual([...order].sort(), e.units.filter((u) => u.alive).map((u) => u.uid).sort());
+        const speeds = order.map((uid) => now.get(uid).speed);
+        speeds.slice(1).forEach((v, i) => assert.ok(battlefield === 'swamp' ? v >= speeds[i] : v <= speeds[i]));
+      }
+      if (e.type === 'turn') {
+        const i = order.indexOf(e.unit);
+        assert.ok(i > at);
+        for (const uid of order.slice(at + 1, i)) assert.equal(units.find((u) => u.uid === uid).alive, false);   // only the fainted are passed over
+        at = i;
+      }
+      if (['attack', 'miss'].includes(e.type)) assert.equal(e.attacker, order[at]);
+      if (['nap', 'stunned'].includes(e.type)) assert.equal(e.unit, order[at]);
+      units = e.units || units;
+    }
+  });
+  for (const t of ['faint', 'stunned', 'nap', 'phoenixRebirth', 'miss']) assert.ok(seen.has(t), t);
+});

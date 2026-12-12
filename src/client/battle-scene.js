@@ -155,7 +155,7 @@ export class BattleScene {
     return el;
   }
 
-  // Called by the viewer's formation: `spot(i)` gives the place of beast i. Cards lie where the beasts' feet are.
+  // Called by the viewer's formation: `spot(i)` gives the place of beast i. Cards lie at the beasts' feet, clear of the health bars in the next row.
   layout(s, spot) {
     this.spots = { ...this.spots, [s]: spot };
     for (const el of this.v.c.querySelectorAll(`[data-line="${s}"] .fcard`)) this.place(s, el, el.place);
@@ -167,7 +167,7 @@ export class BattleScene {
     const sprite = this.v.q(`[data-line="${s}"] .bunit .bsprite`);
     const { x, y } = spot(place);
     el.style.left = `${x}%`;
-    el.style.top = `${Math.round(y + (sprite ? sprite.offsetTop + sprite.offsetHeight * 0.95 : 60))}px`;
+    el.style.top = `${Math.round(y + (sprite ? sprite.offsetTop + sprite.offsetHeight * (this.v.isLeft(s) ? 0.84 : 0.72) : 60))}px`;
   }
 
   // The set trap cards. They can be looked at like the old trap icons: yours are told, the rival's stay a secret.
@@ -312,7 +312,7 @@ export class BattleScene {
     const t = v.tamer(s);
     if (v.reduced || !t) return true;
     v.spotlight();
-    v.say({ text: v.o.me === s ? 'You win! 🎉' : `${v.o.names[s]} wins! 🎉`, side: s });
+    v.say({ text: v.o.me === s ? 'You win! 🎉' : `${v.o.names[s]} wins! 🎉`, side: s }, true);
     if (!(await v.sleep(350 / v.speed))) return false;
     return this.talk(s, t.win, { title: '🏆 Winner!', ms: 2100, quiet: false });
   }

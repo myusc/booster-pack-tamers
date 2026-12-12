@@ -8,21 +8,25 @@ import { PORTRAITS, PORTRAIT_SIZE } from './tamers-portraits.js';
 import { CARDS_FIELD, CARD_SIZE } from './cards.js';
 import { face } from './kit.js';
 
-// Small UI sprites (Pako the mascot, pixel stars, sparkles, rarity gems).
-export const ICONS = {
-  pako: {
-    size: 32,
-    pal: { b: '#ff9ac8', a: '#d8dce8', c: '#ffd0e6', d: '#c8508a', g: '#ffe36e' },
-    draw: (p) => {
-      p.both((q) => { q.ellipse(4.8, 17, 2, 2.8, 'b'); q.ellipse(11.5, 30, 2.4, 1.3, 'd'); });
-      p.rect(7, 5, 18, 23, 'b');
-      p.rect(7, 2.5, 18, 3, 'a'); p.rect(7, 26.5, 18, 3, 'a');
-      for (let x = 7; x < 25; x += 2) { p.dot(x, 2, null); p.dot(x + 1, 29, null); }
-      p.poly([[7, 22], [25, 9], [25, 13], [7, 26]], 'c', ['b']);
-      p.stamp(['..g..', '.ggg.', 'ggggg', '.g.g.'], 18, 20);
-      face(p, { y: 10, dx: 3.5, mouth: 'open', my: 15, by: 14, bdx: 6 });
-    },
+// Pako the mascot: 'pako' has his mouth open, 'pako-rest' closed (he announces the battle with both).
+const pakoIcon = (mouth) => ({
+  size: 32,
+  pal: { b: '#ff9ac8', a: '#d8dce8', c: '#ffd0e6', d: '#c8508a', g: '#ffe36e' },
+  draw: (p) => {
+    p.both((q) => { q.ellipse(4.8, 17, 2, 2.8, 'b'); q.ellipse(11.5, 30, 2.4, 1.3, 'd'); });
+    p.rect(7, 5, 18, 23, 'b');
+    p.rect(7, 2.5, 18, 3, 'a'); p.rect(7, 26.5, 18, 3, 'a');
+    for (let x = 7; x < 25; x += 2) { p.dot(x, 2, null); p.dot(x + 1, 29, null); }
+    p.poly([[7, 22], [25, 9], [25, 13], [7, 26]], 'c', ['b']);
+    p.stamp(['..g..', '.ggg.', 'ggggg', '.g.g.'], 18, 20);
+    face(p, { y: 10, dx: 3.5, mouth, my: 15, by: 14, bdx: 6 });
   },
+});
+
+// Small UI sprites (Pako, pixel stars, sparkles, rarity gems).
+export const ICONS = {
+  pako: pakoIcon('open'),
+  'pako-rest': pakoIcon('smile'),
   // The Sparkle Cup (tournament bracket)
   cup: {
     size: 24, pal: { y: '#ffcf3f', h: '#fff1a8', d: '#d18a22', s: '#ff7eb6' },

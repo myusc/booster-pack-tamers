@@ -316,7 +316,7 @@
    - Pako's speech bubbles as the narrator.
    - (Removed in v0.15) Emote stickers players can send: 4 cute reactions (cheer, cry, shock, heart), rate-limited.
    - A confetti-and-crown Champion screen.
-   Screens: Lobby, Tamer Pick, Draft (pack fan, pick timer, my-pool strip), Lineup Builder (drag to order, mana meter), Battle Viewer (replays the battle log with animations and 1×/2×/skip speeds), Bracket view, and a Results/Champion screen. Also covers mobile-friendly layout and accessibility notes.
+   Screens: Lobby, Tamer Pick, Draft (pack fan, pick timer, my-pool strip), Lineup Builder (drag to order, mana meter), Battle Viewer (replays the battle log with animations, ½×/1×/2× speeds and skip), Bracket view, and a Results/Champion screen. Also covers mobile-friendly layout and accessibility notes.
 10. **Technical architecture**:
     - Server: Node + `ws`. The server holds authoritative room state and runs the phase state machine `LOBBY → TAMER_PICK → BRACKET_REVEAL → DRAFT → MATCH(n){LINEUP → BATTLE → SPOILS} → DONE`.
     - Client: vanilla JS/HTML/CSS.
@@ -477,10 +477,10 @@ The tables above are the **starting design**. After the M2 balance pass, the liv
   - Bracket reveal: 15s.
   - Draft picks: 30s, shrinking by 3s each pick, never below 12s.
   - After-draft perk: 20s.
-  - Lineup: 60s.
+  - Lineup: 90s (it starts empty).
   - Spoils: 20s.
   - Watching a battle: 120s backstop.
-  - When time runs out, the defaults are a random Tamer, the highest-rarity card, the bot lineup, and the highest-rarity Spoils card.
+  - When time runs out, the defaults are a random Tamer, the highest-rarity card, the bot lineup (your own picks come first, see "Lineup page"), and the highest-rarity Spoils card.
   - `TIMER_SCALE` speeds the timers up for testing.
 - **Hidden information**: each player gets their own view.
   - Never sent: other players' packs, pools, dealt Tamers, lineups before the battle, Spoils offers, and Dark Pact peeks.
@@ -521,10 +521,9 @@ The tables above are the **starting design**. After the M2 balance pass, the liv
 - If a state update arrives during playback, the viewer keeps playing (it is not rebuilt).
 
 **Pako lines** (`src/client/pako-lines.js`). Pako has lines for these moments:
-- battle start, and the rival reveal ("So Ben brought Griffin Cub… kowai~!"), using the rival's highest-rarity monster as soon as the battle shows it;
-- the first signature, trap, first faint, first big hit (5 or more), legendary unique, Phoenix Feather survive, and sudden death;
-- win and lose;
-- a legendary in the current draft pack.
+- the end of a battle: you win, you lose, or someone else wins (second line of the message box);
+- a draft pick, and a legendary in the current draft pack.
+During the battle he only announces what happens (see "Pako the announcer").
 Draft-screen lines are chosen by pick number, so the line doesn't flicker when the screen re-renders.
 
 **Lineup Builder drag and drop** (`src/client/drag.js`) uses pointer events, so mouse, pen and touch all work:
@@ -631,7 +630,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
   - Each scene combines a stepped and dithered sky, hills or rooms, and props: trees, bookshelves, crystals, lanterns, a torii gate, a picnic blanket, a hot spring, a rainbow, spotlights and more.
   - The ground uses perspective stripes.
   - Scenes are seeded, so each one always looks the same. They are cached as data URLs and shown behind the stage with `background-size: cover` and pixelated scaling.
-- **Ground shadows**: every monster has a soft two-tone oval under its feet. It pulses with the idle bob and fades out when the monster faints.
+- **Ground shadows**: every monster stands on a dark oval with a ring in its team's colour: pink for your team (on the left in replays), purple for the rival's. The ring keeps its colour the whole battle, also while the other beasts dim for an attack. It pulses with the idle bob and fades out when the monster faints.
 
 ## Appendix: M7 implementation notes (share + launch)
 
@@ -716,6 +715,11 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - Card and Tamer markup moved to `src/client/card-html.js`, shared by the game and this page.
 - Linked from the main menu and the end of a replay. The server serves it publicly, and the Dockerfile copies it.
 
+**About & Privacy** (`about.html`, `src/client/about.js`)
+- What the game is, privacy in short, what is saved on the device, what the server keeps and logs, what shared links hold, who made it ("Made by Ken (from San Diego)"), credits and copyright.
+- The text is plain HTML, readable without JavaScript. It must stay true: change it, and its date, in the same commit as any change to what the game stores, sends or logs.
+- Linked from the bottom of the main menu and the end of How to Play.
+
 ## Appendix: home-screen app, full screen, Tamer pick layout
 
 **Home-screen app**
@@ -743,14 +747,14 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 
 **Colours: the Sparkle Cup night everywhere** (`:root` in style.css)
 - Every page, pop-up, the battle's surroundings, the replay page and How to Play share one dark palette: night-purple page, darker boxes, white text, lilac for quieter text, gold for titles and what matters.
-- **Things that stay light** get the old light palette back in one rule: beast and Tamer cards, the field's name tags and health bars, cut-ins and QR codes (dark on white so phones can scan them).
+- **Things that stay light** get the old light palette back in one rule: beast and Tamer cards, the battle's name tags and health bars, cut-ins and QR codes (dark on white so phones can scan them).
 - Buttons and badges with white text use `--btn`, a deeper pink than `--pink`, so they can be read. All normal text has a contrast of at least 4.5 to 1.
 - **Pop-ups** (sound, share, replay link, bracket) are night-sky cards with a gold title and gold corners (`posterCorners`). The bracket keeps only its own border. Short messages have a gold edge.
 - **How to Play:** gold title and headings, dark boxes, a dark menu that stays at the top, and the chosen element filter in gold.
 
 **Main menu: the same poster** (`renderTitle` in main.js, `.menu` in style.css)
 - The whole panel is the night sky with the glowing border, the pixel trophy and a gold "Booster Pack Tamers" title.
-- All 12 Tamers show as close-ups in frames glowing in their element's colour: six on each side on computers, a row above and a row below the menu on tablets and upright phones, two rows on the left on sideways phones. They pop in once per visit; not with reduced motion.
+- All 12 Tamers show in element pairs (male on the left, female on the right) as close-ups in frames glowing in their element's colour: six on each side on computers, a row above and a row below the menu on tablets and upright phones, two rows on the left on sideways phones. They pop in once per visit; not with reduced motion.
 - "Play with friends" and "Practice" are gold-framed boxes like the Final box. It fits phones without scrolling; Pako's greeting is dropped on short phones.
 
 **Lobby, after-draft perk, Spoils, champion and waiting pages: the same poster** (`.poster-page` in style.css)
@@ -799,7 +803,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 
 **Tamers in battle**
 - The Tamers no longer stand on the field: they speak in cut-ins (see "The battle scene"). The space went to bigger beasts and more centred teams.
-- **Name tag** (`.ptag`): one thin line behind each team (rival top right, you bottom left) with the player, a "you" badge and the Tamer's name. It opens the Tamer's hover card. The winner's tag turns gold with a 🏆. In the old wide battle it also holds the 🪤 trap icons.
+- **Name tags** (`.ptag`): both sit on one line (`.duo`) on the top edge of the message box, yours on the left ("You") and the rival's on the right, each with the Tamer's round face. They open the Tamer's hover card, which has both names. The winner's tag turns gold with a 🏆. In the old wide battle each tag is behind its team, with the player, a "you" badge, the Tamer's name and the 🪤 trap icons (`placeTags()` moves them when the window changes).
 - **Signature cut-in** (now a talking close-up, see "The battle scene"): when a signature fires, a band in the Tamer's element colour slides in from their side, holds, then slides out. It shows the Tamer at 112px, the move name and their `intro` catchphrase. It respects speed and Skip. With reduced motion, the old banner shows instead.
 - Replays get all of this too (same `BattleViewer`).
 
@@ -862,13 +866,15 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - **Battles are portrait only on phones**, in a browser tab too. Held sideways, the phone shows a "Turn your phone upright" screen (`.rotate-guard`) and the battle pauses (`tamers:sideways` event). It carries on by itself once the phone is upright, unless you had paused it. In full screen or the home-screen app, the same screen covers the menus too (iPhones can't lock orientation).
 - **Tall battle** on every screen, phones and computers alike (`TALL_BATTLE` in battle-view.js, the same media query in style.css). Only windows 500px tall or less that are wider than tall keep the old wide layout:
   - **Diagonal face-off:** your team stands at the bottom left and a bit bigger, the rival's at the top right and a bit smaller. The backdrop is zoomed in so both teams stand on its ground.
-  - `tallFormation()` gives each team a front row (places 1, 2, 3, nearest the rival) and a back row (4, 5, 6), half a place to the side so nobody is hidden. The order reads straight across: yours from right to left, the rival's from left to right, so each front beast leads towards the other side. When a beast faints, only place 4 changes rows. Three beasts or fewer stand in one centred row. Each Tamer keeps their outer corner.
-  - **Place in line:** every beast wears its current number (`.bpos`) on a diamond in its rarity's colour: grey, blue, purple or gold. The front one's diamond is bigger with a white edge, and it stands on a coloured ring, pink for your team and purple for the rival's. The numbers move up when a beast faints.
+  - `tallFormation()` gives each team a triangle, point to point (`lineSpot()` in battle-text.js, shared with the lineup page): 1 in the first row (nearest the rival), 3 and 2 in the second, 4, 5 and 6 in the third. The order zigzags, so when a beast faints everyone takes one short step along the line. Your triangle is at the bottom left and the rival's, mirrored, at the top right. The two front beasts stand side by side in the middle row, yours on the left. Three beasts or fewer make a small triangle in the middle of their ground. Beast sizes (`--sp-near`, `--sp-far` in style.css) follow the height, so the five rows always fit; short windows get slimmer health bars too. Each Tamer keeps their outer corner.
+  - **Place in line:** every beast wears its current number (`.bpos`) on a diamond in its rarity's colour: grey, blue, purple or gold. The front one's diamond is bigger with a white edge. The numbers move up when a beast faints.
   - **Health bar** (`barSections()` in battle-text.js), joined to the diamond: one section per point of max health. Damage empties sections from the right. Armor darkens as many filled sections, from the right, because it takes hits first; if it is more than the health left, all of them are dark. The bar stays green. Poison and stun show in small circles above it. Attack, speed and exact numbers are on the hover card only.
   - **Ground patches** (`src/client/patches.js`): a pixel-art oval under each team, themed per Battlefield (a rug in the library, ice in the hailstorm, a picnic cloth…).
   - **Spotlight:** the beasts in the current move step towards each other and grow, while the others dim (`spotlight()`). With reduced motion they only dim.
-  - **Text line** (`src/client/battle-lines.js`) under the field: "Griffin Cub used Swoop!" and the result, with a pink border for your team and purple for the rival's. Every beast's attack has a name, for flavour only. Other events reuse the battle log's wording.
-  - The top bar takes two rows (chips, then speed buttons). Pako comments from the left edge, between the teams.
+  - **Message box** (`.bmsg`, worded by `src/client/battle-lines.js`) under the field: "Griffin Cub used Swoop!" and the result, with a pink border for your team and purple for the rival's. Every beast's attack has a name, for flavour only. Other events reuse the battle log's wording.
+  - **Pako the announcer** stands at the left in the message box. He hops and opens his mouth for each new line, and jumps higher for signature moves, legendary powers, traps and the win (`say()`). He says nothing of his own until his cheer at the end, and he keeps still with reduced motion. The old wide battle has no message box, so no Pako.
+  - **Attack order bar** (`.order-bar`) at the very bottom: a gold badge with the round, then every beast of the round in the order they act, pink edges for your team and purple for the rival's. The one acting is bigger with a gold glow, those that have acted fade, 💫 marks one that will lose its turn and ✕ one that fainted. Faces keep their places for the whole round and open the beast's card. It follows two engine events, `order` (each round, after round-start traps and poison) and `turn`; neither uses random numbers or shows in the log. `turnStates()` in battle-text.js decides how each face looks.
+  - **Controls** take one row: battlefield, mana, speed, pause, skip, full screen. One button steps the speed from 1× to 2× to ½× (`nextSpeed()`) and lights up when it isn't 1×. The round chip shows only in the old wide battle.
   - Team-wide trap effects land over the middle of the team as it stands. "Front beast" lookups use each beast's slot, not its screen position.
   - Sprites are sized from the stage (`cqw` / `cqh`), and a `ResizeObserver` lines the teams up again when the window changes size.
 - **Computers and tablets** show the same tall field in a frame as tall as the window (`--sh`, `--sw` in style.css, "Battle on computers"):
@@ -897,17 +903,17 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 
 **Around the battle**
 - The panel beside the field is a night-sky poster. `battleTitle()` in `battle-result.js` draws its title row: "Semifinal" or "The Final" in gold, and both Tamers' portraits and names with VS between them.
-- The log, the chips, the speed buttons, the text line and the hover cards are dark. Your side is pink, the rival's purple. The field, beasts and cut-ins keep their own colours.
+- The log, the chips, the buttons, the message box, the attack order bar and the hover cards are dark. Your side is pink, the rival's purple. The field, beasts and cut-ins keep their own colours.
 
 **The battle scene (staged battles)**: `src/client/battle-scene.js`, around the plain playback in `battle-view.js`. Rules, results and replays are unchanged.
 - **Face-off:** your Tamer (side A when watching) opens in a talking cut-in, the rival answers. Lines are in `src/client/tamer-lines.js`: 2 openers, 2 replies and 2 trap lines per Tamer with the rival's name filled in, 8 pairs with their own exchange, and one for two of the same Tamer. They are picked from the battle's seed.
 - **Where cut-ins appear:** the rival's drops in from the top edge and stops over their team (30% down); yours rises from the bottom edge and stops over your team (71% down). They leave the way they came, and the field dims meanwhile. This holds for the face-off, signatures, traps and the winner.
 - **Cards drop:** up to 6 cards per team fall face down onto places 1–6, beasts first, then traps (pink backs for yours, violet for the rival's). Beast cards light up in their element's colour and the beast rises out of the card, head first. Trap cards turn over into the dark trap card and stay put.
-- The opening takes about 6 s at 1×. **A tap on the field** skips it, or hurries any later cut-in along. Skip goes straight to the result. Pause, ½× and 2× apply to everything, also in a background tab.
+- The opening takes about 6 s at 1×. **A tap on the field** skips it, or hurries any later cut-in along. Skip goes straight to the result. Pause and the speed (½×, 1×, 2×) apply to everything, also in a background tab.
 - **Fixed places:** the formation is set by the number of cards at the start, so beasts still move up but never onto a trap card.
 - **A trap springs:** the owner's cut-in, the card flips open in its element's colour, the spell flies out of it to its target, and the card vanishes. Traps that never fire stay on the field. Hidden trap cards look alike and have the same hover card as before (yours is named, the rival's lists what it could be).
 - **Signature moves** use the same cut-in. **The winner** says their `win` line in one before the result card.
-- **Reduced motion:** no cut-ins, drops or rising; the lines show in the text line. Very short windows (old wide battle) get the cut-ins but no cards.
+- **Reduced motion:** no cut-ins, drops or rising; the lines show in the message box. Very short windows (old wide battle) get the cut-ins but no cards.
 - Art: `pixel-art/tamers/portraits.py` (12 front-facing close-ups, 72×64, frames rest / talk / blink), `pixel-art/cards/build.py` (cards, 32×24). Effects: `src/client/pixelfx/fx/cards/` (land, summon, trap-set, trap-open, vanish).
 - `TIMERS.BATTLE_WATCH` is 180 s (was 120 s), because battles got longer.
 
@@ -922,8 +928,13 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - Look: the Sparkle Cup poster (night sky, glowing border). You and your rival face each other at the top with a gold "Line Up!" title (`posterHead`, shared with the pack page), and the battlefield's rule and mana cap sit in a gold-framed box.
 - Beasts on the field are dark tiles glowing in their element's colour. A gold trail shows the order, and the front slot has a gold badge.
 - On phones the Beasts tab shows small tiles (art beside name and stats), so six fit without scrolling. On tablets the drawer sits under the field with six cards in a row. Sideways phones drop the title row.
-- **Field preview:** your team stands on the battlefield's backdrop in its battle formation, facing right. Slot 1 (the front) is nearest the rival, under "<rival> ▶".
-  - The slots use the battle's two rows, read from right to left: 1, 2, 3 on top (the front row) and 4, 5, 6 below.
+- **You pick your own team:** the lineup starts with no beasts, no traps and (for Neutral Tamers) no trap element, in the semifinal and the final. Suggest fills it in with the bot's lineup.
+- **When time runs out online:** about 2.5s before the end, the client keeps your beasts in your order and your traps, fills the free slots with the best beasts that still fit the mana (`completeLineup` in `bots.js`) and sends it. If you picked nothing, or the lineup isn't allowed (for example, over the mana cap), the server plays the bot lineup.
+- **Beast info cards** (`lineup-tips.js`, `beast-tip.js`), on every beast in the drawer (used and banned ones too) and on the field:
+  - Mouse: point at it. Touch: hold a finger on it for 0.4s; the card stays until you tap elsewhere. A hold doesn't count as a tap, and dragging or scrolling closes the card.
+  - It shows the picture, name, animal, element, rarity, your mana cost, the four stats with their names, what each ability does, where it can attack from, and a warning for ⚠️, ⏳ or a 🚫 ban. It shares its look with the battle's hover card.
+- **Field preview:** your team stands on the battlefield's backdrop in its battle formation, facing right. Slot 1 (the front) is at the top, nearest the rival ("<rival> ▲").
+  - The slots make the battle's triangle: 1 at the top, then 3 and 2, then 4, 5 and 6. On a low field (short phones and windows) the beasts are low and wide, with the picture beside the text.
   - **Order trail:** a dotted line joins the slots from last to first (`.lu-trail`), and its dots run towards the front (still with reduced motion). Free slots get a faint line. Slot 1 is labelled "1 Front" and the last beast "Last". A line under the field explains it: "1 Front takes most hits. When it faints, the rest move up."
   - Each beast shows its slot number, sprite, name, attack, health and mana. ⚠️ marks ranged in front and ⏳ marks melee that waits.
   - Free slots: the next one is a "+" box ("+ Tap a beast" when the lineup is empty). Later ones are numbered dots.
@@ -939,6 +950,6 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - **Layouts:**
   - Computers: field and drawer side by side, with the bar under them.
   - Upright phones: field on top, drawer below (it scrolls). Short phones (720px tall or less) get a smaller field and beasts.
-  - Sideways phones: field and drawer side by side, with the slots in two rows.
+  - Sideways phones: field and drawer side by side.
 - The tab and the selected beast are kept in `state.luTab` and `state.luSel`.
 - Checked at 390×780, 360×640, 740×360 and 1200×820. Also checked: tap tools, move, remove, add, traps, the rival tab, drag-to-reorder and Fight.

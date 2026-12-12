@@ -75,7 +75,7 @@ document.addEventListener('click', (ev) => {
   sfx('click');
   const a = el.dataset.action;
   if (a === 'again') { start(); window.scrollTo(0, 0); }
-  if (a === 'speed') viewer?.setSpeed(Number(el.dataset.speed));
+  if (a === 'speed') viewer?.nextSpeed();
   if (a === 'skip') viewer?.skip();
 });
 

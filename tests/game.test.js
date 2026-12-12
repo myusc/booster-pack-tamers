@@ -5,9 +5,9 @@ import { createDraft, applyPicks, cardOf, forge, heavyLifter, tidePool, nextPack
 import { CARDS, CARDS_BY_ID } from '../src/shared/data/cards.js';
 import { TAMERS, TAMERS_BY_ID } from '../src/shared/data/tamers.js';
 import { playBotGame, createGame, botsPickTamers, startDraft, draftRound, rollConditions } from '../src/shared/game.js';
-import { botLineup } from '../src/shared/bots.js';
+import { botLineup, completeLineup } from '../src/shared/bots.js';
 import { validateLineup } from '../src/shared/engine.js';
-import { BATTLEFIELDS } from '../src/shared/data/rules.js';
+import { BATTLEFIELDS, allowedSpells } from '../src/shared/data/rules.js';
 
 const rarity = (inst) => CARDS_BY_ID[inst.id].rarity;
 const plain = Array(4).fill(null);
@@ -151,6 +151,35 @@ test('bot lineups are always legal on every Battlefield', () => {
       }
     }
   }
+});
+
+test('a lineup finished when time runs out keeps the picks in order and is always legal', () => {
+  let filled = 0;
+  for (let s = 1; s <= 36; s++) {
+    const g = createGame(s, 'x', 0);
+    botsPickTamers(g);
+    startDraft(g);
+    while (!g.draft.done) draftRound(g);
+    const tamer = TAMERS[s % TAMERS.length];
+    const pool = g.draft.picks[0];
+    const cards = pool.map((inst) => ({ iid: inst.iid, card: cardOf(inst) }));
+    for (const b of BATTLEFIELDS) {
+      const opts = { tamer, affinity: tamer.element, manaCap: 12 + (s % 19), battlefield: b.id, spellElement: null };
+      for (const n of [0, 1, 2, 3]) {
+        const trap = allowedSpells(tamer, null)[0];
+        const mine = { monsters: (n ? pool.slice(-n) : []).map((x) => x.iid), spells: s % 2 ? [trap.id] : [], spellElement: null };
+        if (n && !validateLineup(mine, cards, opts).ok) continue;       // the page doesn't send those
+        const before = structuredClone(mine);
+        const l = completeLineup(pool, opts, mine);
+        assert.deepEqual(mine, before, 'the picks are not changed');
+        assert.deepEqual(l.monsters.slice(0, mine.monsters.length), mine.monsters);
+        assert.deepEqual(l.spells, mine.spells);
+        if (l.monsters.length > mine.monsters.length) filled++;
+        if (l.monsters.length) assert.ok(validateLineup(l, cards, opts).ok, `${s} ${b.id}: ${validateLineup(l, cards, opts).error}`);
+      }
+    }
+  }
+  assert.ok(filled > 100, `free slots get filled (${filled})`);
 });
 
 test('full bot games: champion, spoils, deterministic', () => {

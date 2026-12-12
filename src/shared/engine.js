@@ -491,10 +491,13 @@ export function simulate(teamA, teamB, { seed = 1, battlefield = 'sunny', snapsh
       .sort((x, y) => dir * (stat(y.u, 'speed') - stat(x.u, 'speed'))
         || (RARITY_RANK[y.u.rarity] - RARITY_RANK[x.u.rarity]) || (x.tie - y.tie))
       .map((x) => x.u);
+    emit({ type: 'order', round, order: order.map((u) => u.uid) });      // for the attack order bar; the log text skips both
 
     for (const u of order) {
       if (winner) break;
-      if (u.alive) takeTurn(u);
+      if (!u.alive) continue;
+      emit({ type: 'turn', round, unit: u.uid });
+      takeTurn(u);
     }
     if (winner) break;
 

@@ -4,7 +4,7 @@ WORKDIR /app
 COPY package.json ./
 COPY server ./server
 COPY src ./src
-COPY index.html replay.html howto.html manifest.webmanifest ./
+COPY index.html replay.html howto.html about.html manifest.webmanifest ./
 COPY icons ./icons
 ENV NODE_ENV=production PORT=8080
 EXPOSE 8080

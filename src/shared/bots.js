@@ -2,7 +2,7 @@
 import { effectiveMana, cardAllowedOn } from './engine.js';
 import { RARITY_RANK, TUNING } from './tuning.js';
 import { CARDS_BY_ID } from './data/cards.js';
-import { allowedSpells, setBonusElement } from './data/rules.js';
+import { SPELLS_BY_ID, allowedSpells, setBonusElement } from './data/rules.js';
 import { cardOf } from './draft.js';
 
 const ABILITY_VALUE = {
@@ -86,23 +86,41 @@ export function mostCommonElement(pool, skipNeutral = true) {
 const SPELL_PRIORITY = ['luckyCharm', 'healingRain', 'fireworks', 'rockWall', 'bubbleNet', 'pitfall', 'hotCoals',
   'tailwind', 'gustTrap', 'curseDoll', 'mirrorMimic', 'smokePuff'];
 
-// opts: { tamer, affinity, manaCap, battlefield, spellElement }
-// Returns { monsters: [iid], spells: [id], spellElement }.
-export function botLineup(pool, opts) {
-  const { tamer, manaCap, battlefield } = opts;
-  const affinity = opts.affinity || tamer?.element;
-  const spellElement = opts.spellElement || (tamer?.element === 'neutral' ? mostCommonElement(pool) : null);
+// The beasts allowed on this Battlefield, best value for their mana first.
+function bestFirst(pool, { tamer, battlefield }, affinity) {
   const eligible = pool.filter((inst) => !cardAllowedOn(CARDS_BY_ID[inst.id], battlefield));
-  const threshold = battlefield === 'rainbow' ? 2 : 3;
-  const setEl = setBonusElement(eligible.map(cardOf), threshold);
+  const setEl = setBonusElement(eligible.map(cardOf), battlefield === 'rainbow' ? 2 : 3);
   const value = (inst) => {
     const card = cardOf(inst);
     return (cardScore(card, tamer, affinity) + (card.element === setEl ? 2.5 : 0)) / Math.pow(effectiveMana(card, affinity), 0.6);
   };
-  const sorted = [...eligible].sort((a, b) => value(b) - value(a));
+  return eligible.sort((a, b) => value(b) - value(a));
+}
+
+// Finishes a lineup when the player's time runs out: keeps their beasts in their order, and their traps,
+// and fills the free slots with the best beasts that still fit the mana cap.
+export function completeLineup(pool, opts, lineup) {
+  const affinity = opts.affinity || opts.tamer?.element;
+  const cost = (inst) => effectiveMana(CARDS_BY_ID[inst.id], affinity);
+  const mine = lineup.monsters.map((iid) => pool.find((inst) => inst.iid === iid));
+  let mana = mine.reduce((sum, inst) => sum + cost(inst), 0) + lineup.spells.reduce((sum, id) => sum + SPELLS_BY_ID[id].mana, 0);
+  const added = [];
+  for (const inst of bestFirst(pool, opts, affinity)) {
+    if (mine.includes(inst) || mine.length + added.length + lineup.spells.length >= TUNING.MAX_LINEUP) continue;
+    if (mana + cost(inst) <= opts.manaCap) { added.push(inst); mana += cost(inst); }
+  }
+  return { ...lineup, monsters: [...lineup.monsters, ...orderLineup(added)], spells: [...lineup.spells] };
+}
+
+// opts: { tamer, affinity, manaCap, battlefield, spellElement }
+// Returns { monsters: [iid], spells: [id], spellElement }.
+export function botLineup(pool, opts) {
+  const { tamer, manaCap } = opts;
+  const affinity = opts.affinity || tamer?.element;
+  const spellElement = opts.spellElement || (tamer?.element === 'neutral' ? mostCommonElement(pool) : null);
   const chosen = [];
   let mana = 0;
-  for (const inst of sorted) {
+  for (const inst of bestFirst(pool, opts, affinity)) {
     const cost = effectiveMana(CARDS_BY_ID[inst.id], affinity);
     if (chosen.length < TUNING.MAX_LINEUP && mana + cost <= manaCap) { chosen.push(inst); mana += cost; }
   }

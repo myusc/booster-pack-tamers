@@ -31,7 +31,7 @@ const TYPES = {
   '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 // Only the game client is served — not the server code, tools, tests or docs.
-const PUBLIC = ['index.html', 'replay.html', 'howto.html', 'manifest.webmanifest', `icons${sep}`, `src${sep}`];
+const PUBLIC = ['index.html', 'replay.html', 'howto.html', 'about.html', 'manifest.webmanifest', `icons${sep}`, `src${sep}`];
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O, to avoid mix-ups with 1 and 0
 
 export function cleanName(name) {

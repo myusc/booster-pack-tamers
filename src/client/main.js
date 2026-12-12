@@ -10,14 +10,16 @@ import {
   createGame, teamOf, botsPickTamers, startDraft, draftRound, poolOf, poolCards, playMatch, rivalOf, rollConditions,
   botLineupFor, lineupOptions, afterDraftPerk, botsAfterDraft, affinityOf, spoilsOffer, takeSpoils,
 } from '../shared/game.js';
-import { botSpoilsPick, mostCommonElement } from '../shared/bots.js';
+import { botSpoilsPick, completeLineup, mostCommonElement } from '../shared/bots.js';
 import { ART, spriteImg, installPixelStyles } from './sprites.js';
 import { backdropUrl } from './backdrops.js';
 import { BattleViewer } from './battle-view.js';
-import { describe, abilityBadge } from './battle-text.js';
+import { describe, abilityBadge, lineSpot } from './battle-text.js';
 import { posterCorners, confetti, resultCard, battleTitle } from './battle-result.js';
 import { sayAt } from './pako-lines.js';
 import { setupDrag } from './drag.js';
+import { setupLineupTips } from './lineup-tips.js';
+import { lineupTip, spotTrouble } from './beast-tip.js';
 import { turned, portrait } from '../shared/art/index.js';
 import { connect } from './net.js';
 import { TAMERS, TAMERS_BY_ID } from '../shared/data/tamers.js';
@@ -70,18 +72,21 @@ const newsHtml = () => (state.news.length ? `<div class="news">${state.news.map(
 // ---------- Title, Tamer pick, bracket ----------
 
 // The main menu is a Sparkle Cup poster too (same night sky, frames and gold title as bracketHtml).
+// Element pairs, each with the male Tamer on the left and the female one on the right.
+const MENU_CAST = ['sunny-shield', 'lulu-lute', 'pippy-pocket', 'fifi-feather', 'big-bo', 'bonnie-bonk',
+  'kiko-cog', 'nami-splash', 'rory-roar', 'gogo-grr', 'kuro-kage', 'mimi-moon'].map((id) => TAMERS_BY_ID[id]);
 let menuShown = false;                        // the portraits pop in once per visit
 function renderTitle() {
   const name = localStorage.getItem('tamers.name') || '';
   const code = new URLSearchParams(location.search).get('room') || '';
-  const half = TAMERS.length / 2;
+  const half = MENU_CAST.length / 2;
   const cast = (list, side) => `<div class="menu-cast ${side}">${list.map((t, i) => `<div class="menu-tamer el-${t.element}" style="--n:${i}">
       <div class="cup-frame">${spriteImg(portrait(t.id), 'px-cup', t.name)}</div><span>${esc(t.name)}</span></div>`).join('')}</div>`;
   app.innerHTML = `<div class="panel poster center menu${menuShown ? '' : ' reveal'}">
     ${posterCorners}
     <div class="menu-head">${spriteImg('cup', 'px-trophy', '')}<h1 class="cup-title"><small>Booster Pack</small>Tamers</h1></div>
-    ${cast(TAMERS.slice(0, half), 'left')}
-    ${cast(TAMERS.slice(half), 'right')}
+    ${cast(MENU_CAST.slice(0, half), 'left')}
+    ${cast(MENU_CAST.slice(half), 'right')}
     <div class="home">
       ${pako('Welcome to the Sparkle Cup~! ✨ Rip packs, draft cute monsters, and battle your friends!')}
       <label>Your name <input id="name" maxlength="16" value="${esc(name)}" placeholder="Tamer"></label>
@@ -103,6 +108,7 @@ function renderTitle() {
     </div>
     <div class="menu-foot"><div class="home-update"><button class="ghost small update-btn" data-action="check-update">🔄 Check for updates</button>
       <p class="update-msg small" aria-live="polite"></p></div>
+    <a class="foot-link" href="about.html">About &amp; privacy</a>
     <p class="version small">Version ${VERSION}</p></div>
   </div>`;
   menuShown = true;
@@ -476,14 +482,33 @@ function opponentId() {
 }
 const myCond = () => state.game.conditions[state.key];
 
+// You pick your own team: nothing is chosen until you tap a beast (or Suggest).
+function emptyLineup() {
+  state.lineup = { monsters: [], spells: [], spellElement: null };
+  state.lineupError = '';
+  state.luSel = null;
+  state.luTab = 'beasts';
+  state.luSent = false;
+}
+
+// Online, just before the time runs out: send what you picked, with the free slots filled in.
+// With nothing picked (or a lineup that isn't allowed) the server plays the suggested one.
+function sendLateLineup() {
+  if (state.screen !== 'lineup' || state.luSent || !net.deadlineAt || net.deadlineAt - Date.now() > 2500) return;
+  state.luSent = true;
+  const L = state.lineup;
+  if (!L.monsters.length && !L.spells.length) return;
+  const opts = lineupOptions(state.game, ME, myCond(), L.spellElement);
+  const lineup = completeLineup(poolOf(state.game, ME), opts, L);
+  if (validateLineup(lineup, poolCards(state.game, ME), opts).ok) send({ type: 'submitLineup', lineup });
+}
+
 function goLineup(stage) {
   const g = state.game;
   state.stage = stage;
   state.key = stage === 'semi' ? `semi${g.bracket.semis.findIndex((p) => p.includes(ME))}` : 'final';
-  const cond = rollConditions(g, state.key, [ME, opponentId()]);
-  const s = botLineupFor(g, ME, cond);
-  state.lineup = { monsters: s.monsters, spells: s.spells, spellElement: s.spellElement };
-  state.lineupError = '';
+  rollConditions(g, state.key, [ME, opponentId()]);
+  emptyLineup();
   state.screen = 'lineup';
   render();
 }
@@ -521,10 +546,10 @@ function renderLineup() {
   if (state.luSel != null && state.luSel >= L.monsters.length) state.luSel = null;
 
   // ---- The field preview: your team in its battle formation, facing the side your rival will stand on.
-  // You always fight on the left, so slot 1 (the front) is at the right and each later slot one step further back.
-  // --dx / --dy: the battle's two rows, read from right to left: 1, 2, 3 in front (top) and 4, 5, 6 behind.
-  const at = (i) => ({ x: i < 3 ? 1 - i * 0.4 : 0.8 - (i - 3) * 0.4, y: i < 3 ? 0 : 1 });
-  const spot = (i) => `--dx:${at(i).x};--dy:${at(i).y};--z:${i < 3 ? 10 : 11}`;
+  // You always fight on the left, with slot 1 (the front) at the top, nearest the rival.
+  // --dx / --dy: the battle's triangle (lineSpot): 1 at the top, then 3 and 2, then 4, 5 and 6.
+  const at = (i) => { const { row, col } = lineSpot(i); return { x: 0.5 + col / 2, y: row / 2 }; };
+  const spot = (i) => `--dx:${at(i).x};--dy:${at(i).y};--z:${10 + lineSpot(i).row}`;
   // The trail through the slots, from the last beast up to the front one: its dots run towards the front.
   const last = L.monsters.length - 1;
   const path = (from, to) => Array.from({ length: Math.max(0, from - to + 1) }, (_, k) => at(from - k)).map((p) => `${p.x * 100},${p.y * 100}`).join(' ');
@@ -533,17 +558,15 @@ function renderLineup() {
       <polyline class="edge" points="${path(last, 0)}"/><polyline class="dots" points="${path(last, 0)}"/></svg>`;
   const units = L.monsters.map((iid, pos) => {
     const card = cardOf(byIid[iid]);
-    const reach = card.abilities.includes('reach') || card.abilities.includes('sneak') || cond.battlefield === 'cave';
-    const note = pos === 0 && card.type === 'ranged' ? '<span class="lu-note bad" title="Ranged can’t attack from the front!">⚠️</span>'
-      : pos > 0 && card.type === 'melee' && !(reach && (pos === 1 || card.abilities.includes('sneak') || cond.battlefield === 'cave'))
-        ? '<span class="lu-note" title="Waits until it reaches the front">⏳</span>' : '';
+    const trouble = spotTrouble(card, pos, cond.battlefield);     // the info card says what's wrong
+    const note = trouble === 'front' ? '<span class="lu-note bad">⚠️</span>' : trouble ? '<span class="lu-note">⏳</span>' : '';
     const sel = state.luSel === pos;
     const tools = sel ? `<span class="lu-tools">
         <button class="small" data-action="move" data-pos="${pos}" data-dir="-1" ${pos === 0 ? 'disabled' : ''} aria-label="Move forward" title="Towards the front">▲${pos || ''}</button>
         <button class="small" data-action="move" data-pos="${pos}" data-dir="1" ${pos === L.monsters.length - 1 ? 'disabled' : ''} aria-label="Move back" title="Towards the back">▼${pos < last ? pos + 2 : ''}</button>
         <button class="small" data-action="remove" data-pos="${pos}" aria-label="Remove">✕</button></span>` : '';
     return `<div class="lu-unit el-${card.element} ${at(pos).x > 0.3 ? 'tools-l' : ''} ${sel ? 'sel' : ''}" style="${spot(pos)}" data-drag="slot" data-pos="${pos}" data-action="lu-select"
-        title="${esc(card.name)}">
+        data-tip="slot:${iid}">
       <span class="lu-pos ${pos === 0 ? 'first' : pos === last ? 'last' : ''}">${pos + 1}${pos === 0 ? ' Front' : pos === last ? ' Last' : ''}</span>${note}
       <span class="lu-art">${spriteImg(turned(card.id), 'px-mini', card.name)}</span>
       <span class="lu-name">${esc(card.name)}</span>
@@ -574,12 +597,13 @@ function renderLineup() {
     const used = L.monsters.includes(inst.iid);
     return cardHtml(inst, {
       mini: true,
+      tip: `pool:${inst.iid}`,
       attrs: used || banned ? '' : `data-action="add" data-drag="pool" data-iid="${inst.iid}"`,
       cls: banned ? 'used banned' : used ? 'used' : 'pickable',
       note: banned ? `🚫 ${esc(banned.split(':')[0])}` : used ? '✔ in lineup' : '',
     });
   }).join('')}</div>
-    <p class="small lu-hint">Tap a beast to add it. Tap one on the field to move or remove it, or drag it.</p>`;
+    <p class="small lu-hint"><span class="by-touch">Tap to add. <b>Hold for details.</b></span><span class="by-mouse">Click to add. <b>Point at a beast for details.</b></span> <span class="more">Tap one on the field to move or remove it.</span></p>`;
   const book = allowedSpells(tamer, L.spellElement);
   const elementPicker = tamer.element === 'neutral'
     ? `<div class="small lu-elpick">Spell element (Neutral Tamer): ${ELEMENT_ORDER.filter((e) => e !== 'neutral').map((e) => `<button class="small ${L.spellElement === e ? '' : 'ghost'}" data-action="spell-el" data-el="${e}">${ELEMENTS[e].icon}</button>`).join(' ')}</div>`
@@ -606,7 +630,7 @@ function renderLineup() {
     <div class="lu-body">
       <section class="lu-fieldwrap">
         <div class="lu-field bf-${field.id}" style="--bd: url(${backdropUrl(field.id)})">
-          <div class="lu-front">${esc(opp.name)} ▶</div>
+          <div class="lu-front">${esc(opp.name)} ▲</div>
           <div class="lu-line" data-dropzone="lineup">${trail}${units}${empties}</div>
           <div class="lu-foot">${bonus}${picnic}</div>
         </div>
@@ -751,7 +775,7 @@ const screens = {
 function render() {
   document.body.classList.toggle('in-battle', state.screen === 'battle');
   document.body.dataset.screen = state.screen;   // phone layouts are per screen (style.css, "Phone frame")
-  screens[state.screen](); updateChrome(); playMusic(musicFor());
+  screens[state.screen](); updateChrome(); lineupTips.refresh(); playMusic(musicFor());
 }
 
 // Which track fits the screen: the battle music for battles (a faster one for the final),
@@ -936,7 +960,7 @@ const actions = {
       startPlayback(record);
     }
   },
-  speed(el) { viewer?.setSpeed(Number(el.dataset.speed)); },
+  speed() { viewer?.nextSpeed(); },
   skip() { viewer?.skip(); },
   'after-battle'() {
     stopPlayback();
@@ -1136,9 +1160,7 @@ function enterOnline(screen, v) {
   if (screen === 'lineup') {
     state.stage = v.phase === 'FINAL_LINEUP' ? 'final' : 'semi';
     state.key = state.stage === 'final' ? 'final' : `semi${g.bracket.semis.findIndex((p) => p.includes(ME))}`;
-    const s = botLineupFor(g, ME, myCond());
-    state.lineup = { monsters: s.monsters, spells: s.spells, spellElement: s.spellElement };
-    state.lineupError = '';
+    emptyLineup();
   }
   if (screen === 'battle') {
     const semis = g.results.filter((r) => r.stage === 'semi');
@@ -1164,6 +1186,7 @@ let lastTick = null;
 function updateTopbar() {
   if (!topbar) return;
   if (!net.view && !net.conn) { topbar.innerHTML = ''; return; }
+  sendLateLineup();
   const left = net.deadlineAt ? Math.max(0, Math.ceil((net.deadlineAt - Date.now()) / 1000)) : null;
   if (left != null && left > 0 && left <= 5 && left !== lastTick && net.view?.pending?.[net.view.you]) sfx('tick');
   lastTick = left;
@@ -1224,6 +1247,19 @@ setupDrag(app, {
       L.monsters.splice(pos, 1);
     }
     render();
+  },
+});
+
+// Info cards for the beasts on the lineup page: "pool:<iid>" in the drawer, "slot:<iid>" on the field.
+const lineupTips = setupLineupTips(app, {
+  enabled: () => state.screen === 'lineup',
+  html(key) {
+    const [where, iid] = key.split(':');
+    const inst = poolOf(state.game, ME).find((x) => x.iid === iid);
+    return inst ? lineupTip(inst, {
+      affinity: affinityOf(me()), battlefield: myCond().battlefield, sprite: spriteImg,
+      pos: where === 'slot' ? state.lineup.monsters.indexOf(iid) : -1,
+    }) : '';
   },
 });
 

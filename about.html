@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>About &amp; Privacy · Booster Pack Tamers</title>
+  <meta name="description" content="What Booster Pack Tamers is, what it remembers, and who sees it.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#130c33">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Tamers">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="stylesheet" href="src/client/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="logo" href="./">✨ Booster Pack Tamers</a>
+    <button class="small ghost fs-btn" data-action="fullscreen" aria-label="Full screen">⛶</button>
+    <span class="tag">About &amp; privacy</span>
+  </header>
+  <!-- The text is plain HTML, so it can be read without JavaScript. Keep it true: if the game or server
+       starts to store, send or log anything new, change this page (and its date) in the same commit. -->
+  <main id="app"><div class="panel howto about">
+    <i class="cup-corner"></i><i class="cup-corner"></i><i class="cup-corner"></i><i class="cup-corner"></i>
+    <h1 class="cup-title"><small>Booster Pack Tamers</small>About &amp; Privacy</h1>
+    <div class="pako-slot"></div>
+
+    <section id="about"><h2>✨ About the game</h2>
+      <p>Booster Pack Tamers is a cute card game for 4 players. Pick a Tamer, rip open packs, draft a team of little monsters, then watch them battle for the Sparkle Cup. Bots fill any empty seats, or you can practice against 3 of them.</p>
+      <p>It’s free to play, with no account, no ads and nothing to buy. The characters, art and music are original and made for this game.</p>
+      <p><b>Made by Ken (from San Diego)</b></p>
+    </section>
+
+    <section id="privacy"><h2>🔒 Privacy in short</h2>
+      <ul class="plain">
+        <li>🙅 <b>No account.</b> We never ask for your email, age, location or real name.</li>
+        <li>🍪 <b>No cookies, ads or tracking.</b> Nobody follows what you do here.</li>
+        <li>🏠 <b>Nothing is loaded from other companies.</b> The art and sounds come from the game itself, and the text uses your device’s own fonts.</li>
+        <li>💬 <b>No chat.</b> Players can only see each other’s names and moves.</li>
+      </ul>
+    </section>
+
+    <section id="device"><h2>📱 Saved on your device</h2>
+      <p>These stay in your browser, so you don’t have to set them again:</p>
+      <ul class="plain">
+        <li>✏️ <b>Your player name</b>, after you create or join a room.</li>
+        <li>🔊 <b>Your sound settings</b>, after you change them.</li>
+        <li>🎟️ <b>Your seat in the current room</b>, so you can get back in if the page reloads. It’s removed when you leave the room or close the tab.</li>
+      </ul>
+      <p>To delete them, clear this site’s data in your browser settings.</p>
+    </section>
+
+    <section id="online"><h2>🌐 When you play online</h2>
+      <ul class="plain">
+        <li>👀 <b>Who sees your name:</b> everyone in your room. Use a nickname, not your real name. If you leave it empty, you’re called “Tamer”.</li>
+        <li>🧠 <b>What the server keeps:</b> the names in your room and the moves of your game, only in memory while the room is open. A room closes about 10 minutes after the last player disconnects, and then it’s gone.</li>
+        <li>📝 <b>What the server writes down:</b> when a room opens or closes, with its 5-letter code, and the technical details if something breaks. It doesn’t write down names or internet (IP) addresses.</li>
+        <li>🔌 <b>Your internet address:</b> like every website, the server needs it to send you the page. The game doesn’t store it, but the company hosting this site may keep its own connection records.</li>
+      </ul>
+      <p><b>Practice games</b> against bots run entirely in your browser. None of your moves are sent anywhere.</p>
+    </section>
+
+    <section id="links"><h2>🔗 Links you share</h2>
+      <ul class="plain">
+        <li>🎬 <b>Replay links</b> hold only the battle: Tamers, cards, traps and battlefield. They have no player names, and no copy is kept on the server.</li>
+        <li>📨 <b>Room links</b> hold the room code. Anyone with the link can join while a seat is free, so share it only with friends.</li>
+      </ul>
+    </section>
+
+    <section id="credits"><h2>💖 Credits and copyright</h2>
+      <p>© 2026 Ken. All rights reserved. This covers the Booster Pack Tamers game, its characters, art, music and text.</p>
+      <p>The trap spell effects use <a href="https://github.com/patch-gg/pixelfx" target="_blank" rel="noopener noreferrer">pixelfx</a> by Patch and Hugo Duprez, under the MIT licence. They belong to their own makers: © 2026 Patch, © 2026 Hugo Duprez.</p>
+    </section>
+
+    <p class="muted small center">Last updated: 12 December 2026<span class="about-version"></span></p>
+    <div class="actions center"><a class="button" href="./">▶ Play now</a> <a class="button ghost" href="howto.html">📖 How to play</a></div>
+  </div></main>
+  <script type="module" src="src/client/about.js"></script>
+</body>
+</html>

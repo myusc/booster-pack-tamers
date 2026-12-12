@@ -6,6 +6,7 @@ A cute 4-player booster-draft auto-battler for the browser. Rip packs, draft chi
 - **Practice**: play against 3 bots, entirely in your browser.
 - **Share by QR code**: *📱 Share the game* on the main menu, and a *Scan to join* code in every room. When you run it at home, the code points phones to your computer's Wi-Fi address.
 - **How to play**: `howto.html` explains the rules and lists every Tamer, beast card, Trap Spell, Battlefield and ability.
+- **About & privacy**: `about.html` says what the game saves on your device, what the server keeps, and what it never collects. Update it whenever that changes.
 - **Home-screen app**: on a phone, *Add to Home Screen* gives the game its own Pako icon, and it opens full screen with no browser bars. On Android, the ⛶ button in the top bar also goes full screen in the browser. Installing it as an app on Android needs HTTPS (hosted online).
 - **Share replays**: every battle has a 🔗 *Share replay* link that anyone can watch. No account is needed and nothing is stored on a server.
 - **Pixel-art battles**: hand-made pixel sprites for every beast, Tamer and battlefield backdrop. Battles open with the two Tamers facing off in talking close-ups, then their cards drop onto the field, beasts climb out of them and trap cards lie in wait until they spring.
@@ -57,7 +58,7 @@ docker build -t booster-pack-tamers .
 docker run -p 8080:8080 booster-pack-tamers
 ```
 
-Only `index.html`, `replay.html`, `howto.html`, `manifest.webmanifest`, `icons/` and `src/` are served. Regenerate the app icons after changing Pako's sprite with `node tools/make-icons.js`. Server code, tests, tools and docs are never exposed.
+Only `index.html`, `replay.html`, `howto.html`, `about.html`, `manifest.webmanifest`, `icons/` and `src/` are served. Regenerate the app icons after changing Pako's sprite with `node tools/make-icons.js`. Server code, tests, tools and docs are never exposed.
 
 ## Credits
 

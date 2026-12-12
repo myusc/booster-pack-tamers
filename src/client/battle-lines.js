@@ -1,5 +1,6 @@
 // The text line under the phone battle: what just happened, in one short line and a smaller second one.
 import { describe } from './battle-text.js';
+import { BATTLEFIELDS_BY_ID } from '../shared/data/rules.js';
 
 // Each beast's attack has a name, just for flavour.
 export const MOVES = {
@@ -17,7 +18,7 @@ export const MOVES = {
   'nightmare-pony': 'Spooky Stampede', 'kitsune-wisp': 'Foxfire', 'baku-dreameater': 'Dream Sip', 'wolfie-moon': 'Moonlit Howl',
 };
 
-const QUIET = new Set(['grant', 'grantIgnored', 'units']);
+const QUIET = new Set(['grant', 'grantIgnored', 'units', 'order', 'turn']);
 
 // The log's wording without the owner's name in brackets (the line is coloured by team instead).
 function plain(html) {
@@ -27,7 +28,7 @@ function plain(html) {
   return d.textContent.replace(/—/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-/** { text, sub, side } for an event, or null to keep the current line. `cardOf(uid)` gives the card id. */
+/** { text, sub, side, wrap } for an event, or null to keep the current line. `wrap`: the second line may take two. `cardOf(uid)` gives the card id. */
 export function battleLine(e, names, cardOf) {
   if (QUIET.has(e.type)) return null;
   if (e.type === 'attack' || e.type === 'miss') {
@@ -37,6 +38,10 @@ export function battleLine(e, names, cardOf) {
     const sub = e.type === 'miss' ? `It missed ${e.targetName}.`
       : e.reflected ? `It bounced back for ${e.amount} damage!` : `${e.targetName} takes ${hurt}.`;
     return { text, sub, side: e.attacker[0] };
+  }
+  if (e.type === 'battlefield') {
+    const b = BATTLEFIELDS_BY_ID[e.battlefield];
+    return { text: `${b.icon} ${b.name}`, sub: b.text, side: '', wrap: true };
   }
   const text = plain(describe(e, names));
   return text ? { text, sub: '', side: e.side || (e.unit || e.attacker || '')[0] || '' } : null;

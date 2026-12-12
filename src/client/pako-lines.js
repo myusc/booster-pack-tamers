@@ -1,17 +1,8 @@
-// Pako's lines. {name}, {card}, {tamer}, {move}, {spell} are filled in by say().
+// Pako's lines. {name} is filled in by say().
 export const PAKO_LINES = {
-  battleStart: ['Ganbatte, everyone~! ✨', 'Here we go~! Fight fight fight!', 'Ready… set… BONK!', 'Kyaa, I’m so nervous~!'],
-  rivalReveal: ['So {name} brought {card}… kowai~!', 'Look out! {name} has {card}!', '{card} on {name}’s team?! Sugoi~'],
-  signature: ['{tamer} uses {move}! So cool~!', 'Signature move! {move}!', 'Waaah, {move}! Sugoi!'],
-  trap: ['TRAP CARD! Sneaky sneaky~ 🪤', 'Nobody saw {spell} coming!', 'Ehehe, a trap! {spell}!'],
-  firstFaint: ['Puff! Into the stars~ ⭐', 'Oh no, {card} fainted!', 'Take a nap, {card}~'],
-  bigHit: ['OUCH! That was a big one! 💥', 'Wow, what a hit!', 'Sugoi, what a combo!'],
-  legendary: ['A LEGENDARY moment! ✨✨', 'Kyaa~! {card} is amazing!', 'Legendary power!!'],
-  survive: ['Lucky! {card} hangs on!', 'Phew~ so close!'],
-  sudden: ['Hurry hurry! Sudden death! ⏰', 'Too long! Everyone gets bonked!'],
   winMe: ['You did it! Sugoi~! 🎉', 'Champion energy! ✨', 'Yatta! What a win!'],
   loseMe: ['Ganbatte next time… 💧', 'So close! Don’t give up~', 'Aww… they were strong!'],
-  winOther: ['{name} wins! What a battle~!', 'Hooray for {name}! 🎉'],
+  winOther: ['What a battle~! ✨', 'Hooray for {name}!'],
   legendaryPull: ['Kyaa~! A LEGENDARY in this pack! ✨', 'Is that… a legendary?! Sugoi!!'],
   draftPick: ['Ooh, good pick~', 'Pack time~! ✨', 'Hmm hmm, which one…?', 'Every card is cute, ne?'],
 };

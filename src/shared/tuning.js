@@ -30,7 +30,7 @@ export const TIMERS = {
   BRACKET: 15000,
   PICK_BASE: 30000, PICK_STEP: 3000, PICK_MIN: 12000, // 30s, shrinking 3s per pick, never below 12s
   AFTER_DRAFT: 20000,
-  LINEUP: 60000,
+  LINEUP: 90000,        // the lineup starts empty, so there's more to do
   BATTLE_WATCH: 180000, // everyone presses Continue after watching; this is the backstop
   SPOILS: 20000,
   BOT_TAKEOVER: 30000,  // a disconnected player's seat is played by a bot after this

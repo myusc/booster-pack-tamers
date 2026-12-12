@@ -1,11 +1,12 @@
 // Animated Battle Viewer (M4). Plays a battle log on a stage: lunges, projectiles, damage numbers,
-// banners for rounds / signatures / traps, fainting into stars, and Pako commentary.
+// banners for rounds / signatures / traps, fainting into stars, Pako announcing each move in the message box,
+// and the attack order bar along the bottom.
 // M6: each event also plays a synthesized sound through opts.sfx / opts.chirp.
 import { BATTLEFIELDS_BY_ID, SPELLS_BY_ID, allowedSpells } from '../shared/data/rules.js';
 import { ATTACK_ICONS, ELEMENTS, CARDS_BY_ID } from '../shared/data/cards.js';
 import { ABILITIES } from '../shared/data/abilities.js';
 import { say } from './pako-lines.js';
-import { turned } from '../shared/art/index.js';
+import { turned, portrait } from '../shared/art/index.js';
 import { backdropUrl } from './backdrops.js';
 import { patchUrl } from './patches.js';
 import { battleLine } from './battle-lines.js';
@@ -13,7 +14,8 @@ import { canFullscreen, isSideways } from './fullscreen.js';
 import { TAMERS_BY_ID } from '../shared/data/tamers.js';
 import { TRAP_FX, playTrapFx, preloadTrapFx, boxIn } from './trap-fx.js';
 import { BattleScene } from './battle-scene.js';
-import { barSections } from './battle-text.js';
+import { barSections, lineRows, lineSpot, turnStates } from './battle-text.js';
+import { beastCard } from './beast-tip.js';
 
 // The tall battle, on phones and computers alike. Only a very short window (a phone on its side, behind the
 // "turn your phone" screen) is left out. The same query is in style.css ("Tall battle").
@@ -22,7 +24,6 @@ export const TALL_BATTLE = '(min-height: 501px), (orientation: portrait)';
 const LOG_BESIDE = '(min-width: 900px) and (min-height: 501px)';
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const RARITY_RANK = { common: 0, rare: 1, epic: 2, legendary: 3 };
 
 // Base duration (ms at 1×) for each event type. Events not listed play instantly (traps and signatures keep their own time: battle-scene.js).
 const DURATION = {
@@ -31,6 +32,8 @@ const DURATION = {
   retaliate: 520, nap: 520, unique: 1000, survive: 700, faint: 720, sudden: 900,
 };
 const PROJECTILE = { ranged: '🏹', magic: '✨' };
+const SPEEDS = [1, 2, 0.5];                                  // the speed button steps through these
+const BIG_NEWS = new Set(['signature', 'unique', 'trap']);   // Pako hops higher for these
 
 
 export class BattleViewer {
@@ -43,7 +46,6 @@ export class BattleViewer {
     this.speed = opts.speed || 1;
     this.token = 0;
     this.els = {};
-    this.flags = {};
     this.reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     this.build();
     // The pause button is handled here (fullscreen.js handles ⛶), so the game and the replay page share them.
@@ -80,7 +82,7 @@ export class BattleViewer {
     this.left = this.o.me || 'A';                         // you always stand on the left (A when watching)
     this.vq = window.matchMedia?.(TALL_BATTLE);
     this.tall = !!this.vq?.matches;
-    this.onVq = () => { this.tall = !!this.vq.matches; if (this.lastUnits) this.formation(this.lastUnits); };
+    this.onVq = () => { this.tall = !!this.vq.matches; this.placeTags(); if (this.lastUnits) this.formation(this.lastUnits); };
     this.vq?.addEventListener?.('change', this.onVq);
     const field = BATTLEFIELDS_BY_ID[r.cond.battlefield];
     // Full Tamer data (lines, element) even if the caller passed a trimmed object.
@@ -89,9 +91,10 @@ export class BattleViewer {
       const tamer = this.tamer(s);
       const me = this.o.me === s;
       const you = me ? ' <span class="you">you</span>' : '';
-      // Name tag at the back of each team: player, "you", Tamer name (hover card: the Tamer); trap icons in the wide battle.
+      // Name tag (hover card: the Tamer). Tall battle: face and short name, both tags on one line over the message box
+      // (placeTags). Wide battle: at the back of each team, with the player, "you", the Tamer's name and trap icons.
       const onField = tamer ? `<div class="ptag" data-ptag="${s}" data-tip="tamer:${s}" tabindex="0" aria-label="${esc(this.o.names[s])}, ${esc(tamer.name)}">
-          <b>${esc(this.o.names[s])}</b>${you}${tamer.name === this.o.names[s] ? '' : `<small>${esc(tamer.name)}</small>`}<span class="btraps" data-traps="${s}"></span></div>` : '';
+          ${this.o.sprite(portrait(tamer.id), 'px-face')}<b class="short">${me ? 'You' : esc(this.o.names[s])}</b><b class="full">${esc(this.o.names[s])}</b>${you}${tamer.name === this.o.names[s] ? '' : `<small>${esc(tamer.name)}</small>`}<span class="btraps" data-traps="${s}"></span></div>` : '';
       const head = tamer ? '' : `<div class="bside-head"><b>${esc(this.o.names[s])}</b>${you}<span class="btraps" data-traps="${s}"></span></div>`;
       return `<div class="bside ${this.pos(s)} ${me ? 'mine' : ''} ${tamer ? 'has-tamer' : ''}"><div class="patch"></div>${head}
         <div class="bline" data-line="${s}">${onField}</div>
@@ -104,20 +107,20 @@ export class BattleViewer {
         <span class="chip round-chip" data-round>Ready…</span>
         <span class="chip">💎 ${r.cond.manaCap}</span>
         <span class="speed">
+          <button class="small ghost speed-btn" data-action="speed"></button>
           <button class="small ghost pause-btn" data-action="pause" aria-label="Pause" title="Pause (Space)">⏸</button>
-          <button class="small ghost" data-action="speed" data-speed="0.5" aria-label="Half speed">½×</button>
-          <button class="small ghost" data-action="speed" data-speed="1">1×</button>
-          <button class="small ghost" data-action="speed" data-speed="2">2×</button>
-          <button class="small ghost" data-action="skip">Skip ⏭</button>${fs}
+          <button class="small ghost" data-action="skip" aria-label="Skip to the end" title="Skip to the end">⏭</button>${fs}
         </span>
       </div>
       <div class="arena">${side(this.left)}<div class="vs-mark">VS</div>${side(this.left === 'A' ? 'B' : 'A')}</div>
-      <div class="bmsg" data-msg aria-hidden="true"></div>
+      <div class="duo" data-duo></div>
+      <div class="bmsg" data-msg aria-hidden="true"><span class="announcer">${this.o.sprite('pako-rest', 'px-pako f-rest')}${this.o.sprite('pako', 'px-pako f-talk')}</span><div class="btext"></div></div>
+      <div class="order-bar" data-order><div class="round-badge" hidden><small>Round</small><b></b></div><div class="order-faces" role="img"></div></div>
       <div class="banner" data-banner></div>
-      <div class="pako-stage" data-pako><span class="face">${this.o.sprite('pako', 'px-pako')}</span><span class="bubble"></span></div>
     </div>
     <details class="log-wrap" ${window.matchMedia?.(LOG_BESIDE).matches ? 'open' : ''}><summary>📜 Battle log</summary><div class="log" data-log></div></details>`;
     this.q = (sel) => this.c.querySelector(sel);
+    this.placeTags();
     const first = this.log[0].units;
     for (const u of first) {
       const el = document.createElement('div');
@@ -149,6 +152,48 @@ export class BattleViewer {
     this.sizeWatch = window.ResizeObserver && new ResizeObserver(() => { if (this.lastUnits) this.formation(this.lastUnits); });
     this.sizeWatch?.observe(arena);
     this.setSpeed(this.speed);
+  }
+
+  placeTags() {
+    for (const s of [this.left, this.left === 'A' ? 'B' : 'A']) {
+      const tag = this.q(`[data-ptag="${s}"]`);
+      if (tag) this.q(this.tall ? '[data-duo]' : `[data-line="${s}"]`).appendChild(tag);
+    }
+  }
+
+  // ---------- attack order bar ----------
+
+  // Follows the events that set the round, its order and whose turn it is. Called for every event, skipped ones too.
+  trackTurns(e) {
+    if (e.type === 'round') {
+      this.q('[data-round]').textContent = `Round ${e.round}`;
+      const b = this.q('.round-badge');
+      b.hidden = false;
+      b.querySelector('b').textContent = e.round;
+      b.classList.remove('new'); void b.offsetWidth; b.classList.add('new');
+      this.turnAt = this.order?.length ?? -1;             // everyone has had their turn; the new order comes after round-start traps and poison
+    } else if (e.type === 'order') {
+      this.order = e.order;
+      this.turnAt = -1;
+      const f = this.q('.order-faces');
+      f.innerHTML = e.order.map((uid) => `<i class="oface ${this.isLeft(uid[0]) ? 'mine' : 'theirs'}" data-tip="beast:${uid}"><span>${this.o.sprite(turned(this.els[uid].dataset.card), 'px-order')}</span></i>`).join('');
+      f.setAttribute('aria-label', `Attack order in round ${e.round}: ${e.order.map((uid) => this.now[uid].name).join(', ')}`);
+    } else if (e.type === 'turn') {
+      this.turnAt = this.order.indexOf(e.unit);
+      this.turnSkips = !!this.now[e.unit]?.stunned;
+    } else if (e.type === 'end') {
+      this.turnAt = this.order?.length ?? -1;
+      this.q('[data-order]').classList.add('over');
+    }
+  }
+
+  drawOrder(units) {
+    if (!this.order) return;
+    const faces = this.q('.order-faces').children;
+    turnStates(this.order, units, this.turnAt, this.turnSkips).forEach((t, i) => {
+      const cls = `oface ${this.isLeft(t.uid[0]) ? 'mine' : 'theirs'} o-${t.state}${t.dazed ? ' dazed' : ''}`;
+      if (faces[i].className !== cls) faces[i].className = cls;
+    });
   }
 
   drawTraps() {
@@ -190,6 +235,7 @@ export class BattleViewer {
       if (u.alive && el.classList.contains('gone')) el.classList.remove('gone', 'fainting'); // Phoenix Rebirth
       if (!u.alive && !el.classList.contains('fainting')) el.classList.add('gone');
     }
+    this.drawOrder(units);
     this.formation(units);
   }
 
@@ -217,48 +263,45 @@ export class BattleViewer {
     }
   }
 
-  // Tall battle: a diagonal face-off. Your team stands at the bottom left, a bit bigger; the rival's at the top
-  // right, a bit smaller. Places 1, 2, 3 are the front row (nearest the rival) and 4, 5, 6 the back row, half a
-  // place to the side so nobody is hidden. A trap card takes the place after the beasts and stays there. As on the lineup page, the order reads straight across, with the front
-  // beast leading towards the rival's side. The Tamer keeps the outer corner.
+  // Tall battle: two triangles, point to point (lineSpot, as on the lineup page). Your team stands at the bottom,
+  // a bit bigger and left of the middle; the rival's at the top, a bit smaller and right of it, so the two front
+  // beasts can stand side by side, yours on the left. A trap card takes the place after the beasts and stays there.
   tallFormation(units) {
-    for (const s of ['A', 'B']) {
-      const line = this.q(`[data-line="${s}"]`);
-      const near = this.isLeft(s);
-      const H = line?.clientHeight || 0;
-      const TAG = 18;                                       // a strip for the name tag behind each team
-      const alive = units.filter((u) => u.side === s && u.alive);
-      const cards = this.scene.count(s);                    // beasts and traps at the start: the places never shift
-      const cols = Math.min(3, cards);
-      const unitH = (side) => this.c.querySelector(`[data-line="${side}"] .bunit`)?.offsetHeight || 100;
-      const h = unitH(s);
-      const room = H - 2 * unitH('A') - 2 * unitH('B') - 2 * TAG;
-      const gap = h + Math.min(26, (room - 24) / 3);        // between the two rows: short windows share the squeeze (3 gaps)
-      const tilt = room < 0 ? 3 : 6;                        // each step back is a touch further from the rival
-      const step = near ? 24 : 20.4;                      // between two places in a row (% of the width)
-      const first = near ? 59 + (cols - 1) * step / 2 : 43 - (cols - 1) * step / 2;
-      const lift = 2 * tilt;
-      const single = cards <= 3 ? gap / 2 : 0;              // one row only: it stands in the middle of the patch
-      const front = near ? H - TAG - h - 5 - lift - gap : TAG + lift + gap;             // y of the row nearest the rival
+    const H = this.q('[data-line="A"]')?.clientHeight || 0;
+    const TAG = 23;                                         // a strip for the Tamers' faces behind your team
+    const TOP = 4;                                          // a little air over the rival's
+    const SPARE = 12;                                       // the strip over a health bar is mostly empty: rows may share it
+    const team = ['A', 'B'].map((s) => ({
+      s, near: this.isLeft(s), rows: lineRows(this.scene.count(s)),      // beasts and traps at the start: the places never shift
+      h: this.c.querySelector(`[data-line="${s}"] .bunit`)?.offsetHeight || 100,
+    }));
+    const room = H - TAG - TOP - Math.max(...team.map((t) => t.h)) - team.reduce((sum, t) => sum + 2 * (t.h - SPARE), 0);
+    const air = Math.min(26, room / 5);                     // between the rows; what's left goes between the teams
+    for (const { s, near, rows, h } of team) {
+      const pitch = h - SPARE + air;
+      const step = near ? 24 : 20.4;                        // between two places in a row (% of the width)
+      const middle = near ? 38 : 62;
+      const back = near ? H - TAG - h : TOP;                // y of the third row
       const spot = (i) => {
-        const c = i % 3; const back = i < 3 ? 0 : 1;
-        return { back, x: first + (near ? -1 : 1) * (c + back / 2) * step, y: front + (near ? 1 : -1) * (back * gap + c * tilt + single) };
+        const { row, col } = lineSpot(i);
+        const up = (2 - row) * pitch - (3 - rows) * pitch / 2;           // a smaller team stands in the middle of its ground
+        return { row, x: middle + (near ? col : -col) * step, y: near ? back - up : back + up };
       };
       this.scene.layout(s, spot);
-      alive.forEach((u, i) => {
+      units.filter((u) => u.side === s && u.alive).forEach((u, i) => {
         const el = this.els[u.uid];
         if (!el) return;
-        const { x, y, back } = spot(i);
+        const { x, y, row } = spot(i);
         el.dataset.slot = i;
         el.style.setProperty('--x', `${x}%`);
         el.style.setProperty('--y', `${Math.round(y)}px`);
-        el.style.setProperty('--z', (near ? 10 : 2) + (near ? back : 1 - back));
+        el.style.setProperty('--z', near ? 10 + row : 4 - row);
       });
       // The patch of ground under the team.
-      const ground = line?.parentElement.querySelector('.patch');
-      const top = near ? front + h * 0.42 : TAG + h * 0.3;
+      const ground = this.q(`[data-line="${s}"]`)?.parentElement.querySelector('.patch');
+      const top = near ? back - 2 * pitch + h * 0.62 : TOP + h * 0.3;
       ground?.style.setProperty('--pt', `${Math.round(top)}px`);
-      ground?.style.setProperty('--ph', `${Math.round(gap + lift + h * 0.72)}px`);
+      ground?.style.setProperty('--ph', `${Math.round(2 * pitch + h * (near ? 0.55 : 0.8))}px`);
     }
   }
 
@@ -286,12 +329,19 @@ export class BattleViewer {
     else if (!['hurt', 'heal', 'poisoned', 'stun', 'grant', 'grantIgnored', 'faint'].includes(e.type)) this.spotlight();
   }
 
-  // "Griffin Cub used Swoop!" under the field, coloured by team.
-  say(line) {
+  // "Griffin Cub used Swoop!" under the field, coloured by team. Pako reads it out, with a hop (higher for big news);
+  // he keeps still for a Tamer's own words.
+  say(line, big = false) {
     if (!line) return;
     const m = this.q('[data-msg]');
     m.className = `bmsg ${line.side ? (this.isLeft(line.side) ? 'left' : 'right') : ''}`;
-    m.innerHTML = `<b>${esc(line.text)}</b>${line.sub ? `<span>${esc(line.sub)}</span>` : ''}`;
+    m.querySelector('.btext').innerHTML = `<b>${esc(line.text)}</b>${line.sub ? `<span${line.wrap ? ' class="wrap"' : ''}>${esc(line.sub)}</span>` : ''}`;
+    const p = this.q('.announcer');
+    p.className = 'announcer';
+    if (line.text.startsWith('“')) return;
+    void p.offsetWidth;
+    p.style.setProperty('--hop', `${Math.round((big ? 660 : 440) / this.speed)}ms`);
+    p.classList.add('talk', ...(big ? ['big'] : []));
   }
 
   // ---------- playback ----------
@@ -299,8 +349,14 @@ export class BattleViewer {
   setSpeed(s) {
     this.speed = s;
     this.o.onSpeed?.(s);
-    this.c.querySelectorAll('[data-action="speed"]').forEach((b) => b.classList.toggle('on', Number(b.dataset.speed) === s));
+    const b = this.q('.speed-btn');
+    b.textContent = `${s === 0.5 ? '½' : s}×`;
+    b.classList.toggle('on', s !== 1);
+    b.setAttribute('aria-label', `${s === 0.5 ? 'Half speed' : `Speed ${s}×`}, tap to change`);
+    b.title = 'Change the speed';
   }
+
+  nextSpeed() { this.setSpeed(SPEEDS[(SPEEDS.indexOf(this.speed) + 1) % SPEEDS.length]); }
 
   ms(type) { return (DURATION[type] || 0) / this.speed; }
 
@@ -343,7 +399,6 @@ export class BattleViewer {
   async play() {
     const tok = ++this.token;
     if (!(await this.scene.open())) return;
-    this.pako(this.startLine(), 1800);
     while (this.idx < this.log.length) {
       if (tok !== this.token) return;
       if (this.paused && !(await this.waitWhilePaused())) return;
@@ -368,6 +423,7 @@ export class BattleViewer {
     while (this.idx < this.log.length) {
       const e = this.log[this.idx++];
       this.appendLog(e);
+      this.trackTurns(e);
       if (e.type === 'trap') this.spring(e);
       if (e.units) last = e.units;
     }
@@ -389,10 +445,10 @@ export class BattleViewer {
     const winnerSide = r.winnerId === r.a ? 'A' : 'B';
     this.q('[data-round]').textContent = `🏁 ${end.round} rounds`;
     this.spotlight();
-    this.say({ text: this.o.me === winnerSide ? 'You win! 🎉' : `${this.o.names[winnerSide]} wins! 🎉`, sub: '', side: winnerSide });
     this.c.querySelector(`.bside.${this.pos(winnerSide)}`).classList.add('winner');
+    this.q(`[data-ptag="${winnerSide}"]`)?.classList.add('winner');
     const line = this.o.me ? say(this.o.me === winnerSide ? 'winMe' : 'loseMe') : say('winOther', { name: this.o.names[winnerSide] });
-    this.pako(line, 0);
+    this.say({ text: this.o.me === winnerSide ? 'You win! 🎉' : `${this.o.names[winnerSide]} wins! 🎉`, sub: line, side: winnerSide }, true);
     this.o.onEnd?.();
   }
 
@@ -409,22 +465,22 @@ export class BattleViewer {
   // ---------- effects ----------
 
   async animate(e) {
+    this.trackTurns(e);
+    if (e.type === 'order' || e.type === 'turn') return;
     const d = this.ms(e.type);
     const el = (uid) => this.els[uid];
     this.spotFor(e);
-    this.say(battleLine(e, this.o.names, (uid) => this.els[uid]?.dataset.card));
+    this.say(battleLine(e, this.o.names, (uid) => this.els[uid]?.dataset.card), BIG_NEWS.has(e.type));
     switch (e.type) {
       case 'battlefield': this.banner(`${BATTLEFIELDS_BY_ID[e.battlefield].icon} ${esc(BATTLEFIELDS_BY_ID[e.battlefield].name)}`, d, 'field'); break;
       case 'setBonus': this.snd('heal'); this.banner(`✨ ${esc(this.o.names[e.side])}: ${esc(e.name)}!`, d, `side-${e.side}`); break;
       case 'round':
-        this.q('[data-round]').textContent = `Round ${e.round}`;
         this.banner(`Round ${e.round}`, d, 'round');
         this.snd('round');
         break;
       case 'signature':
         this.snd('signature');
         if (this.o.tamers[e.side]) this.o.chirp?.(this.o.tamers[e.side].id, 0.25);
-        if (Math.random() < 0.6) this.pako(say('signature', { tamer: e.tamer, move: e.name }));
         if (this.reduced || !this.tamer(e.side)) {
           this.banner(`🌟 ${esc(e.tamer)}<br><small>${esc(e.name)}!</small>`, 1100 / this.speed, `sig side-${e.side}`);
           await this.sleep(1100 / this.speed);
@@ -451,7 +507,6 @@ export class BattleViewer {
         if (e.armorDamage) parts.push([`🛡-${e.armorDamage}`, 'armor']);
         if (e.healthDamage || !e.armorDamage) parts.push([`-${e.healthDamage}`, 'dmg']);
         this.hit(to, ...parts);
-        if ((e.healthDamage || 0) >= 5 && !this.flags.bigHit) { this.flags.bigHit = true; this.pako(say('bigHit')); }
         break;
       }
       case 'miss': {
@@ -489,19 +544,16 @@ export class BattleViewer {
         this.glow(el(e.unit));
         this.float(el(e.unit), ABILITIES[e.ability]?.icon || '🌟', 'grant');
         this.banner(`${ABILITIES[e.ability]?.icon || '🌟'} ${esc(e.name)}<br><small>${esc(e.text)}</small>`, d, 'legend');
-        if (!this.flags.legend) { this.flags.legend = true; this.pako(say('legendary', { card: e.name })); }
         break;
-      case 'survive': this.snd('heal'); this.float(el(e.unit), '🪶 1!', 'heal'); this.pako(say('survive', { card: e.name })); break;
+      case 'survive': this.snd('heal'); this.float(el(e.unit), '🪶 1!', 'heal'); break;
       case 'faint':
         this.snd('faint');
         this.faint(el(e.unit), d);
-        if (!this.flags.faint) { this.flags.faint = true; this.pako(say('firstFaint', { card: e.name })); }
         await this.sleep(d * 0.65);
         break;
       case 'sudden':
         this.snd('trap');
         this.banner('⏰ Sudden death!', d, 'trap');
-        if (!this.flags.sudden) { this.flags.sudden = true; this.pako(say('sudden')); }
         break;
       default: break;
     }
@@ -682,26 +734,21 @@ export class BattleViewer {
     if (kind === 'beast') {
       const u = this.now?.[s]; const u0 = this.start?.[s] || u; const card = CARDS_BY_ID[u?.cardId];
       if (!u) return '';
-      const el = ELEMENTS[u.element || card?.element];
-      const rarity = u.rarity || card?.rarity || '';
       const stat = (icon, label, now, was, extra = '') => {
         const d = now - was;
         return `<span class="tip-stat" title="${label}">${icon} <b>${now}</b>${extra}${d ? ` <i class="${d > 0 ? 'up' : 'down'}">${d > 0 ? '+' : ''}${d}</i>` : ''}</span>`;
       };
-      const abil = (u.abilities || []).map((a) => ABILITIES[a]).filter(Boolean);
       const owner = this.sideOf[s];
       const status = [u.alive === false ? '💤 Fainted' : '', u.poisoned ? '☠️ Poisoned: loses health each round' : '', u.stunned ? '💫 Stunned: skips its next turn' : ''].filter(Boolean);
-      return `<div class="tip-tamer"><div class="tip-art beast">${this.o.sprite(u.cardId, 'px-tip')}</div><div>
-          <b class="tip-name">${esc(u.name)}</b><div class="tip-sub">${esc(card?.beast || '')}</div>
-          <div class="tip-sub">${el?.icon || ''} ${el?.name || ''} · <span class="tip-rar r-${rarity}">${rarity}</span> · ${card ? `${card.mana}💎` : ''}</div>
-          <div class="tip-sub">${esc(this.o.names[owner] || '')}${this.o.me === owner ? ' (you)' : ''}</div></div></div>
-        <div class="tip-stats">${stat(ATTACK_ICONS[u.type] || '⚔️', `${u.type} attack`, u.attack, u0.attack, ` <small>${esc(u.type || '')}</small>`)}
+      return beastCard({ name: u.name, beast: card?.beast, element: u.element || card?.element, rarity: u.rarity || card?.rarity || '', mana: card?.mana, abilities: u.abilities, quote: card?.quote }, {
+        art: this.o.sprite(u.cardId, 'px-tip'),
+        subs: [`${esc(this.o.names[owner] || '')}${this.o.me === owner ? ' (you)' : ''}`],
+        stats: `${stat(ATTACK_ICONS[u.type] || '⚔️', `${u.type} attack`, u.attack, u0.attack, ` <small>${esc(u.type || '')}</small>`)}
           ${stat('❤', 'health', Math.max(0, u.health), Math.max(0, u0.health), `<small>/${u.maxHealth}</small>`)}
-          ${stat('⚡', 'speed', u.speed, u0.speed)}${stat('🛡', 'armor', u.armor || 0, u0.armor || 0)}</div>
-        ${abil.length ? abil.map((a) => `<div class="tip-row"><b>${a.icon} ${esc(a.name)}</b> ${esc(a.text)}</div>`).join('') : '<div class="tip-note">No special abilities.</div>'}
-        ${status.map((t) => `<div class="tip-row tip-status">${esc(t)}</div>`).join('')}
-        ${card?.quote ? `<div class="tip-quote">“${esc(card.quote)}”</div>` : ''}
-        ${['attack', 'health', 'speed', 'armor'].some((k) => (u[k] || 0) !== (u0[k] || 0)) ? '<div class="tip-note">+/− shows the change since the battle began.</div>' : ''}`;
+          ${stat('⚡', 'speed', u.speed, u0.speed)}${stat('🛡', 'armor', u.armor || 0, u0.armor || 0)}`,
+        rows: status.map((t) => `<div class="tip-row tip-status">${esc(t)}</div>`),
+        note: ['attack', 'health', 'speed', 'armor'].some((k) => (u[k] || 0) !== (u0[k] || 0)) ? '+/− shows the change since the battle began.' : '',
+      });
     }
     if (kind === 'tamer') {
       const t = this.tamer(s);
@@ -779,25 +826,5 @@ export class BattleViewer {
     b.innerHTML = html;
     clearTimeout(this.bannerTimer);
     this.bannerTimer = setTimeout(() => { b.className = 'banner'; }, Math.max(350, ms * 0.9));
-  }
-
-  pako(text, ms = 2200) {
-    const p = this.q('[data-pako]');
-    p.querySelector('.bubble').textContent = text;
-    p.classList.add('show');
-    clearTimeout(this.pakoTimer);
-    if (ms) this.pakoTimer = setTimeout(() => p.classList.remove('show'), Math.max(1200, ms / this.speed));
-  }
-
-  // Pako comments on the rival's best card, now that the battle reveals it.
-  startLine() {
-    const me = this.o.me;
-    if (!me) return say('battleStart');
-    const other = me === 'A' ? 'B' : 'A';
-    const theirs = this.log[0].units.filter((u) => u.side === other)
-      .sort((x, y) => RARITY_RANK[y.rarity] - RARITY_RANK[x.rarity])[0];
-    return theirs && RARITY_RANK[theirs.rarity] >= 1
-      ? say('rivalReveal', { name: this.o.names[other], card: theirs.name })
-      : say('battleStart');
   }
 }
