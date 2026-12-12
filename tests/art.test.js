@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { rasterize, turned, SPRITE_IDS, ICONS } from '../src/shared/art/index.js';
 import { CARDS } from '../src/shared/data/cards.js';
 import { TAMERS } from '../src/shared/data/tamers.js';
+import { MOVES } from '../src/client/battle-lines.js';
 import { shadeMap, outlineMap } from '../src/shared/art/pixel.js';
 
 test('every card and Tamer has a sprite (48 + 12)', () => {
@@ -50,4 +51,9 @@ test('every card and Tamer also has turned art for battles, the same size as its
     assert.notDeepEqual(s.grid, front.grid, `${id} is the front view`);
   }
   assert.equal(rasterize(turned('pako')), null);
+});
+
+test('every beast has a named attack for the battle text line', () => {
+  for (const c of CARDS) assert.ok(MOVES[c.id], `no attack name for ${c.id}`);
+  assert.equal(new Set(Object.values(MOVES)).size, CARDS.length, 'attack names repeat');
 });

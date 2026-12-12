@@ -234,7 +234,7 @@ code { background: #f6f0fa; padding: 2px 6px; border-radius: 6px; }
 @keyframes shadowbob { 50% { transform: scaleX(.92); } }
 .bunit.fainting .bsprite::after, .bunit.gone .bsprite::after { opacity: 0; transition: opacity .2s; }
 .stage.has-backdrop { background: var(--bd) center bottom / cover no-repeat; image-rendering: pixelated; }
-.side-A .bunit .bsprite img, .ftamer.side-A .px-ftamer, .cutin.side-A .px-cutin { transform: scaleX(-1); }
+.on-left .bunit .bsprite img, .ftamer.on-left .px-ftamer, .cutin.on-left .px-cutin { transform: scaleX(-1); }
 .bunit .bname { margin-top: 9px; font-size: .64rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: rgba(255,255,255,.8); border-radius: 6px; padding: 0 4px; }
 .bunit.rarity-legendary .bsprite img { filter: drop-shadow(0 0 4px var(--gold)); }
 .bunit .bhp { flex: 1; max-width: 64px; height: 7px; background: #3b2142aa; border: 1px solid #fff; border-radius: 99px; overflow: hidden; }
@@ -397,7 +397,7 @@ img.px { image-rendering: pixelated; image-rendering: crisp-edges; vertical-alig
 .bunit .bsprite { font-size: 0; line-height: 0; }
 .bunit .bsprite img { animation: bob 1s steps(1) infinite; }
 .bunit:nth-child(2n) .bsprite img { animation-delay: -.5s; }
-.side-A .bunit .bsprite img { animation-name: bobflip; }
+.on-left .bunit .bsprite img { animation-name: bobflip; }
 @keyframes bobflip { 0%, 100% { transform: scaleX(-1) translateY(0); } 50% { transform: scaleX(-1) translateY(2px); } }
 @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
 .bunit.fainting .bsprite img { animation: none; }
@@ -615,11 +615,11 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
 
 /* ---------- Tamers on the battlefield ---------- */
 .ftamer { position: absolute; top: 16%; width: 76px; margin-left: -38px; z-index: 1; pointer-events: none; text-align: center; }
-.ftamer.side-A { left: 10%; }
-.ftamer.side-B { left: 90%; }
+.ftamer.on-left { left: 10%; }
+.ftamer.on-right { left: 90%; }
 .ftamer .px-ftamer { width: 76px; height: 76px; display: block; margin: 0 auto; }
 .ftamer-body { transform-origin: 50% 100%; animation: tbob 1.3s steps(2) infinite; }
-.ftamer.side-B .ftamer-body { animation-delay: -.65s; }
+.ftamer.on-right .ftamer-body { animation-delay: -.65s; }
 @keyframes tbob { 50% { transform: translateY(-2px); } }
 .ftamer-shadow { width: 46px; height: 9px; margin: -7px auto 0; background: radial-gradient(ellipse closest-side, rgba(30, 12, 40, .42), rgba(30, 12, 40, 0)); }
 .ftamer.win .ftamer-body { animation: tcheer .45s ease-in-out infinite alternate; }
@@ -629,8 +629,8 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
 .ftamer .bemote { right: -14px; top: -18px; z-index: 2; }
 .fsay { position: absolute; bottom: calc(100% - 4px); width: max-content; max-width: 150px; background: #fff; color: var(--ink); border: 2px solid var(--line);
   border-radius: 12px; padding: 3px 8px; font-size: .72rem; font-weight: 700; line-height: 1.2; opacity: 0; transform: translateY(6px); transition: all .2s; z-index: 3; white-space: normal; }
-.ftamer.side-A .fsay { left: 0; }
-.ftamer.side-B .fsay { right: 0; }
+.ftamer.on-left .fsay { left: 0; }
+.ftamer.on-right .fsay { right: 0; }
 .fsay.show { opacity: 1; transform: none; }
 .bside-head .btamer-name { color: var(--muted); font-size: .78em; font-weight: 700; }
 
@@ -639,7 +639,7 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
 .cutin-band { display: flex; align-items: center; gap: 14px; padding: 4px 22px; color: var(--ink);
   background: repeating-linear-gradient(115deg, rgba(255, 255, 255, .45) 0 6px, rgba(255, 255, 255, 0) 6px 20px), linear-gradient(90deg, var(--el-bg, #fff6d6), #fff 70%);
   border-top: 4px solid var(--el, var(--gold)); border-bottom: 4px solid var(--el, var(--gold)); box-shadow: 0 6px 0 rgba(42, 26, 53, .18); }
-.cutin.side-B .cutin-band { flex-direction: row-reverse; text-align: right; background: repeating-linear-gradient(65deg, rgba(255, 255, 255, .45) 0 6px, rgba(255, 255, 255, 0) 6px 20px), linear-gradient(270deg, var(--el-bg, #fff6d6), #fff 70%); }
+.cutin.on-right .cutin-band { flex-direction: row-reverse; text-align: right; background: repeating-linear-gradient(65deg, rgba(255, 255, 255, .45) 0 6px, rgba(255, 255, 255, 0) 6px 20px), linear-gradient(270deg, var(--el-bg, #fff6d6), #fff 70%); }
 .cutin .px-cutin { width: 112px; height: 112px; display: block; margin: -30px 0 -6px; filter: drop-shadow(0 3px 0 rgba(42, 26, 53, .25)); }
 .cutin-text b { display: block; font-size: 1.5rem; line-height: 1.1; }
 .cutin-text small { display: block; color: var(--muted); font-weight: 700; }
@@ -656,8 +656,8 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
 /* Phone battles (sideways, or turned by CSS on an upright phone): smaller Tamers tucked in the back corners. */
 @media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) and (pointer: coarse) {
   body.in-battle .ftamer { width: 50px; margin-left: -25px; top: 6%; }
-  body.in-battle .ftamer.side-A { left: 7%; }
-  body.in-battle .ftamer.side-B { left: 93%; }
+  body.in-battle .ftamer.on-left { left: 7%; }
+  body.in-battle .ftamer.on-right { left: 93%; }
   body.in-battle .ftamer .px-ftamer { width: 50px; height: 50px; }
   body.in-battle .fsay { max-width: 120px; font-size: .6rem; }
   body.in-battle .cutin .px-cutin { width: 64px; height: 64px; margin: -14px 0 -4px; }
@@ -681,8 +681,8 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
 /* Name tag under each field Tamer (replaces the bar above the teams) */
 .ftamer-tag { position: absolute; top: 100%; margin-top: 1px; display: flex; flex-direction: column; align-items: center; gap: 1px; width: max-content; max-width: 112px;
   background: rgba(255, 255, 255, .88); color: var(--ink); border: 2px solid var(--line); border-radius: 10px; padding: 2px 7px; font-size: .72rem; line-height: 1.15; z-index: 2; }
-.ftamer.side-A .ftamer-tag { left: -6px; }
-.ftamer.side-B .ftamer-tag { right: -6px; }
+.ftamer.on-left .ftamer-tag { left: -6px; }
+.ftamer.on-right .ftamer-tag { right: -6px; }
 .ftamer-tag .tag-name { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .ftamer-tag .tag-tamer { color: var(--muted); font-size: .9em; font-weight: 700; white-space: nowrap; }
 .ftamer-tag .you { background: var(--pink); color: #fff; border-radius: 999px; padding: 0 6px; font-size: .85em; margin-left: 3px; }
@@ -962,34 +962,62 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
 }
 
 /* =====================================================================================================
-   Tall battle: upright phones. Team A on the left and B on the right, like the wide battle, but each half is
-   narrow and high, so battle-view.js tallFormation() spreads the beasts over three rows (--x in %, --y in px).
-   Each Tamer stands in the top outer corner, name tag underneath. Same query as TALL_BATTLE there.
+   Tall battle: upright phones. A diagonal face-off: your team at the bottom left (a bit bigger), the rival's
+   at the top right (a bit smaller), each on its own patch of ground. Both sides cover the whole field, and
+   battle-view.js tallFormation() places the beasts (--x in %, --y in px). Same query as TALL_BATTLE there.
    ===================================================================================================== */
+.patch, .bmsg { display: none; }
 @media (orientation: portrait) and (max-width: 560px) and (pointer: coarse) {
-  body.in-battle .stage { padding: max(4px, env(safe-area-inset-top)) 4px max(4px, env(safe-area-inset-bottom)); }
+  body.in-battle .stage { padding: max(4px, env(safe-area-inset-top)) 4px max(6px, env(safe-area-inset-bottom)); }
+  body.in-battle .stage.has-backdrop { background-size: auto 135%; }      /* lower the horizon's share: both teams on the ground */
   body.in-battle .stage-top { flex-wrap: wrap; row-gap: 4px; justify-content: center; }
   body.in-battle .stage-top .speed { margin-left: 0; width: 100%; justify-content: center; }
-  body.in-battle .arena { gap: 0; margin-top: 4px; position: relative; }
-  body.in-battle .arena .vs-mark { position: absolute; left: 50%; top: 30px; transform: translateX(-50%); font-size: .95rem; line-height: 1; padding: 2px 8px;
-    background: rgba(255, 255, 255, .8); border-radius: 999px; z-index: 1; }
-  body.in-battle .arena .bunit { --bw: min(72px, 18vw); width: var(--bw); margin-left: calc(var(--bw) / -2); }
-  body.in-battle .arena .bunit .px-battle { width: 64px; height: 64px; }
-  body.in-battle .arena .bunit .bsprite::after { width: 60px; margin-left: -30px; }
-  body.in-battle .arena .ftamer { top: 2px; width: 60px; margin-left: 0; }
-  body.in-battle .arena .ftamer.side-A { left: 4px; }
-  body.in-battle .arena .ftamer.side-B { left: auto; right: 4px; }
+  body.in-battle .arena { display: block; margin-top: 4px; position: relative; }
+  body.in-battle .arena .vs-mark { display: none; }
+  body.in-battle .arena .bside { position: absolute; inset: 0; pointer-events: none; }
+  body.in-battle .arena .bline { height: 100%; }
+  body.in-battle .arena .bunit:not(.gone), body.in-battle .arena .ftamer { pointer-events: auto; }
+  body.in-battle .arena .patch { display: block; position: absolute; top: var(--pt, 0); height: var(--ph, 0); width: 112%;
+    background: var(--patch) center / 100% 100% no-repeat; image-rendering: pixelated; transition: top .45s ease; }
+  body.in-battle .arena .on-left .patch { left: -14%; }
+  body.in-battle .arena .on-right .patch { right: -20%; }
+
+  /* Yours are nearer, so bigger */
+  body.in-battle .arena .bunit { --bw: min(70px, 17.6vw); --sp: 60px; width: var(--bw); margin-left: calc(var(--bw) / -2);
+    transition: left .45s ease, top .45s ease, opacity .35s, scale .18s ease, translate .18s ease, filter .18s ease; transform-origin: 50% 80%; }
+  body.in-battle .arena .on-left .bunit { --bw: min(84px, 21vw); --sp: min(80px, 20.5vw); }
+  body.in-battle .arena.placing .bunit, body.in-battle .arena.placing .patch { transition: none; }
+  body.in-battle .arena .bunit .px-battle { width: var(--sp); height: var(--sp); }
+  body.in-battle .arena .bunit .bsprite::after { width: var(--sp); margin-left: calc(var(--sp) / -2); }
+
+  /* Spotlight: the beasts in the move step forward and grow, the others dim */
+  body.in-battle .arena.spotting .bunit:not(.spot) { filter: brightness(.72) saturate(.75); }
+  body.in-battle .arena .bunit.spot { scale: 1.28; translate: var(--sx, 0) var(--sy, 0); z-index: 24; }
+
+  body.in-battle .arena .ftamer { width: 60px; margin-left: 0; }
   body.in-battle .arena .ftamer .px-ftamer { width: 60px; height: 60px; }
-  body.in-battle .arena .ftamer.side-A .ftamer-tag { left: 0; }
-  body.in-battle .arena .ftamer.side-B .ftamer-tag { right: 0; }
-  /* Tamers speak inward, over the gap between them */
-  body.in-battle .arena .ftamer .fsay { top: 2px; bottom: auto; max-width: 104px; font-size: .66rem; z-index: 30; }
-  body.in-battle .arena .ftamer.side-A .fsay { left: calc(100% + 2px); right: auto; }
-  body.in-battle .arena .ftamer.side-B .fsay { right: calc(100% + 2px); left: auto; }
-  /* Pako comments from the bottom-left corner */
-  body.in-battle .pako-stage { left: 6px; bottom: max(6px, env(safe-area-inset-bottom)); }
-  body.in-battle .pako-stage .bubble { max-width: 240px; }
+  body.in-battle .arena .ftamer.on-left { left: 4px; top: auto; bottom: 40px; z-index: 14; }
+  body.in-battle .arena .ftamer.on-right { left: auto; right: 4px; top: 2px; }
+  body.in-battle .arena .ftamer.on-left .ftamer-tag { left: 0; }
+  body.in-battle .arena .ftamer.on-right .ftamer-tag { right: 0; }
+  body.in-battle .arena .ftamer .fsay { max-width: 120px; font-size: .66rem; z-index: 30; }
+  body.in-battle .arena .ftamer.on-left .fsay { left: 0; bottom: calc(100% + 2px); }
+  body.in-battle .arena .ftamer.on-right .fsay { right: calc(100% + 2px); left: auto; top: 2px; bottom: auto; }
+
+  /* What just happened, in one line under the field */
+  body.in-battle .bmsg { display: flex; flex-direction: column; justify-content: center; flex: none; box-sizing: border-box; height: 52px; margin-top: 4px; padding: 4px 14px;
+    background: #fffafd; color: var(--ink); border: 3px solid var(--line); border-radius: 16px; box-shadow: inset 0 0 0 2px #fff; position: relative; z-index: 4; }
+  body.in-battle .bmsg b { font-size: .95rem; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  body.in-battle .bmsg span { font-size: .76rem; font-weight: 700; color: var(--muted); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  body.in-battle .bmsg.left { border-color: var(--pink); }
+  body.in-battle .bmsg.right { border-color: #a57bff; }
+
+  /* Pako comments from the left edge, in the gap between the teams */
+  body.in-battle .pako-stage { left: 6px; top: 45%; bottom: auto; }
+  body.in-battle .pako-stage .bubble { max-width: 200px; }
+  body.in-battle .banner { top: 38%; }
 }
+@media (prefers-reduced-motion: reduce) { .arena .bunit.spot { scale: none !important; translate: none !important; } }
 
 /* Lineup on phones: Pako is a slim strip above the lineup (small face, at most two lines) */
 @media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 560px) {
@@ -1003,7 +1031,7 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
    Lineup page (renderLineup): a field preview of your team in battle formation, a tabbed drawer
    (Beasts | Traps | Rival) and an action bar with mana, Clear, Suggest and Fight.
    The field uses the same formation as the battle: slot 1 (the front) nearest the rival's side (--p, 0 = left edge,
-   1 = right edge), later slots further back in rows (--r, 0 to 2; --s, 0 or 1 on a phone held sideways).
+   1 = right edge), later slots further back in two rows (--s, 0 or 1). Upright phones use the diagonal battle's spots (--dx, --dy).
    ===================================================================================================== */
 .lu-body { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .lu-field { position: relative; height: 440px; border: 2px solid var(--line); border-radius: 16px; overflow: hidden;
@@ -1012,9 +1040,8 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   background: rgba(255, 255, 255, .88); color: var(--pink-dark); border-radius: 999px; padding: 2px 12px; }
 .lu-front .px-inline { width: 20px; height: 20px; margin: -4px 0; }
 .lu-line { position: absolute; inset: 34px 8px 34px; }
-.lu-field.face-l .lu-front { right: auto; left: 8px; }
-.lu-field.face-r .lu-art img { transform: scaleX(-1); }      /* beasts are drawn facing left */
-.lu-unit, .lu-empty { position: absolute; left: calc((100% - var(--uw)) * var(--p)); top: calc((100% - var(--uh)) * var(--r) / 2); z-index: var(--z);
+.lu-art img { transform: scaleX(-1); }      /* beasts are drawn facing left */
+.lu-unit, .lu-empty { position: absolute; left: calc((100% - var(--uw)) * var(--p)); top: calc((100% - var(--uh)) * var(--s)); z-index: var(--z);
   width: var(--uw); height: var(--uh); box-sizing: border-box; border-radius: 14px; transition: top .3s ease, left .3s ease; }
 .lu-unit { background: rgba(255, 255, 255, .9); border: 2px solid var(--line); text-align: center; padding: 4px 3px 2px; cursor: grab; touch-action: none; user-select: none;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end; color: var(--ink); }
@@ -1118,13 +1145,20 @@ ul.plain li { background: #fff; border: 2px solid var(--line); border-radius: 12
   .lineup-page > .news { flex: none; font-size: .64rem; padding: 2px 8px; margin: 0 0 4px; }
 }
 .lu-mana { white-space: nowrap; }
+@media (orientation: portrait) and (max-width: 560px) {
+  .lu-field { --uw: min(84px, 23vw); --uh: 92px; }
+  .lu-unit .lu-art img { width: 48px; height: 48px; }
+  .lu-unit, .lu-empty { left: calc((100% - var(--uw)) * var(--dx)); top: calc((100% - var(--uh)) * var(--dy)); }
+}
+@media (orientation: portrait) and (max-width: 560px) and (max-height: 720px) {
+  .lu-field { --uh: 74px; }
+  .lu-unit .lu-art img { width: 36px; height: 36px; }
+}
 .lu-empty.dot { width: 28px; height: 28px; margin-left: calc((var(--uw) - 28px) / 2); border-radius: 50%; font-size: .75rem; margin-top: calc((var(--uh) - 28px) / 2); }
 .lu-empty.dot.trap { font-size: .8rem; }
 .lu-empty.next { font-size: .95rem; }
 .lu-bar button { white-space: nowrap; }
 @media (orientation: landscape) and (max-height: 500px) {
-  /* Sideways the field is short: two rows instead of three */
-  .lu-unit, .lu-empty { top: calc((100% - var(--uh)) * var(--s)); }
   .lu-field { --uw: 74px; --uh: 58px; }
   .lu-unit .lu-art img { width: 30px; height: 30px; }
   .lu-line { inset: 24px 6px 22px; }

@@ -437,11 +437,10 @@ function renderLineup() {
   if (state.luSel != null && state.luSel >= L.monsters.length) state.luSel = null;
 
   // ---- The field preview: your team in its battle formation, facing the side your rival will stand on.
-  // The first of the pair fights on the left (side A). Slot 1 (the front) is nearest the rival and each later slot
-  // one step further back, cycling through three rows (--r), or two (--s) on a phone held sideways.
-  const pair = state.stage === 'final' ? g.bracket.semiWinners : g.bracket.semis.find((p) => p.includes(ME));
-  const left = pair[0] === ME;
-  const spot = (i) => `--p:${left ? 1 - i / 5 : i / 5};--r:${[1, 0, 2][i % 3]};--s:${i % 2 ? 0 : 1};--z:${10 + [1, 0, 2][i % 3]}`;
+  // You always fight on the left, so slot 1 (the front) is at the right and each later slot one step further back.
+  // --p / --s: the wide battle's zigzag (computers). --dx / --dy: the diagonal battle's two rows (upright phones).
+  const spot = (i) => { const c = Math.floor(i / 2); const back = i % 2;
+    return `--p:${1 - i / 5};--s:${back ? 0 : 1};--dx:${(back ? 1 : 0.76) - c * 0.38};--dy:${back ? 0.9 + c * 0.05 : c * 0.05};--z:${10 + i % 2}`; };
   const units = L.monsters.map((iid, pos) => {
     const card = cardOf(byIid[iid]);
     const reach = card.abilities.includes('reach') || card.abilities.includes('sneak') || cond.battlefield === 'cave';
@@ -450,10 +449,10 @@ function renderLineup() {
         ? '<span class="lu-note" title="Waits until it reaches the front">⏳</span>' : '';
     const sel = state.luSel === pos;
     const tools = sel ? `<span class="lu-tools">
-        <button class="small" data-action="move" data-pos="${pos}" data-dir="-1" ${pos === 0 ? 'disabled' : ''} aria-label="Move forward" title="Towards the front">${left ? '▶' : '◀'}</button>
-        <button class="small" data-action="move" data-pos="${pos}" data-dir="1" ${pos === L.monsters.length - 1 ? 'disabled' : ''} aria-label="Move back" title="Towards the back">${left ? '◀' : '▶'}</button>
+        <button class="small" data-action="move" data-pos="${pos}" data-dir="-1" ${pos === 0 ? 'disabled' : ''} aria-label="Move forward" title="Towards the front">▶</button>
+        <button class="small" data-action="move" data-pos="${pos}" data-dir="1" ${pos === L.monsters.length - 1 ? 'disabled' : ''} aria-label="Move back" title="Towards the back">◀</button>
         <button class="small" data-action="remove" data-pos="${pos}" aria-label="Remove">✕</button></span>` : '';
-    return `<div class="lu-unit el-${card.element} ${left === pos < 3 ? 'tools-l' : ''} ${sel ? 'sel' : ''}" style="${spot(pos)}" data-drag="slot" data-pos="${pos}" data-action="lu-select"
+    return `<div class="lu-unit el-${card.element} ${pos < 4 ? 'tools-l' : ''} ${sel ? 'sel' : ''}" style="${spot(pos)}" data-drag="slot" data-pos="${pos}" data-action="lu-select"
         title="${esc(card.name)}">
       <span class="lu-pos">${pos + 1}</span>${note}
       <span class="lu-art">${spriteImg(turned(card.id), 'px-mini', card.name)}</span>
@@ -513,8 +512,8 @@ function renderLineup() {
     ${newsHtml()}
     <div class="lu-body">
       <section class="lu-fieldwrap">
-        <div class="lu-field ${left ? 'face-r' : 'face-l'} bf-${field.id}" style="--bd: url(${backdropUrl(field.id)})">
-          <div class="lu-front">${left ? `Front · ${nameTag(opp.id)} ▶` : `◀ ${nameTag(opp.id)} · Front`}</div>
+        <div class="lu-field bf-${field.id}" style="--bd: url(${backdropUrl(field.id)})">
+          <div class="lu-front">Front · ${nameTag(opp.id)} ▶</div>
           <div class="lu-line" data-dropzone="lineup">${units}${empties}</div>
           <div class="lu-foot">${bonus}${picnic}</div>
         </div>
@@ -554,7 +553,7 @@ function renderBattle() {
   const r = state.match;
   const stage = r.stage === 'final' ? 'Final' : 'Semifinal';
   app.innerHTML = `<div class="panel battle-panel">
-    <h2>${stage}: ${nameTag(r.a)} vs ${nameTag(r.b)}</h2>
+    <h2>${stage}: ${r.b === ME ? `${nameTag(r.b)} vs ${nameTag(r.a)}` : `${nameTag(r.a)} vs ${nameTag(r.b)}`}</h2>
     <div id="stage"></div>
     <div id="after"></div>
   </div>`;

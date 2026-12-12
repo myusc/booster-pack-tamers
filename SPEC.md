@@ -842,11 +842,14 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - Phones play upright. The manifest asks for `orientation: portrait`; the ⛶ button and the installed Android app lock portrait (`screen.orientation.lock('portrait')`).
 - **Battles are portrait only on phones**, in a browser tab too. Held sideways, the phone shows a "Turn your phone upright" screen (`.rotate-guard`) and the battle pauses (`tamers:sideways` event). It carries on by itself once the phone is upright, unless you had paused it. In full screen or the home-screen app, the same screen covers the menus too (iPhones can't lock orientation).
 - **Tall battle** on upright phones (`TALL_BATTLE` in battle-view.js, the same media query in style.css):
-  - Left vs right, like every other battle: side A on the left, side B on the right. (It was rival on top, you at the bottom, until v0.12.)
-  - Each half is narrow and high, so `tallFormation()` uses three rows: the front slot stands nearest the middle, and each later slot one step further back, cycling middle, top, bottom. More than 6 units adds a fourth row. The rows sit low so everyone stands on the ground.
-  - Each Tamer stands in the top outer corner behind their team, name tag underneath. Their speech bubbles open inward.
-  - Beasts are 64px. The top bar takes two rows (chips, then speed buttons). Pako comments from the bottom-left.
+  - **Diagonal face-off:** your team stands at the bottom left and a bit bigger, the rival's at the top right and a bit smaller. The backdrop is zoomed in so both teams stand on its ground.
+  - `tallFormation()` gives each team two staggered rows: slots 1, 3, 5 in the row nearest the rival, and 2, 4, 6 behind. Each pair is one step further back. Each Tamer keeps their outer corner.
+  - **Ground patches** (`src/client/patches.js`): a pixel-art oval under each team, themed per Battlefield (a rug in the library, ice in the hailstorm, a picnic cloth…).
+  - **Spotlight:** the beasts in the current move step towards each other and grow, while the others dim (`spotlight()`). With reduced motion they only dim.
+  - **Text line** (`src/client/battle-lines.js`) under the field: "Griffin Cub used Swoop!" and the result, with a pink border for your team and purple for the rival's. Every beast's attack has a name, for flavour only. Other events reuse the battle log's wording.
+  - The top bar takes two rows (chips, then speed buttons). Pako comments from the left edge, between the teams.
   - Team-wide trap effects land over the middle of the team as it stands. "Front beast" lookups use each beast's slot, not its screen position.
+- **You are always on the left**, on phones and computers, whichever side of the bracket pair you are (`isLeft()`; side A is on the left when you only watch). The CSS uses `.on-left` / `.on-right`.
 - Menus, draft and lineup already had upright layouts (see "Phone frame").
 - Checked at 390×780 and 360×640 as side A, side B and in replays, with 6 against 6, traps and the result card.
 
@@ -855,11 +858,11 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - Beasts: shapes in `pixel-art/beasts/turned.mjs`, painted by `pixel-art/beasts/build_turned.py` into `src/shared/art/beasts-turned.js`.
 - Tamers: `pixel-art/tamers/turned.py` writes `src/shared/art/tamers-turned.js`.
 - Each script also makes `sheet-turned.png`, with the front view above and the turned view below.
-- `rasterize(turned(id))` returns the turned sprite. They are stored facing left, and CSS mirrors side A. Trap effects that trace a sprite get the same `mirrored` flag.
+- `rasterize(turned(id))` returns the turned sprite. They are stored facing left, and CSS mirrors the team on the left. Trap effects that trace a sprite get the same `mirrored` flag.
 
 **Lineup page (field preview)** — phones and computers
-- **Field preview:** your team stands on the battlefield's backdrop in its battle formation, facing the side your rival will be on. Slot 1 (the front) is nearest that side, under "Front · <rival> ▶", or "◀ <rival> · Front" when you fight on the right (the second name in the bracket pair).
-  - Same layout on phones and computers: three rows, like the tall battle. A phone held sideways uses two.
+- **Field preview:** your team stands on the battlefield's backdrop in its battle formation, facing right. Slot 1 (the front) is nearest the rival, under "Front · <rival> ▶".
+  - Upright phones show the diagonal battle's two rows. Computers show the wide battle's zigzag.
   - Each beast shows its slot number, sprite, name, attack, health and mana. ⚠️ marks ranged in front and ⏳ marks melee that waits.
   - Free slots: the next one is a "+" box ("+ Tap a beast" when the lineup is empty). Later ones are numbered dots, and 🪤 marks a slot a trap uses.
   - The set bonus (or the hint for it) and the Picnic count sit at the bottom of the field. Chosen traps show as chips under it, each with ✕.
