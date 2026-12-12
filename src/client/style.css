@@ -149,7 +149,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .spellcard { width: 200px; border: 2px solid; border-radius: 12px; padding: 8px; cursor: pointer; opacity: .8; }
 .spellcard.on { opacity: 1; outline: 3px solid var(--pink); }
 .spellcard:hover { opacity: 1; }
-.mana-pill { float: right; font-size: .8rem; }
 .setbadge { background: #3a1d5c; border: 2px solid var(--pink); border-radius: 10px; padding: 4px 10px; margin: 6px 0; font-weight: 700; }
 .opp { background: #221650; border: 2px solid var(--line); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; line-height: 1.6; }
 .unit.rarity-legendary { border-color: var(--gold); }
@@ -1271,14 +1270,16 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
 .lu-empty { border: 2px dashed #d9c8ff; background: rgba(27, 16, 64, .72); color: #d9c8ff; font-weight: 900; font-size: 1.1rem; display: grid; place-items: center; text-align: center; line-height: 1.1; }
 .lu-empty.next { font-size: 1.1rem; color: #fff; }
 .lu-empty.dot { width: 28px; height: 28px; margin-left: calc((var(--uw) - 28px) / 2); border-radius: 50%; font-size: .75rem; margin-top: calc((var(--uh) - 28px) / 2); }
-.lu-empty.dot.trap { font-size: .8rem; }
+/* A trap you picked: a card like a beast's, with the trap's own icon */
+.lu-trapcard { --ti: 48px; cursor: pointer; touch-action: auto; border-style: double; border-width: 5px; padding: 2px; justify-content: center; }
+.lu-trapcard .lu-icon { font-size: var(--ti); line-height: 1.1; filter: drop-shadow(0 2px 0 rgba(13, 10, 42, .7)); }
+.lu-trapcard .lu-name { white-space: normal; line-height: 1.1; }
+.lu-trapcard .lu-pos { background: #1b1040; box-shadow: 0 0 0 2px var(--el); }
+.lineup-page .lu-trapcard button { position: absolute; right: -9px; top: -9px; width: 26px; height: 26px; min-height: 0; padding: 0; font-size: .74rem; line-height: 1; z-index: 2; }
+.lu-trapcard button::after { content: ""; position: absolute; inset: -8px; }   /* easier to hit with a thumb */
 .lu-foot { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; z-index: 30; }
 .lu-bonus { background: rgba(27, 16, 64, .88); border-radius: 999px; padding: 2px 10px; font-size: .72rem; font-weight: 700; color: #d9ccff; }
 .lu-bonus.on { background: #ffd45e; color: #3b1a52; box-shadow: 0 0 10px #ffd45e; }
-.lu-traps { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: center; margin-top: 7px; font-size: .8rem; }
-.lu-trap { display: inline-flex; align-items: center; gap: 4px; background: #221650; border: 2px solid var(--el); border-radius: 999px; padding: 1px 2px 1px 8px; font-weight: 700; }
-.lu-trap i { font-style: normal; color: #cdbfee; font-size: .9em; }
-.lineup-page .lu-trap button.ghost { padding: 0 6px; min-height: 0; border-color: transparent; }
 .lu-drawer { display: flex; flex-direction: column; border: 2px solid #8f7bff; border-radius: 10px; background: rgba(20, 12, 54, .85); box-shadow: 0 0 14px rgba(143, 123, 255, .4); padding: 10px; min-width: 0; }
 .lu-tabs { display: flex; gap: 6px; }
 .lu-tab { flex: 1; font: inherit; font-weight: 800; font-size: .85rem; padding: 6px 4px; border-radius: 999px; border: 2px solid #6a59b8; background: #221650; color: #fff; cursor: pointer; box-shadow: none; }
@@ -1294,8 +1295,9 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
 .lu-pool .card.pickable { box-shadow: 0 0 8px var(--el); }
 .lu-hint { margin: 10px 0 0; color: #cdbfee; text-align: center; }
 .lu-elpick { margin-bottom: 8px; }
-.lineup-page .spells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 4px; color: var(--ink); }
-.lineup-page .spellcard { width: auto; opacity: 1; border-width: 3px; border-radius: 8px; }
+.lineup-page .spells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 4px; }
+.lineup-page .spellcard { width: auto; opacity: 1; border-width: 3px; border-radius: 8px; display: flex; align-items: center; gap: 10px; color: #fff; border-color: var(--el); background: color-mix(in srgb, var(--el) 22%, #1b1040); }
+.spellcard > div { flex: 1; min-width: 0; } .sp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; line-height: 1.2; } .sp-head span { flex: none; font-size: .85em; font-weight: 700; } .sp-icon { flex: none; font-size: 2rem; line-height: 1; } .spellcard .small { color: #e6dcff; }
 .lineup-page .spellcard.on { outline: 3px solid var(--lit); box-shadow: 0 0 14px var(--lit); }
 .lu-rival { display: grid; gap: 8px; font-size: .9rem; line-height: 1.35; }
 .lu-rival-head { --pw: 72px; display: flex; gap: 12px; align-items: center; padding: 4px; font-size: 1.1rem; }
@@ -1350,6 +1352,10 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   .lu-unit { padding: 3px 2px 1px; border-width: 2px; }
   .lu-unit .lu-name { font-size: .58rem; }
   .lu-unit .lu-stats { font-size: .56rem; }
+  .lu-trapcard { --ti: 38px; border-width: 4px; padding: 0; }
+  /* Trap cards in the drawer: icon and name in a row, the text below across the whole card */
+  .lineup-page .spellcard { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 2px 6px; padding: 4px 6px; border-width: 2px; }
+  .spellcard > div { display: contents; } .spellcard .small { grid-column: 1 / -1; } .sp-icon { font-size: 1.75rem; } .sp-head { align-self: center; }
   .lu-pos { min-width: 18px; height: 18px; line-height: 18px; font-size: .66rem; left: -5px; top: -7px; }
   .lu-pos.first, .lu-pos.last { padding: 0 6px; }
   .lu-note { font-size: .75rem; }
@@ -1357,7 +1363,6 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   .lu-how { margin: 5px 0 0; font-size: .68rem; }
   .lu-foot { bottom: 4px; }
   .lu-bonus { font-size: .62rem; padding: 1px 8px; }
-  .lu-traps { margin-top: 5px; font-size: .68rem; }
   .lu-drawer { padding: 7px; min-height: 0; }
   .lu-tab { font-size: .74rem; padding: 4px 2px; }
   .lu-pane { margin-top: 6px; flex: 1 1 auto; }
@@ -1400,6 +1405,7 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   .lineup-page .cup-name span { display: none; }
   .lu-field { height: 212px; --uh: 74px; }
   .lu-unit .lu-art img { width: 36px; height: 36px; }
+  .lu-trapcard { --ti: 28px; }
   .lu-how { display: none; }
 }
 @media (orientation: landscape) and (max-height: 500px) {
@@ -1409,6 +1415,7 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   .lu-fieldwrap { grid-column: 1; grid-row: 1 / span 4; min-height: 0; display: flex; flex-direction: column; }
   .lu-field { flex: 1 1 auto; height: auto; min-height: 0; --uw: 78px; --uh: min(84px, 22dvh); }
   .lu-unit .lu-art img { width: 36px; height: 36px; }
+  .lu-trapcard { --ti: 28px; }
   .lu-brief { grid-column: 2; grid-row: 1; }
   .lineup-page > .news { grid-column: 2; grid-row: 2; }
   .lu-drawer { grid-column: 2; grid-row: 3; }

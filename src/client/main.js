@@ -553,14 +553,16 @@ function renderLineup() {
   const empties = Array.from({ length: Math.max(0, TUNING.MAX_LINEUP - L.monsters.length) }, (_, k) => {
     const i = L.monsters.length + k;
     const open = k < free;
-    // The next free spot is a full "+" box; later ones are small numbered dots (🪤 for a slot a trap uses).
-    const label = !open ? '🪤' : k === 0 ? `<span class="lu-pos ${i ? '' : 'first'}">${i ? i + 1 : '1 Front'}</span>${i ? '+' : '+ Tap a beast'}` : i + 1;
-    return `<div class="lu-empty ${k === 0 && open ? 'next' : 'dot'} ${open ? '' : 'trap'}" ${open ? 'data-open' : ''} style="${spot(i)}">${label}</div>`;
-  }).join('');
-  const trapChips = L.spells.map((id) => {
-    const sp = SPELLS_BY_ID[id];
-    return `<span class="lu-trap el-${sp.element}" title="${esc(sp.name)}: ${esc(sp.text)}">${sp.icon} ${esc(sp.name)} <i>${sp.mana}💎</i>
-      <button class="small ghost" data-action="toggle-spell" data-id="${id}" aria-label="Remove ${esc(sp.name)}">✕</button></span>`;
+    // Your traps take the last slots. Tapping one opens the Traps tab, where its text is.
+    if (!open) {
+      const sp = SPELLS_BY_ID[L.spells[k - free]];
+      return `<div class="lu-unit lu-trapcard el-${sp.element}" style="${spot(i)}" data-action="lu-tab" data-tab="traps" title="${esc(sp.name)}: ${esc(sp.text)}">
+        <span class="lu-pos" aria-hidden="true">🪤</span><span class="lu-icon">${sp.icon}</span><span class="lu-name">${esc(sp.name)}</span><span class="lu-stats">${sp.mana}💎</span>
+        <button class="small ghost" data-action="toggle-spell" data-id="${sp.id}" aria-label="Remove ${esc(sp.name)}">✕</button></div>`;
+    }
+    // The next free spot is a full "+" box; later ones are small numbered dots.
+    const label = k === 0 ? `<span class="lu-pos ${i ? '' : 'first'}">${i ? i + 1 : '1 Front'}</span>${i ? '+' : '+ Tap a beast'}` : i + 1;
+    return `<div class="lu-empty ${k === 0 ? 'next' : 'dot'}" data-open style="${spot(i)}">${label}</div>`;
   }).join('');
   const bonus = setEl ? `<span class="lu-bonus on" title="${esc(SET_BONUSES[setEl].text)}">✨ ${esc(SET_BONUSES[setEl].name)}</span>`
     : `<span class="lu-bonus">Set bonus: ${cond.battlefield === 'rainbow' ? 2 : 3}+ of one element</span>`;
@@ -584,7 +586,7 @@ function renderLineup() {
     : '';
   const trapsTab = `<p class="muted small">Hidden from your rival. Each trap uses a slot and its mana.</p>${elementPicker}
     <div class="spells">${book.map((sp) => `<div class="spellcard el-${sp.element} ${L.spells.includes(sp.id) ? 'on' : ''}" data-action="toggle-spell" data-id="${sp.id}">
-      <b>${sp.icon} ${esc(sp.name)}</b> <span class="mana-pill">${sp.mana}💎</span><div class="small">${esc(sp.text)}</div></div>`).join('')}</div>`;
+      <span class="sp-icon">${sp.icon}</span><div><div class="sp-head"><b>${esc(sp.name)}</b><span>${sp.mana}💎</span></div><div class="small">${esc(sp.text)}</div></div></div>`).join('')}</div>`;
   const stolen = state.game.spoils.find((x) => x.winnerId === opp.id);
   const rivalTab = `<div class="lu-rival">
       <div class="lu-rival-head el-${opp.tamer.element}"><div class="cup-frame">${spriteImg(portrait(opp.tamer.id), 'px-cup', opp.tamer.name)}</div><div><b>${esc(opp.name)}</b>
@@ -609,7 +611,6 @@ function renderLineup() {
           <div class="lu-foot">${bonus}${picnic}</div>
         </div>
         <p class="lu-how"><b>1 Front</b> takes most hits. When it faints, the rest move up.</p>
-        ${trapChips ? `<div class="lu-traps">🪤 ${trapChips}</div>` : ''}
       </section>
       <section class="lu-drawer">
         <div class="lu-tabs" role="tablist">${tabBtn('beasts', `🐲 Beasts <i>${pool.length}</i>`)}${tabBtn('traps', `🪤 Traps <i>${L.spells.length}</i>`)}${tabBtn('rival', '👀 Rival')}</div>

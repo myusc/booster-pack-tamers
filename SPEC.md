@@ -926,13 +926,14 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
   - The slots use the battle's two rows, read from right to left: 1, 2, 3 on top (the front row) and 4, 5, 6 below.
   - **Order trail:** a dotted line joins the slots from last to first (`.lu-trail`), and its dots run towards the front (still with reduced motion). Free slots get a faint line. Slot 1 is labelled "1 Front" and the last beast "Last". A line under the field explains it: "1 Front takes most hits. When it faints, the rest move up."
   - Each beast shows its slot number, sprite, name, attack, health and mana. ⚠️ marks ranged in front and ⏳ marks melee that waits.
-  - Free slots: the next one is a "+" box ("+ Tap a beast" when the lineup is empty). Later ones are numbered dots, and 🪤 marks a slot a trap uses.
+  - Free slots: the next one is a "+" box ("+ Tap a beast" when the lineup is empty). Later ones are numbered dots.
+  - Your traps take the last slots as cards the size of a beast's: the trap's own icon, its name and mana, a 🪤 badge and a ✕ to remove it. Tapping one opens the Traps tab.
   - The set bonus (or the hint for it) and the Picnic count sit at the bottom of the field. Chosen traps show as chips under it, each with ✕.
 - **Tap a beast** on the field to show its tools beside it: ▲ towards the front and ▼ towards the back (each with the slot number it goes to), and ✕ remove. Tap again to hide them.
 - **Dragging** uses the nearest slot: drop a beast on another to take its place (the others shift), on a free slot to add it at the end, or on the drawer to remove it.
 - **Drawer tabs:**
   - **🐾 Beasts:** your cards; tap or drag to add. Cards in the lineup are marked "✔ in lineup", and banned ones are marked 🚫.
-  - **🪤 Traps:** your Tamer's spell book, plus the element picker for Neutral Tamers.
+  - **🪤 Traps:** your Tamer's spell book, plus the element picker for Neutral Tamers. Dark cards in the trap's element colour with a big icon; picked ones have a gold edge.
   - **👀 Rival:** their Tamer, passive, signature, possible traps and Spoils card.
 - **Bar:** a thin mana meter, plus 💎 mana/cap · 🎴 slots, Clear, Suggest and Fight!. On phones it's pinned at the bottom of the frame.
 - **Layouts:**

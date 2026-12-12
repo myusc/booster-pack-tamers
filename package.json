@@ -1,6 +1,6 @@
 {
   "name": "booster-pack-tamers",
-  "version": "0.18.0",
+  "version": "0.18.1",
   "description": "Cute anime-style 4-player booster-draft auto-battler",
   "private": true,
   "type": "module",
