@@ -1,7 +1,6 @@
 // The beast's info card: the same look in battles (battle-view.js) and on the lineup page (lineup-tips.js).
 import { ATTACK_ICONS, CARDS_BY_ID, ELEMENTS } from '../shared/data/cards.js';
 import { ABILITIES } from '../shared/data/abilities.js';
-import { BATTLEFIELDS_BY_ID } from '../shared/data/rules.js';
 import { cardAllowedOn, effectiveMana } from '../shared/engine.js';
 import { cardOf } from '../shared/draft.js';
 import { esc } from './battle-text.js';
@@ -58,7 +57,6 @@ export function lineupTip(inst, { affinity = null, battlefield, pos = -1, sprite
     rows: [
       `<div class="tip-row">${reachText(card, battlefield)}</div>`,
       ...(warn ? [`<div class="tip-row tip-status">${warn}</div>`] : []),
-      ...(battlefield === 'festival' && card.rarity === 'common' ? [`<div class="tip-row">${BATTLEFIELDS_BY_ID.festival.icon} Here it gets +1 to every stat.</div>`] : []),
     ],
   });
 }

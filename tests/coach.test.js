@@ -36,7 +36,6 @@ test('a better unused card is suggested only if it is allowed and fits the mana 
   assert.equal(ask(weak, rival, hero()).kind, 'add');
   assert.notEqual(ask(weak, rival, hero({ mana: 12 })).card?.name, 'Hero');
   assert.notEqual(ask(weak, rival, hero(), { cond: { manaCap: 12, battlefield: 'hush' } }).card?.name, 'Hero');
-  assert.notEqual(ask(weak, rival, hero(), { cond: { manaCap: 12, battlefield: 'treehouse' } }).card?.name, 'Hero');
 });
 
 test('an even fight was bad luck, a hopeless one a tough match-up', () => {

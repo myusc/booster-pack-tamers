@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { rasterize, turned, SPRITE_IDS, ICONS } from '../src/shared/art/index.js';
+import { headTop, rasterize, turned, SPRITE_IDS, ICONS } from '../src/shared/art/index.js';
 import { CARDS } from '../src/shared/data/cards.js';
 import { TAMERS } from '../src/shared/data/tamers.js';
 import { MOVES } from '../src/client/battle-lines.js';
@@ -51,6 +51,16 @@ test('every beast also has turned art for battles, the same size as its front ar
     assert.notDeepEqual(s.grid, front.grid, `${id} is the front view`);
   }
   assert.equal(rasterize(turned('pako')), null);
+});
+
+test('health bars know where each beast\'s head starts', () => {
+  for (const { id } of CARDS) {
+    const { grid } = rasterize(turned(id)); const top = headTop(id) * 32;
+    assert.ok(Number.isInteger(top) && top >= 0 && top < 16, `${id}: ${top}`);
+    const body = (row) => row.filter((k) => k != null && k !== 'p' && k !== 'z').length;
+    assert.ok(body(grid[top]) >= 2, id);
+    for (const row of grid.slice(0, top)) assert.ok(body(row) < 2, `${id} reaches higher than its health bar`);
+  }
 });
 
 test('every beast has a named attack for the battle text line', () => {

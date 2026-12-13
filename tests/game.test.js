@@ -145,7 +145,7 @@ test('bot lineups are always legal on every Battlefield', () => {
         const opts = { tamer: p.tamer, manaCap: 12 + (s % 19), battlefield: b.id };
         const pool = g.draft.picks[p.id];
         const l = botLineup(pool, opts);
-        if (!l.monsters.length) continue; // e.g. Hush Library with an all-magic pool
+        if (!l.monsters.length) continue; // e.g. River Rocks with an all-magic pool
         const check = validateLineup(l, pool.map((inst) => ({ iid: inst.iid, card: cardOf(inst) })), { ...opts, spellElement: l.spellElement });
         assert.ok(check.ok, `${s} ${b.id}: ${check.error}`);
       }

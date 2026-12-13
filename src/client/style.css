@@ -186,18 +186,11 @@ code { background: #120b33; padding: 2px 6px; border-radius: 6px; }
 .battle-panel { padding: 14px; }
 .stage { position: relative; border-radius: 18px; padding: 10px 10px 16px; overflow: hidden; min-height: 300px;
   background: linear-gradient(180deg, #d9f3ff 0%, #f4fbff 55%, #c9efb4 56%, #b5e39c 100%); border: 2px solid var(--line); }
-.stage.bf-hush { background: linear-gradient(180deg, #f3e9dc, #e8d7bf 56%, #c9a77c 57%); }
+.stage.bf-hush { background: linear-gradient(180deg, #24454f, #8fbcc0 34%, #3f7a81 45%, #2b5d68); color: #fff; }
 .stage.bf-hailstorm { background: linear-gradient(180deg, #cfe2f3, #eef6ff 55%, #ffffff 56%, #dce9f5); }
-.stage.bf-cave { background: linear-gradient(180deg, #5b4a6b, #7b6a8c 55%, #4a3b55 56%); color: #fff; }
-.stage.bf-treehouse { background: linear-gradient(180deg, #c8f0c0, #e9f9e0 55%, #a6774a 56%, #8b5e34); }
-.stage.bf-festival { background: linear-gradient(180deg, #2c2357, #4b3a86 55%, #6e4a3a 56%); color: #fff; }
-.stage.bf-picnic { background: linear-gradient(180deg, #dff5ff, #fff 55%, #ffd6df 56%, #ffc2cf); }
-.stage.bf-swamp { background: linear-gradient(180deg, #c8d9b0, #dbe6c6 55%, #7f9a5a 56%, #6a844a); }
-.stage.bf-heatwave { background: linear-gradient(180deg, #ffd08a, #ffe8c2 55%, #f0b46a 56%, #e49a4c); }
-.stage.bf-onsen { background: linear-gradient(180deg, #e8f0ff, #f8f4ff 55%, #9fd9e8 56%, #7cc6db); }
-.stage.bf-rainbow { background: linear-gradient(180deg, #ffd1dc, #fff1c1, #d4f7d4, #cde8ff 55%, #bfe7a8 56%); }
-.stage.bf-misty { background: linear-gradient(180deg, #e6e9ee, #f4f5f8 55%, #cfd8cf 56%); }
-.stage.bf-idol { background: radial-gradient(circle at 50% 10%, #fff6b3, #ff9ecf 40%, #6b3fa0 75%); color: #fff; }
+.stage.bf-cave { background: linear-gradient(180deg, #5f3232, #c67a3a 34%, #e3b79f 37%, #9f6a68); color: #fff; }
+.stage.bf-heatwave { background: linear-gradient(180deg, #a3cfd2, #f5f0dc 34%, #e8bf8b 36%, #dcae7a); }
+.stage.bf-rainbow { background: linear-gradient(180deg, #4d90d0, #cfebf7 34%, #7ab0d2 35%, #5a82b0); }
 .stage-top { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .stage-top .chip { background: rgba(19, 12, 51, .88); border: 1px solid #8f7bff; color: var(--ink); border-radius: 999px; padding: 4px 12px; font-weight: 700; font-size: .85rem; }
 .stage-top .speed { margin-left: auto; display: flex; gap: 6px; }
@@ -236,6 +229,10 @@ code { background: #120b33; padding: 2px 6px; border-radius: 6px; }
 .bunit .bsprite::after { content: ""; position: absolute; left: 50%; bottom: -8px; width: 84px; height: 18px; margin-left: -42px; border-radius: 50%; z-index: -1;
   background: radial-gradient(ellipse closest-side, rgba(30, 12, 40, .4) 52%, var(--team) 57% 82%, #241046 86% 95%, transparent 98%);   /* the dark edge keeps it clear of pink and purple ground */
   animation: shadowbob 1s steps(1) infinite; }
+.stone { position: absolute; left: var(--x); top: calc(var(--y) + var(--feet)); width: calc(var(--size) * 1.12); aspect-ratio: 56 / 24; translate: -50% -42%; z-index: 0; pointer-events: none;
+  background: var(--patch) center / 100% 100% no-repeat; image-rendering: pixelated; }      /* River Rocks: one under each place */
+.stone:nth-of-type(2n) { scale: -1 1; }
+.stone:nth-of-type(3n) { filter: sepia(.25) brightness(1.06); }
 .bunit:nth-child(2n) .bsprite::after { animation-delay: -.5s; }
 @keyframes shadowbob { 50% { transform: scaleX(.92); } }
 .bunit.fainting .bsprite::after, .bunit.gone .bsprite::after { opacity: 0; transition: opacity .2s; }
@@ -764,8 +761,8 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   body.in-battle .stage { padding: max(4px, env(safe-area-inset-top)) 4px max(6px, env(safe-area-inset-bottom)); }
 }
 @media (min-height: 501px), (orientation: portrait) {
-  body.in-battle .stage { container-type: size; }      /* sprites are sized from the stage (cqw, cqh) */
-  body.in-battle .stage.has-backdrop { background-size: auto 135%; }      /* lower the horizon's share: both teams on the ground */
+  body.in-battle .stage { container-type: size; isolation: isolate; }      /* sprites are sized from the stage (cqw, cqh) */
+  body.in-battle .stage.has-backdrop { background-size: auto 118%; }      /* lower the horizon's share: both teams on the ground */
   /* One row: battlefield, mana, speed, pause, skip, full screen. The buttons can be hit a little outside their edges. */
   body.in-battle .stage-top { flex-wrap: nowrap; gap: 4px; justify-content: center; }
   body.in-battle .stage-top .chip { flex: none; padding: 3px 9px; font-size: .72rem; white-space: nowrap; }
@@ -776,9 +773,9 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   body.in-battle .stage-top .speed button::after { content: ""; position: absolute; inset: -8px -2px -12px; }
   body.in-battle .arena { display: block; margin-top: 4px; position: relative;
     /* Beast sizes: five rows (two teams of three, sharing the middle one) have to fit between the buttons and the message box */
-    --rest: 294px; --sp-near: min(23.5cqw, 12cqh, (100cqh - var(--rest)) * .212); --sp-far: min(17.6cqw, 9.2cqh, (100cqh - var(--rest)) * .162); }
+    --rest: 232px; --sp-near: min(23.5cqw, 13.4cqh, (100cqh - var(--rest)) * .206); --sp-far: min(17.6cqw, 10.2cqh, (100cqh - var(--rest)) * .158); }
   @container (max-height: 600px) {      /* a short window: slimmer health bars leave more room for the beasts */
-    body.in-battle .arena { --rest: 264px; }
+    body.in-battle .arena { --rest: 226px; }
     body.in-battle .arena .bhud { height: 18px; }
     body.in-battle .arena .bpos { width: 20px; line-height: 18px; font-size: .7rem; }
     body.in-battle .arena .bpos::before { width: 15px; height: 15px; }
@@ -789,9 +786,11 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   body.in-battle .arena .bside { position: absolute; inset: 0; pointer-events: none; }
   body.in-battle .arena .bline { height: 100%; }
   body.in-battle .arena .bunit:not(.gone) { pointer-events: auto; }
-  body.in-battle .arena .patch { display: block; position: absolute; top: var(--pt, 0); height: var(--ph, 0); width: 112%;
+  body.in-battle .arena .patch { display: block; position: absolute; z-index: -1; top: var(--pt, 0); height: var(--ph, 0); width: 112%;
     background: var(--patch) center / 100% 100% no-repeat; image-rendering: pixelated; transition: top .45s ease; }
   body.in-battle .arena .on-left .patch { left: -18%; }
+  body.in-battle .arena .stone { z-index: -1; }
+  body.in-battle .bf-hush .arena .patch { display: none; }      /* stones instead */
   body.in-battle .arena .on-right .patch { right: -18%; }
 
   /* Yours are nearer, so bigger */
@@ -811,17 +810,24 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   body.in-battle .arena.unborn .bunit :is(.bhud, .bstatus) { opacity: 0; transition: none; }
   @keyframes ficonpop { from { transform: translate(-50%, -20%) scale(.2); } 70% { transform: translate(-50%, -70%) scale(1.3); } }
 
-  body.in-battle .arena .bunit { --bw: min(20cqw, 12.4cqh); --sp: var(--sp-far); width: var(--bw); margin-left: calc(var(--bw) / -2);
+  body.in-battle .arena .bunit { --bw: min(20cqw, 13.8cqh); --sp: var(--sp-far); z-index: auto; width: var(--bw); margin-left: calc(var(--bw) / -2);
     transition: left .45s ease, top .45s ease, opacity .35s, scale .18s ease, translate .18s ease; transform-origin: 50% 80%; }
-  body.in-battle .arena .on-left .bunit { --bw: min(24cqw, 14.8cqh); --sp: var(--sp-near); }
+  body.in-battle .arena .on-left .bunit { --bw: min(24cqw, 16.4cqh); --sp: var(--sp-near); }
   body.in-battle .arena.placing .bunit, body.in-battle .arena.placing .patch { transition: none; }
   body.in-battle .arena .bunit .px-battle { width: var(--sp); height: var(--sp); }
   body.in-battle .arena .bunit .bsprite::after { width: var(--sp); margin-left: calc(var(--sp) / -2); }
 
+  /* The rows stand close, so beasts share their layers: rings lowest, then the beasts (the lower on the screen, the further in front), then every health bar.
+     A beast that is hit, faints, shows a number or has the spotlight moves as a whole. */
+  body.in-battle .arena .bunit .bsprite::after { z-index: 0; }
+  body.in-battle .arena .bunit .bsprite img { position: relative; z-index: var(--z, 1); }
+  body.in-battle .arena .bunit :is(.bhud, .bstatus) { position: relative; z-index: 16; translate: 0 calc(var(--sp) * var(--head, 0)); }    /* right above its head */
+  body.in-battle .arena .bunit:is(.flash, .fainting) { z-index: var(--z, 1); }
+
   /* Spotlight: the beasts in the move step forward and grow, the others dim (not their team ring) */
   body.in-battle .arena .bunit :is(.bsprite img, .bhud, .bstatus) { transition: filter .18s ease, opacity .3s; }
   body.in-battle .arena.spotting .bunit:not(.spot) :is(.bsprite img, .bhud, .bstatus) { filter: brightness(.72) saturate(.75); }
-  body.in-battle .arena .bunit.spot { scale: 1.28; translate: var(--sx, 0) var(--sy, 0); z-index: 24; }
+  body.in-battle .arena .bunit.spot { scale: 1.2; translate: var(--sx, 0) var(--sy, 0); z-index: 24; }
 
   body.in-battle .arena .bstatus { position: relative; text-align: right; }
 
@@ -1064,6 +1070,14 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
 .menu-foot .version { margin: 0; }
 .foot-link { padding: 6px 4px; font-size: .82rem; font-weight: 700; color: #e6dcff; }
 .foot-link:hover { color: var(--lit); }
+/* Grey until you win the Sparkle Cup with them (trophies.js). The frame keeps a soft glow in the element's color. */
+.menu-tamer:not(.won) .px-cup { filter: grayscale(1) brightness(.92); }
+.menu-tamer:not(.won) .cup-frame { border-color: color-mix(in srgb, var(--el) 72%, #1a1140); box-shadow: 0 0 0 2px #0d0a2a, 0 0 8px -1px var(--el); }
+.menu-tamer:not(.won) span { color: #cdbfee; }
+.menu-tamer.fresh .px-cup { animation: colorback 1.6s .7s ease-in-out backwards; }
+.menu-tamer.fresh .cup-frame { animation: colorflash 1.8s .7s ease-out; }
+@keyframes colorback { from { filter: grayscale(1) brightness(.92); } 45% { filter: grayscale(.5) brightness(1.5); } to { filter: none; } }
+@keyframes colorflash { 45% { border-color: var(--lit); box-shadow: 0 0 0 2px #0d0a2a, 0 0 30px 8px var(--lit); } }
 @keyframes menupop { from { opacity: 0; transform: scale(.6); } 70% { transform: scale(1.06); } }
 .menu.reveal .menu-tamer { animation: menupop .35s ease-out backwards; animation-delay: calc(.1s + var(--n) * .07s); }
 @media (prefers-reduced-motion: reduce) { .menu * { animation: none !important; } }
@@ -1513,6 +1527,7 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
 .pick-card:hover, .pick-card:focus-visible { filter: none; outline: none; transform: translateY(-5px); border-color: var(--lit); box-shadow: 0 0 22px 2px var(--lit); }
 .pick-card:active { transform: scale(.98); box-shadow: 0 0 22px 2px var(--lit); }
 .pick-card .cup-frame { flex: none; display: block; max-width: calc(100% - 6px); }
+.pick-won { position: absolute; right: 0; top: 0; padding: 4px 5px 5px 6px; border: solid var(--lit); border-width: 0 0 2px 2px; border-radius: 0 0 0 9px; background: #1a1140; font-style: normal; font-size: clamp(.85rem, calc(var(--pw) * .13), 1.5rem); line-height: 1; }
 .pick-who { display: flex; flex-direction: column; align-items: center; line-height: 1.2; }
 .pick-who b { font-size: 1.4rem; font-weight: 900; }
 .pick-who span { color: #cdbfee; font-size: .85rem; }
@@ -1644,6 +1659,8 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
 .champ-art .crown { position: absolute; left: 50%; top: -38px; z-index: 1; font-size: 2.8rem; line-height: 1; transform: translateX(-50%) rotate(-8deg); animation: crownbob 1.2s steps(2) infinite; }
 .champion > .cup-title { font-size: 3.8rem; }
 .champ-line { font-style: italic; color: #e6dcff; }
+.champ-new { display: block; margin-top: 4px; font-style: normal; font-weight: 700; color: var(--lit); }
+@media (max-width: 560px), (max-height: 500px) { .champion:has(.champ-new) .seed { display: none; } }      /* phones: the good news takes its place */
 .champion .confetti { z-index: -1; overflow: hidden; }
 .champion > .cup .cup-top { display: none; }      /* the champion is already at the top of the page */
 .champion > .cup .cup-final { grid-row: 2; } .champion > .cup .cup-facts { grid-row: 3; }
@@ -1839,3 +1856,44 @@ body.in-battle #after { scrollbar-width: none; }   /* no flash of a scrollbar wh
 .vs-who > span { min-width: 0; } .vs-who b, .vs-who small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vs-who small { color: #cdbfee; font-weight: 600; font-size: .76rem; }
 .vs-mid { color: #ff8fc4; font-style: italic; font-weight: 900; font-size: 1.2rem; text-shadow: 0 0 10px rgba(255, 110, 180, .9); }
+
+/* About page: the Debug button (hold 3 s) and the hidden developer menu it opens (dev-menu.js) */
+.debug-btn { display: block; position: relative; overflow: hidden; margin: 18px auto 0; min-height: 36px; padding: 6px 18px; background: none; box-shadow: none; border: 1px solid #4b3d86; color: #a99bd6;
+  font-size: .75rem; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.debug-btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #6a4fd0; transform: scaleX(0); transform-origin: left; }
+.debug-btn { isolation: isolate; }
+.debug-btn:active { transform: none; box-shadow: none; }
+.debug-btn.holding { color: #fff; }
+.debug-btn.holding::before { transform: none; transition: transform var(--hold) linear; }
+html.dev-open { overflow: hidden; }
+.overlay .dev-card { max-width: 760px; box-sizing: border-box; padding: 20px 16px 18px; }
+.dev-card .cup-title { text-align: center; }
+.dev-card h3 { color: #e6dcff; margin: 16px 0 8px; text-align: center; }
+.dev-card .actions { margin-top: 18px; }
+.dev-menu { display: grid; gap: 12px; max-width: 320px; margin: 0 auto; }
+.dev-menu button { font-size: 1.1rem; padding: 14px 20px; }
+.dev-muted { text-align: center; }
+.dev-tracks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
+.dev-tracks button { display: flex; align-items: center; gap: 12px; border-radius: 10px; text-align: left; padding: 10px 14px; }
+.dev-tracks i { font-style: normal; width: 1.2em; text-align: center; color: var(--lit); }
+.dev-tracks b, .dev-tracks small { display: block; }
+.dev-tracks small { color: #cdbfee; font-weight: 600; }
+.dev-tracks button.on { border-color: var(--lit); box-shadow: 0 0 12px rgba(255, 212, 94, .5); }
+.dev-tunes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.dev-tunes button { padding: 8px 14px; }
+.dev-fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.dev-fields button { padding: 0; overflow: hidden; border-radius: 8px; background: #221650; border: 2px solid #8f7bff; box-shadow: none; }
+.dev-fields img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.dev-fields span { display: block; padding: 5px 4px; font-size: .8rem; }
+.overlay.dev.full { padding: 0; background: #0d0a2a; }
+.dev-full { width: 100%; height: 100%; display: flex; flex-direction: column; color: #fff; }
+.dev-stage { position: relative; flex: 1; min-height: 0; background: var(--bd) center bottom / auto 118% #0d0a2a; image-rendering: pixelated; }
+.dev-stage i { position: absolute; width: min(62%, 420px); height: 24%; transform: translate(-50%, -50%); background: var(--patch) center / 100% 100% no-repeat; image-rendering: pixelated; }
+.dev-stage i:first-child { left: 62%; top: 42%; }
+.dev-stage i:last-child { left: 38%; top: 76%; }
+.dev-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 10px calc(10px + env(safe-area-inset-bottom)); background: #170e3b; border-top: 2px solid #8f7bff; }
+.dev-bar p { flex: 1; min-width: 0; margin: 0; text-align: center; }
+.dev-bar b, .dev-bar small { display: block; }
+.dev-bar small { color: #cdbfee; line-height: 1.25; }
+.dev-bar button { flex: none; padding: 8px 14px; }
+.dev-stage.bf-hush i { width: 130px; height: 56px; }

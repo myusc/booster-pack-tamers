@@ -48,6 +48,14 @@ test('broken or old replay links fail gently', () => {
   assert.throws(() => decodeReplay(bad), /Unknown Tamer/);
 });
 
+test('a replay from a battlefield that has left the game opens on Sunny Meadow, with a warning', () => {
+  const old = Buffer.from(JSON.stringify({ v: ENGINE_VERSION, f: 'idol', m: 20, r: 7, g: 's',
+    A: { t: 'sunny-shield', c: ['jackalope-hop'], s: [] }, B: { t: 'lulu-lute', c: ['cloud-lamb'], s: [] } })).toString('base64url');
+  const rep = decodeReplay(old);
+  assert.equal(rep.battlefield, 'sunny');
+  assert.equal(rep.outdated, true);
+});
+
 test('old replay links with Banana Peel still play: it became Vanishing Veil', () => {
   const old = Buffer.from(JSON.stringify({ v: ENGINE_VERSION, f: 'sunny', m: 20, r: 7, g: 's',
     A: { t: 'sunny-shield', c: ['jackalope-hop'], s: [] }, B: { t: 'lulu-lute', c: ['cloud-lamb'], s: ['bananaPeel'] } })).toString('base64url');

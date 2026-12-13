@@ -7,7 +7,7 @@ import { TUNING, RARITY_RANK } from './tuning.js';
 import { ABILITIES, SHARED_ABILITIES } from './data/abilities.js';
 import { BATTLEFIELDS_BY_ID, SET_BONUSES, SPELLS_BY_ID, setBonusElement, allowedSpells } from './data/rules.js';
 
-export const ENGINE_VERSION = 2;
+export const ENGINE_VERSION = 3;
 
 // ---------- Lineup helpers (used by UI, bots and server) ----------
 
@@ -19,8 +19,7 @@ export function effectiveMana(card, affinity) {
 }
 
 export function cardAllowedOn(card, battlefield) {
-  if (battlefield === 'hush' && card.type === 'magic') return 'Hush Library: no magic monsters.';
-  if (battlefield === 'treehouse' && card.mana > 4) return 'Treehouse: only cards of 4 mana or less.';
+  if (battlefield === 'hush' && card.type === 'magic') return 'River Rocks: no magic monsters.';
   return null;
 }
 
@@ -106,7 +105,6 @@ export function simulate(teamA, teamB, { seed = 1, battlefield = 'sunny', snapsh
     let v = base;
     for (const m of u.mods) if (m.stat === s && m.from <= round && round <= m.to) v += m.delta;
     if (s === 'attack' && u.type === 'melee' && alive(u.side).some((o) => o !== u && has(o, 'inspire'))) v += 1;
-    if (u.flags.lastStand) v = Math.ceil(v * 1.5);
     return s === 'attack' ? Math.max(0, v) : Math.max(1, v);
   }
 
@@ -201,11 +199,8 @@ export function simulate(teamA, teamB, { seed = 1, battlefield = 'sunny', snapsh
     const sig = t?.signature;
     if (!sig || sig.trigger !== trigger) return;
     if (trigger === 'roundStart' && sig.round !== round) return;
-    const times = field === 'idol' ? 2 : 1;
-    for (let i = 0; i < times; i++) {
-      emit({ type: 'signature', round, side, tamer: t.name, name: sig.name });
-      applyEffects(side, sig.effects, sig.name, {}, false);
-    }
+    emit({ type: 'signature', round, side, tamer: t.name, name: sig.name });
+    applyEffects(side, sig.effects, sig.name, {}, false);
   }
 
   // ----- damage, fainting -----
@@ -261,15 +256,6 @@ export function simulate(teamA, teamB, { seed = 1, battlefield = 'sunny', snapsh
       fireTraps(u.side, 'firstAllyFaint', { unit: u });
       fireTraps(other(u.side), 'firstEnemyFaint', { unit: u });
     }
-    const left = alive(u.side);
-    if (left.length === 1 && has(left[0], 'lastStand') && !left[0].flags.lastStand) {
-      const ls = left[0];
-      ls.flags.lastStand = true;
-      ls.armor = Math.ceil(ls.armor * 1.5);
-      ls.maxHealth = Math.ceil(ls.maxHealth * 1.5);
-      ls.health = Math.ceil(ls.health * 1.5);
-      emit({ type: 'unique', round, unit: ls.uid, name: ls.name, ability: 'lastStand', text: 'makes a Last Stand! +50% to all stats!' });
-    }
     checkEnd();
   }
 
@@ -289,7 +275,6 @@ export function simulate(teamA, teamB, { seed = 1, battlefield = 'sunny', snapsh
   // Physical (melee/ranged) hit on `target`. Returns { armorDamage, healthDamage }.
   function physicalHit(target, amount, piercing) {
     let a = amount;
-    if (has(target, 'shield')) a = Math.max(1, Math.floor(a / 2));
     if (napping(target)) a = Math.max(1, a - 1);
     let armorDamage = 0;
     let healthDamage = 0;
@@ -361,7 +346,6 @@ export function simulate(teamA, teamB, { seed = 1, battlefield = 'sunny', snapsh
       let chance = missChance({ type: kind, speed: stat(u, 'speed') }, { speed: stat(target, 'speed') });
       if (kind === 'ranged' && TUNING.RANGED_STEADY_AIM) chance = TUNING.BASE_MISS;
       if (has(target, 'flying')) chance += TUNING.FLYING_DODGE;
-      if (field === 'misty') chance += TUNING.MISTY_MISS;
       chance = Math.min(TUNING.MAX_MISS, chance + missBonus[u.side]);
       if (rng.next() < chance) { emit({ ...base, type: 'miss', reason: has(target, 'flying') ? 'dodge' : null }); return; }
     }
@@ -417,16 +401,6 @@ export function simulate(teamA, teamB, { seed = 1, battlefield = 'sunny', snapsh
   };
   for (const s of ['A', 'B']) {
     if (fieldEffects[field]) applyEffects(s, fieldEffects[field], BATTLEFIELDS_BY_ID[field].name, {}, true);
-    if (field === 'festival') {
-      for (const u of units[s].filter((x) => x.rarity === 'common')) {
-        if (u.baseAttack > 0) u.mods.push({ stat: 'attack', delta: 1, from: 0, to: Infinity });
-        u.mods.push({ stat: 'speed', delta: 1, from: 0, to: Infinity });
-        u.armor += 1; u.health += 1; u.maxHealth += 1;
-      }
-    }
-    if (field === 'picnic' && units[s].length === TUNING.MAX_LINEUP) {
-      applyEffects(s, [{ target: 'allies', stat: 'attack', delta: 1 }], 'Picnic Party', {}, true);
-    }
   }
   if (field !== 'sunny') emit({ type: 'battlefield', battlefield: field, name: BATTLEFIELDS_BY_ID[field].name });
 
@@ -485,10 +459,9 @@ export function simulate(teamA, teamB, { seed = 1, battlefield = 'sunny', snapsh
     deferEnd = false;
     if (checkEnd()) break;
 
-    const dir = field === 'swamp' ? -1 : 1;
     const order = all().filter((u) => u.alive)
       .map((u) => ({ u, tie: rng.next() }))
-      .sort((x, y) => dir * (stat(y.u, 'speed') - stat(x.u, 'speed'))
+      .sort((x, y) => (stat(y.u, 'speed') - stat(x.u, 'speed'))
         || (RARITY_RANK[y.u.rarity] - RARITY_RANK[x.u.rarity]) || (x.tie - y.tie))
       .map((x) => x.u);
     emit({ type: 'order', round, order: order.map((u) => u.uid) });      // for the attack order bar; the log text skips both
@@ -502,8 +475,7 @@ export function simulate(teamA, teamB, { seed = 1, battlefield = 'sunny', snapsh
     if (winner) break;
 
     for (const s of ['A', 'B']) {
-      const amount = (field === 'onsen' ? 1 : 0) + endHeal[s];
-      if (amount) for (const u of alive(s)) healUnit(u, amount, field === 'onsen' ? 'Onsen Valley' : 'set bonus', true);
+      if (endHeal[s]) for (const u of alive(s)) healUnit(u, endHeal[s], 'set bonus', true);
       if (frontHeal[s] && alive(s)[0]) healUnit(alive(s)[0], frontHeal[s], 'Water Trio', true);
     }
     if (round > TUNING.SUDDEN_DEATH_AFTER_ROUND) {

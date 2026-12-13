@@ -65,6 +65,13 @@ export const SPRITE_IDS = [...Object.keys(MONSTERS), ...Object.keys(TAMERS)];
 const TURNED = ':turned';
 export const turned = (id) => id + TURNED;
 
+// How far down its picture a turned beast's head starts (0 = the top edge), so its health bar can sit right above it.
+// Single pixels, sparkles (p) and sleepy Zs (z) don't count.
+export function headTop(id) {
+  const { grid, h } = rasterize(turned(id));
+  return Math.max(0, grid.findIndex((row) => row.filter((k) => k != null && k !== 'p' && k !== 'z').length >= 2)) / h;
+}
+
 // Front-facing close-ups of the Tamers for the battle cut-ins. Frames: 'rest', 'talk', 'blink'.
 const CLOSE = ':close:';
 export const hasPortrait = (id) => !!PORTRAITS[id];

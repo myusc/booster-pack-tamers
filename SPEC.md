@@ -53,15 +53,15 @@
    | Tamer (race and class) | Element | Passive | Signature (once per battle) | Draft perk |
    |---|---|---|---|---|
    | **Sunny Shield** (Human Knight-Captain) | Neutral | +1 health to all | *Rally*: when the first ally faints, all allies gain **Inspire** | *Versatile*: after the draft, choose which element gets affinity |
-   | **Lulu Lute** (Half-Elf Bard) | Neutral | +1 ranged attack | *Battle Hymn*: from round 2, all allies +1 speed | *Encore*: once, take 2 cards from one pack and skip your final pick |
-   | **Fifi Feather** (Elf Wildwarden) | Wind | +1 speed | *Volley*: in rounds 1–2, ranged allies gain **Snipe** | *Keen Eye*: on pick 1, also see 2 bonus cards from a reserve and may take one |
+   | **Lulu Lute** (Half-Elf Bard) | Neutral | +1 ranged attack | *Battle Hymn*: from round 3, all allies +1 speed | *Encore*: once, take 2 cards from one pack and skip your final pick |
+   | **Fifi Feather** (Elf Wildwarden) | Wind | All allies +1 speed; wind allies +1 attack | *Volley*: in rounds 1–2, ranged allies gain **Snipe** | *Keen Eye*: on pick 1, also see 2 bonus cards from a reserve and may take one |
    | **Pippy Pocket** (Halfling Trickster) | Wind | Enemies −1 speed | *Lucky Dodge*: in round 1, all allies gain **Flying** | *Pickpocket*: once, swap a card you hold with one in the pack in front of you |
    | **Bonnie Bonk** (Dwarf Forgepriest) | Earth | +1 armor | *Rune Wall*: at the start of round 3, the front ally gets +4 armor | *Forge*: after the draft, give one common +1 attack and +1 health |
-   | **Big Bo** (Goliath Stoneguard) | Earth | +2 health to the front ally | *Stand Firm*: the front ally gains **Shield** for the whole battle | *Heavy Lifter*: after the draft, gain a 7th card, a random common from the reserve |
-   | **Kiko Cog** (Gnome Tinkerer) | Water | +1 magic attack | *Gizmo Bubble*: in rounds 1–3, all allies gain **Magic Ward** | *Tinker*: once, reroll the lowest-rarity card in the pack in front of you |
+   | **Big Bo** (Goliath Stoneguard) | Earth | +2 health to the front ally | *Stand Firm*: at battle start, the front ally gets +6 armor | *Heavy Lifter*: after the draft, gain a 7th card, a random common from the reserve |
+   | **Kiko Cog** (Gnome Tinkerer) | Water | Magic allies +4 health | *Gizmo Bubble*: in rounds 1–3, all allies gain **Magic Ward** | *Tinker*: once, reroll the lowest-rarity card in the pack in front of you |
    | **Nami Splash** (Triton Tidecaller) | Water | The front ally gains **Heal** | *Tidal Surge*: at battle start, the enemy in position 1 gets −2 speed in rounds 1–2 | *Tide Pool*: after the draft, swap 1 of your cards for a random reserve card of the same rarity |
-   | **Rory Roar** (Dragonborn Flamecaller) | Fire | Fire allies +1 attack | *Dragon Breath*: at battle start, all enemies are hit with **Poison** (shown as "Burn") | *Hoard*: your opened pack upgrades 1 common to rare |
-   | **Gogo Grr** (Half-Orc Warchief) | Fire | +1 melee attack | *Savage Blow*: in round 1, melee allies gain **Piercing** | *Intimidate*: once, burn (remove) a card from the pack you are passing |
+   | **Rory Roar** (Dragonborn Flamecaller) | Fire | Fire allies +1 attack and +1 health | *Dragon Breath*: at battle start, all enemies are hit with **Poison** (shown as "Burn") | *Hoard*: your opened pack upgrades 1 common to rare |
+   | **Gogo Grr** (Half-Orc Warchief) | Fire | Melee allies +1 attack and +1 health | *Savage Blow*: in round 1, melee allies gain **Piercing** | *Intimidate*: once, burn (remove) a card from the pack you are passing |
    | **Mimi Moon** (Tiefling Hexblade) | Spooky | Enemies −1 health | *Hellish Rebuke*: when the first ally faints, all enemies get −1 attack | *Dark Pact*: once, preview the next pack coming to you before it arrives |
    | **Kuro Kage** (Dark Elf Shadowblade) | Spooky | Enemies −1 armor | *Shadow Step*: in round 1, melee allies gain **Sneak** | *Poisoned Gift*: once, mark a card in the pack you pass; whoever takes it gets −1 health on that card |
 
@@ -93,7 +93,6 @@
        - *Set bonuses* need 3 of one element, and commons are the most common way to get there.
        - *Cheap front-line Taunt cards* protect expensive monsters.
        - *Tamer perks*: Bonnie Bonk's Forge upgrades a common, and Big Bo's Heavy Lifter adds a common.
-       - *Battlefields that favor commons*: **Treehouse** (only cards of 4 mana or less), **Village Festival** (commons get +1 to every stat), and **Picnic Party** (+1 attack to every ally if you field 6 monsters).
      - Rarity also breaks speed ties and decides timeout auto-picks.
      - On average a draft holds only about 0.4 legendaries, so pulling one is a hype moment and Pako reacts to it.
    - The cards also form a reserve pool, used by the Keen Eye, Heavy Lifter and Tide Pool perks.
@@ -116,7 +115,7 @@
      - Stat budget = mana × 2 + 4, plus a rarity bonus (C +0, R +1, E +2, L +3).
      - Ability costs:
        - 1 point: Taunt, Reach, Heal, Thorns, Magic Ward.
-       - 2 points: Flying, Shield, Retaliate, Sneak, Snipe, Poison, Piercing, Last Stand.
+       - 2 points: Flying, Retaliate, Sneak, Snipe, Poison, Piercing.
        - 3 points: Stun, Inspire, legendary uniques.
 
      | # | Card | Beast | R | Mana | Atk | Spd/Arm/HP | Abilities |
@@ -129,7 +128,7 @@
      | 5 | Griffin Cub | griffin | R | 4 | ⚔2 | 3/0/6 | Flying |
      | 6 | Sphinx Kitty | sphinx | R | 5 | ✨2 | 2/0/10 | Magic Ward |
      | 7 | Manticore Pup | manticore | E | 6 | 🏹3 | 3/0/8 | Snipe, Poison |
-     | 8 | **Chimi-chan** | chimera | L | 8 | ⚔3 | 3/2/12 | *Mix & Match* |
+     | 8 | **Chimi-chan** | chimera | L | 8 | ⚔3 | 3/2/12 | Reach, *Mix & Match* |
      | | **Wind** | | | | | | |
      | 9 | Pixie Pop | pixie dragonfly | C | 1 | ✨1 | 2/0/1 | Flying |
      | 10 | Cloud Lamb | cloud sheep | C | 2 | ⚔2 | 3/0/3 | – |
@@ -144,7 +143,7 @@
      | 18 | Dillo Roller | spiky armadillo | C | 2 | ⚔1 | 1/2/3 | Thorns |
      | 19 | Burrow Badger | badger | C | 3 | ⚔3 | 2/0/4 | Reach |
      | 20 | Mossback Tortoise | island tortoise | C | 4 | ⚔1 | 1/2/7 | Taunt |
-     | 21 | Cockatrice Chick | cockatrice ("stone feathers") | R | 4 | ✨2 | 2/0/7 | Shield |
+     | 21 | Cockatrice Chick | cockatrice ("stone feathers") | R | 4 | ✨2 | 1/1/4 | Thorns |
      | 22 | Rhino Ram | crystal-horn rhino | R | 5 | ⚔3 | 2/2/6 | Piercing |
      | 23 | Basil-lisk | basilisk | E | 7 | ✨3 | 2/1/10 | Stun, Magic Ward |
      | 24 | **Kuma-don** | bear | L | 8 | ⚔4 | 2/2/10 | Retaliate, *Honey Break* |
@@ -154,9 +153,9 @@
      | 27 | Shellcrab Guard | giant crab | C | 3 | ⚔1 | 1/3/4 | Taunt |
      | 28 | Kelpie-kun | kelpie (water horse) | C | 4 | ⚔3 | 3/0/5 | Reach |
      | 29 | Selkie Seal | selkie | R | 4 | ✨2 | 2/0/8 | Heal |
-     | 30 | Narwhal Lancer | narwhal | R | 6 | ⚔4 | 2/1/9 | Reach |
+     | 30 | Narwhal Lancer | narwhal | R | 6 | ⚔4 | 2/1/9 | Sneak |
      | 31 | Hydra Hatchling | hydra | E | 7 | ✨2 | 2/0/13 | Heal, Retaliate |
-     | 32 | **Kraken-chan** | kraken | L | 9 | ⚔4 | 2/2/13 | Taunt, *Ink Cloud* |
+     | 32 | **Kraken-chan** | kraken | L | 9 | 🏹4 | 2/1/10 | Taunt, *Ink Cloud* |
      | | **Fire** | | | | | | |
      | 33 | Ember Newt | salamander | C | 1 | ⚔2 | 2/0/2 | – |
      | 34 | Sala-mochi | round lava salamander | C | 2 | ✨2 | 1/0/5 | – |
@@ -164,7 +163,7 @@
      | 36 | Flame Ferret | fire ferret | C | 4 | 🏹3 | 3/0/6 | – |
      | 37 | Cinder Wyvern | wyvern (Burn breath) | R | 5 | 🏹3 | 3/0/7 | Poison |
      | 38 | Kirin Spark | kirin | R | 6 | ✨3 | 3/0/9 | Snipe |
-     | 39 | Cerberus Pup | three-headed hound | E | 7 | ⚔3 | 3/1/8 | Inspire, Last Stand |
+     | 39 | Cerberus Pup | three-headed hound | E | 7 | ⚔3 | 3/1/8 | Reach, Piercing |
      | 40 | **Phoenix Hime** | phoenix | L | 9 | ✨3 | 4/0/13 | Flying, *Phoenix Rebirth* |
      | | **Spooky** | | | | | | |
      | 41 | Batty Bat | vampire bat | C | 1 | ⚔1 | 4/0/1 | – |
@@ -188,7 +187,6 @@
      | Reach | Melee monster can attack from position 2 | Common |
      | Heal | After its turn, heals the most-hurt ally 2 | Common, Rare |
      | Flying | 25% chance to dodge melee and ranged attacks | Rare |
-     | Shield | Melee and ranged damage taken is halved (round down, minimum 1) | Rare, Epic |
      | Magic Ward | Magic damage taken −1 | Rare |
      | Thorns | Melee attackers take 1 damage back | Common, Rare |
      | Retaliate | 50% chance to hit back when hit by melee | Rare, Epic |
@@ -196,9 +194,11 @@
      | Snipe | Ranged or magic; attacks the enemy with the lowest health | Rare, Epic |
      | Poison | A hit target takes 1 damage at the start of each round (does not stack) | Rare, Epic |
      | Stun | 50% chance the target skips its next turn | Epic |
-     | Inspire | All allies +1 melee attack | Epic |
+     | Inspire | All other allies +1 melee attack | No beast: only Sunny Shield's Rally |
      | Piercing | Damage left over after breaking armor carries into health | Epic |
-     | Last Stand | +50% to all stats when it is the last ally standing | Epic |
+
+     - Shield and Last Stand were removed in v0.20.0: plain armor replaced Shield (Cockatrice Chick, Big Bo), and Cerberus Pup, the only beast with Last Stand, now has Reach and Piercing.
+     - Reach on Chimi-chan lets it fight from spot 2, where Mix & Match copies from both sides. Bots always put it in front, so the sim barely moves (48.8% → 48.9%).
 
      - The 6 legendary unique abilities:
        - *Honey Break* (Kuma-don): the first time it drops below half health, it heals 5 and gains +2 attack for the rest of the battle ("HONEY RAGE!").
@@ -211,7 +211,7 @@
      - **Ability icons.** Each ability has a 12×12 pixel icon in a round badge colored by tier: grey for common-tier abilities, blue for rare, purple for epic, and gold with sparkle for legendary uniques.
        - Desktop: hovering an icon shows a tooltip with the name and one-line effect. Mobile: long-press shows it.
        - Tapping the card opens a full "card zoom" with all the text and the flavor quote.
-       - Icons: Taunt 📢 (megaphone), Reach 🔱 (spear), Heal 💗 (heart plus), Flying 🪽 (wing), Shield 🛡 (shield), Magic Ward 🔮 (bubble), Thorns 🌵 (cactus), Retaliate ↩️ (curved fist), Sneak 👣 (tiptoe feet), Snipe 🎯 (target), Poison ☠️ (purple drip), Stun 💫 (dizzy stars), Inspire 📣 (flag), Piercing ➶ (arrow through ring), Last Stand 🔥 (lone flame).
+       - Icons: Taunt 📢 (megaphone), Reach 🔱 (spear), Heal 💗 (heart plus), Flying 🪽 (wing), Magic Ward 🔮 (bubble), Thorns 🌵 (cactus), Retaliate ↩️ (curved fist), Sneak 👣 (tiptoe feet), Snipe 🎯 (target), Poison ☠️ (purple drip), Stun 💫 (dizzy stars), Inspire 📣 (flag), Piercing ➶ (arrow through ring).
        - Each legendary unique has its own icon: honey pot, zzZ, feather, ink drop, full moon, puzzle piece.
        - The pixel icons are drawn in M5. Until then, M1–M4 use the emoji above as placeholders.
      - **Card layout (portrait, 2:3)**:
@@ -228,18 +228,13 @@
    | Battlefield | Type | Effect |
    |---|---|---|
    | ☀️ Sunny Meadow | Weather | No modifier: a nice day for a fight |
-   | 📚 Hush Library | Location | Shh! Magic monsters can't be in the lineup |
+   | 🪨 River Rocks | Location | Shh, the river is asleep! Magic monsters can't be in the lineup |
    | 🧊 Hailstorm | Weather | Everyone wears a helmet: all monsters +2 armor |
    | 🕳️ Cozy Cave | Location | It's cramped: melee monsters attack from any position |
-   | 🌳 Treehouse | Location | Only little ones fit: cards of 4 mana or less |
-   | 🏮 Village Festival | Location | The hometown crowd cheers: commons get +1 to every stat |
-   | 🧺 Picnic Party | Location | The more the merrier: field 6 monsters → +1 attack to all |
-   | 🐌 Sticky Swamp | Location | Turn order is reversed: the slowest acts first |
-   | 🔥 Heatwave | Weather | Everyone's wilting: all monsters −2 health (minimum 1) |
-   | ♨️ Onsen Valley | Location | Every monster heals 1 at the end of each round |
-   | 🌈 Rainbow Sky | Weather | Element set bonuses need only 2 of an element |
-   | 🌫️ Misty Morning | Weather | Melee and ranged attacks get +20% miss chance |
-   | 🎤 Idol Stage | Location | In the spotlight: each Tamer's signature fires twice |
+   | 🌵 Dry Desert | Location | Everyone's thirsty: all monsters −2 health (minimum 1) |
+   | 🌈 Rainbow Beach | Location | Element set bonuses need only 2 of an element |
+
+   There are 6. Treehouse, Village Festival, Sticky Swamp, Onsen Valley, Misty Morning, Idol Stage and Picnic Party were removed in v0.20.0, with their rules and pictures. Old replay links from them still open, on Sunny Meadow, with the "may play out differently" warning.
 
    Each Battlefield gets its own pixel background (M5) and a short Pako intro line, e.g. "Brrr, Hailstorm! Bundle up~".
 
@@ -327,10 +322,10 @@
 11. **Data models**: JSON shapes for Card, Tamer, Room, DraftState, Match, BattleLog event.
 12. **Balancing and tuning knobs**: rarity odds, timers, mana cap range, and the Battlefield list.
 12a. **Balance: risks to watch and targets.** This is a paper design, so it is not proven balanced until simulated. Known risks, each with its built-in counter:
-    - *Magic too strong* (always hits, ignores armor). Counters: Magic Ward, Hush Library. Starting fix: magic monsters get about 1 less attack per mana than melee.
-    - *Legendary swing*: there is about a 34% chance a draft contains one, and the player who opens it takes it. Counters: mana cost 7–10 means low caps and Treehouse often block it, and Spoils can steal it. Watch: win rate of the player holding the legendary should stay ≤ 60%.
-    - *Stacking speed debuffs*: Halfling Lucky + Ink Cloud + Sticky Swamp can make enemies miss constantly. Cap: total miss chance never exceeds 50%.
-    - *Stall tanks* (Snoozala + Heal + Onsen Valley). Counter: sudden death after round 20. Watch: fewer than 5% of battles reach sudden death.
+    - *Magic too strong* (always hits, ignores armor). Counters: Magic Ward, River Rocks. Starting fix: magic monsters get about 1 less attack per mana than melee.
+    - *Legendary swing*: there is about a 34% chance a draft contains one, and the player who opens it takes it. Counters: mana cost 7–10 means low caps often block it, and Spoils can steal it. Watch: win rate of the player holding the legendary should stay ≤ 60%.
+    - *Stacking speed debuffs*: Halfling Lucky + Ink Cloud can make enemies miss constantly. Cap: total miss chance never exceeds 50%.
+    - *Stall tanks* (Snoozala + Heal + Water Trio). Counter: sudden death after round 20. Watch: fewer than 5% of battles reach sudden death.
     - *Uneven draft perks*: Heavy Lifter's 7th card and Encore look strong, and Dark Pact looks weak. Tune using the Tamer win rates.
     - *Spoils snowball*: not a problem, because both finalists gain exactly 1 card.
     **Targets**, measured by `tools/balance-sim` (10k bot-vs-bot full drafts plus 10k random lineups):
@@ -419,10 +414,10 @@ The tables above are the **starting design**. After the M2 balance pass, the liv
 - **Intimidate**: the burned card is replaced by a random reserve common, so the next player still gets a full pack.
 - **Keen Eye**: unused bonus cards go back to the reserve. Because of the extra card, one pack has a leftover card at the end, which is discarded.
 - **Inspire**: +1 melee attack to *other* allies. It does not stack.
-- **Magic Ward, Shield and Power Nap** all have a minimum of 1 damage.
+- **Magic Ward and Power Nap** both have a minimum of 1 damage.
 - **Tinker, Pickpocket and Dark Pact** resolve right away, before you pick, so you see the result.
 - **Simultaneous damage**: poison ticks and sudden death hit everyone before the game checks whether a team has been wiped out, so the tiebreak applies.
-- **Unplayable Battlefields are rerolled**: if a Battlefield would leave a player with no legal monster (e.g. Hush Library against an all-magic pool), it is rolled again.
+- **Unplayable Battlefields are rerolled**: if a Battlefield would leave a player with no legal monster (e.g. River Rocks against an all-magic pool), it is rolled again.
 - **Ranged "steady aim"**: ranged attacks use only the base 10% miss chance and ignore the speed gap (`TUNING.RANGED_STEADY_AIM`).
 
 **Balance changes**
@@ -626,8 +621,8 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
   - Each monster stands on a ground shadow. An attack badge and HP bar float over its head, with its name and health, speed and armor below.
   - When a monster faints, the rest walk forward into the open slots. The viewer moves them with `--x` / `--y` CSS variables and a transition.
   - Phones keep the same face-off at a smaller size.
-- **Battlefield backdrops** (`src/client/backdrops.js`): each of the 13 Battlefields has its own pixel-art scene, painted on a 240×120 canvas.
-  - Each scene combines a stepped and dithered sky, hills or rooms, and props: trees, bookshelves, crystals, lanterns, a torii gate, a picnic blanket, a hot spring, a rainbow, spotlights and more.
+- **Battlefield backdrops** (`src/client/backdrops.js`): each of the 6 Battlefields has its own pixel-art scene.
+  - Each scene combines a stepped and dithered sky, hills or rooms, and props: trees, bookshelves, crystals, lanterns, a torii gate, a hot spring, a rainbow, spotlights and more.
   - The ground uses perspective stripes.
   - Scenes are seeded, so each one always looks the same. They are cached as data URLs and shown behind the stage with `background-size: cover` and pixelated scaling.
 - **Ground shadows**: every monster stands on a dark oval with a ring in its team's colour: pink for your team (on the left in replays), purple for the rival's. The ring keeps its colour the whole battle, also while the other beasts dim for an attack. It pulses with the idle bob and fades out when the monster faints.
@@ -720,6 +715,12 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - The text is plain HTML, readable without JavaScript. It must stay true: change it, and its date, in the same commit as any change to what the game stores, sends or logs.
 - Linked from the bottom of the main menu and the end of How to Play.
 
+**Hidden developer menu** (`src/client/dev-menu.js`)
+- Hold the small Debug button at the bottom of the About page for 3 seconds (it fills up meanwhile). Letting go early does nothing. The menu's code only loads then.
+- **Music:** play or stop every track in `TRACKS`, plus the victory, defeat and legendary-pull tunes.
+- **Battlefields:** all backdrops. Tap one to see it full size with its two team patches, and step through them with ‹ › or the arrow keys.
+- Both lists come from the game's data, so new tracks and battlefields appear by themselves. It is hidden, not secret: there is no password, and it can't change a game.
+
 ## Appendix: home-screen app, full screen, Tamer pick layout
 
 **Home-screen app**
@@ -755,6 +756,9 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 **Main menu: the same poster** (`renderTitle` in main.js, `.menu` in style.css)
 - The whole panel is the night sky with the glowing border, the pixel trophy and a gold "Booster Pack Tamers" title.
 - All 12 Tamers show in element pairs (male on the left, female on the right) as close-ups in frames glowing in their element's colour: six on each side on computers, a row above and a row below the menu on tablets and upright phones, two rows on the left on sideways phones. They pop in once per visit; not with reduced motion.
+- **Grey until you win:** a Tamer's portrait is grey, with a soft glow on the frame, until you win the Sparkle Cup with them. Online and practice wins both count. Pako says so and counts them ("3 of 12"). A newly won portrait turns to color once, with a gold flash.
+  - `src/client/trophies.js` saves the Tamer ids on the device (`tamers.champions` in localStorage); there is no account, so another device starts over. `noteWin()` in main.js saves the win when the final starts, so leaving early loses nothing, and the champion page is the first to mention it.
+  - The Tamer pick shows a 🏆 on the portraits you've won with; they stay in color there.
 - "Play with friends" and "Practice" are gold-framed boxes like the Final box. It fits phones without scrolling; Pako's greeting is dropped on short phones.
 
 **Lobby, after-draft perk, Spoils, champion and waiting pages: the same poster** (`.poster-page` in style.css)
@@ -795,7 +799,13 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - Legendary sparkles keep the key `p`.
 
 **Battlefield backdrops (redrawn with pixel-art-studio)**
-- There are 13 scenes, each 240×120, painted by `pixel-art/backdrops/build.py` and saved as PNGs in `src/client/art/backdrops/`. Before, the browser drew them at runtime.
+- There are 6 scenes, each 480×240 with its own painter, run by `pixel-art/backdrops/build.py` and saved as PNGs in `src/client/art/backdrops/`. Before, the browser drew them at runtime.
+- **Sunny Meadow** is 480×240 and has its own painter, `pixel-art/backdrops/meadow.py`: a snowy peak, big clouds, a winding path and banks of wildflowers. Its horizon is lower, so battles show it at `auto 118%` (the others at 135%). Its team patches are see-through clearings with flowers around them, open at the far side so nothing floats in front of the mountains (`CLEARINGS` in `patches.js`).
+- **Cozy Cave** is made the same way, by `pixel-art/backdrops/sandcave.py`: three sunny openings onto a red-rock valley, glowing layered sandstone round them, and a floor of dented sand. It also shows at `auto 118%`. Its team patches are see-through clearings of smoothed sand with a ring of pebbles.
+- **Rainbow Beach** (it used to be Rainbow Sky) is made the same way, by `pixel-art/backdrops/rainbow.py`: a rainbow under rain clouds and its image in the wet shore, with a pale beach and trees at the left. It also shows at `auto 118%`. Its team patches are see-through shallows with foam and seashells around them.
+- **Dry Desert** (id `heatwave`: it used to be Heatwave, with the same rule) is made the same way, by `pixel-art/backdrops/desert.py`: saguaros, pale bushes and hazy folded mountains in low sun, with long shadows over the sand. It also shows at `auto 118%`. Its team patches are see-through clearings of pale sand with dry grass and pebbles around them.
+- **River Rocks** (id `hush`: it used to be the Hush Library, with the same rule) is made the same way, by `pixel-art/backdrops/river.py`: a dark autumn wood behind white mist, still teal water with boulders at both sides, and the golden streak of a birch mirrored in the river. It also shows at `auto 118%`.
+- **Hailstorm** is made the same way, by `pixel-art/backdrops/snowfield.py`: a low sun with rays just over a snowy valley, frosted trees at both sides, soft drifts with sunlit crests and blue shade, and round hailstones. It also shows at `auto 118%`. Its team patches are see-through clearings of thin ice with crystals around them.
 - `src/client/backdrops.js` now only maps a battlefield id to its PNG URL. The URL is absolute because it goes inside a CSS custom property.
 - Each scene has 3 depth layers: far, which is paler and bluer, then mid, then ground. Forms are shaded from the top-left with hue-shifted ramps.
 - The ground under the beasts stays calm and mid-toned, so the units read clearly.
@@ -866,10 +876,10 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - **Battles are portrait only on phones**, in a browser tab too. Held sideways, the phone shows a "Turn your phone upright" screen (`.rotate-guard`) and the battle pauses (`tamers:sideways` event). It carries on by itself once the phone is upright, unless you had paused it. In full screen or the home-screen app, the same screen covers the menus too (iPhones can't lock orientation).
 - **Tall battle** on every screen, phones and computers alike (`TALL_BATTLE` in battle-view.js, the same media query in style.css). Only windows 500px tall or less that are wider than tall keep the old wide layout:
   - **Diagonal face-off:** your team stands at the bottom left and a bit bigger, the rival's at the top right and a bit smaller. The backdrop is zoomed in so both teams stand on its ground.
-  - `tallFormation()` gives each team a triangle, point to point (`lineSpot()` in battle-text.js, shared with the lineup page): 1 in the first row (nearest the rival), 3 and 2 in the second, 4, 5 and 6 in the third. The order zigzags, so when a beast faints everyone takes one short step along the line. Your triangle is at the bottom left and the rival's, mirrored, at the top right. The two front beasts stand side by side in the middle row, yours on the left. Three beasts or fewer make a small triangle in the middle of their ground. Beast sizes (`--sp-near`, `--sp-far` in style.css) follow the height, so the five rows always fit; short windows get slimmer health bars too. Each Tamer keeps their outer corner.
+  - `tallFormation()` gives each team a triangle, point to point (`lineSpot()` in battle-text.js, shared with the lineup page): 1 in the first row (nearest the rival), 3 and 2 in the second, 4, 5 and 6 in the third. The order zigzags, so when a beast faints everyone takes one short step along the line. Your triangle is at the bottom left and the rival's, mirrored, at the top right. The two front beasts stand side by side in the middle row, yours on the left. The rows stand close together, placed from the front beasts outwards: the health bars of one row reach the feet of the row in front. Beasts share their layers, with the team rings lowest, then the beasts (from the top: your 4, 5, 6, your 2, 3, your 1, the rival's 1, their 2, 3, their 4, 5, 6), then every health bar on top. A smaller team still has its front beast face to face with the rival's. Beast sizes (`--sp-near`, `--sp-far` in style.css) follow the height, so the five rows always fit; short windows get slimmer health bars too. Each Tamer keeps their outer corner.
   - **Place in line:** every beast wears its current number (`.bpos`) on a diamond in its rarity's colour: grey, blue, purple or gold. The front one's diamond is bigger with a white edge. The numbers move up when a beast faints.
-  - **Health bar** (`barSections()` in battle-text.js), joined to the diamond: one section per point of max health. Damage empties sections from the right. Armor darkens as many filled sections, from the right, because it takes hits first; if it is more than the health left, all of them are dark. The bar stays green. Poison and stun show in small circles above it. Attack, speed and exact numbers are on the hover card only.
-  - **Ground patches** (`src/client/patches.js`): a pixel-art oval under each team, themed per Battlefield (a rug in the library, ice in the hailstorm, a picnic cloth…).
+  - **Health bar** (`barSections()` in battle-text.js), joined to the diamond: one section per point of max health. Damage empties sections from the right. Armor darkens as many filled sections, from the right, because it takes hits first; if it is more than the health left, all of them are dark. The bar stays green. It sits right above its own beast's head (`headTop()` in src/shared/art/index.js, `--head` in style.css), so bars in a row are not all at the same height. Poison and stun show in small circles above it. Attack, speed and exact numbers are on the hover card only.
+  - **Ground patches** (`src/client/patches.js`): a pixel-art oval under each team, themed per Battlefield (ice in the hailstorm, pebbles in the cave…). On River Rocks there is no oval: every place in the line has its own flat stone in the water (`stones()` in battle-view.js). The stones stay where they are when the beasts move up.
   - **Spotlight:** the beasts in the current move step towards each other and grow, while the others dim (`spotlight()`). Neighbours move apart a little instead, so neither covers the other's health bar. With reduced motion they only dim.
   - **Message box** (`.bmsg`, worded by `src/client/battle-lines.js`) under the field: "Griffin Cub used Swoop!" and the result, with a pink border for your team and purple for the rival's. Every beast's attack has a name, for flavour only. Other events reuse the battle log's wording.
   - **Pako the announcer** stands at the left in the message box. He hops and opens his mouth for each new line, and jumps higher for new rounds, signature moves, legendary powers, traps and the win (`say()`). He calls every round with a short cheer ("Round 2!" "Keep it up!"); he also says when the battle is paused, and the line from before comes back on resume. Nothing pops up over the middle of the field: battlefields, set bonuses, legendary powers and sudden death are lines in the box too (`banner()` is only for the old wide battle). Otherwise he says nothing of his own until his cheer at the end, and he keeps still with reduced motion. The old wide battle has no message box, so no Pako.
@@ -939,7 +949,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
   - Each beast shows its slot number, sprite, name, attack, health and mana. ⚠️ marks ranged in front and ⏳ marks melee that waits.
   - Free slots: the next one is a "+" box ("+ Tap a beast" when the lineup is empty). Later ones are numbered dots.
   - Your traps take the last slots as cards the size of a beast's: the trap's own icon, its name and mana, a 🪤 badge and a ✕ to remove it. Tapping one opens the Traps tab.
-  - The set bonus (or the hint for it) and the Picnic count sit at the bottom of the field. Chosen traps show as chips under it, each with ✕.
+  - The set bonus (or the hint for it) sits at the bottom of the field. Chosen traps show as chips under it, each with ✕.
 - **Tap a beast** on the field to show its tools beside it: ▲ towards the front and ▼ towards the back (each with the slot number it goes to), and ✕ remove. Tap again to hide them.
 - **Dragging** uses the nearest slot: drop a beast on another to take its place (the others shift), on a free slot to add it at the end, or on the drawer to remove it.
 - **Drawer tabs:**

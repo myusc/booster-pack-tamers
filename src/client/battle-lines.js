@@ -12,7 +12,7 @@ export const MOVES = {
   'rock-mole': 'Dig Dash', 'dillo-roller': 'Roly-Poly', 'burrow-badger': 'Claw Scoop', 'mossback-tortoise': 'Mossy Nudge',
   'cockatrice-chick': 'Stony Stare', 'rhino-ram': 'Horn Rush', 'basil-lisk': 'Royal Glare', 'kuma-don': 'Honey Slam',
   'bubble-axolotl': 'Bubble Burst', 'kappa-kid': 'Splashy Sumo', 'shellcrab-guard': 'Snippy Snap', 'kelpie-kun': 'River Trot',
-  'selkie-seal': 'Tide Song', 'narwhal-lancer': 'Lance Splash', 'hydra-hatchling': 'Triple Squirt', 'kraken-chan': 'Tentacle Hug',
+  'selkie-seal': 'Tide Song', 'narwhal-lancer': 'Lance Splash', 'hydra-hatchling': 'Triple Squirt', 'kraken-chan': 'Ink Splash',
   'ember-newt': 'Toasty Tail', 'sala-mochi': 'Hot Mochi', 'puppy-hellhound': 'Warm Chomp', 'flame-ferret': 'Spark Toss',
   'cinder-wyvern': 'Cinder Spit', 'kirin-spark': 'Lucky Spark', 'cerberus-pup': 'Three-Way Nip', 'phoenix-hime': 'Sunrise Song',
   'batty-bat': 'Flappy Nibble', 'midnight-kitty': 'Midnight Pounce', moonmoth: 'Moon Dust', 'gloom-toad': 'Gloomy Belly Flop',

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { simulate, effectiveMana, validateLineup, missChance } from '../src/shared/engine.js';
 import { CARDS_BY_ID } from '../src/shared/data/cards.js';
 import { TAMERS_BY_ID } from '../src/shared/data/tamers.js';
+import { ABILITIES } from '../src/shared/data/abilities.js';
 
 let n = 0;
 const card = (over) => ({ id: `t${n}`, iid: `i${n++}`, name: over.name || 'X', element: 'neutral', rarity: 'common', mana: 1, type: 'melee', attack: 1, speed: 1, armor: 0, health: 5, abilities: [], ...over });
@@ -77,9 +78,7 @@ test('Reach attacks from position 2', () => {
   assert.ok(attacksBy(res, 'Spear').length > 0);
 });
 
-test('Shield halves physical damage; Magic Ward reduces magic by 1', () => {
-  const s = simulate(team([card({ name: 'Hitter', attack: 5, speed: 9 })]), team([dummy({ abilities: ['shield'], speed: 1 })]), { seed: 1 });
-  assert.equal(attacksBy(s, 'Hitter')[0].healthDamage, 2);
+test('Magic Ward reduces magic by 1', () => {
   const w = simulate(team([card({ name: 'Mage', type: 'magic', attack: 3 })]), team([dummy({ abilities: ['magicWard'] })]), { seed: 1 });
   assert.equal(attacksBy(w, 'Mage')[0].healthDamage, 2);
 });
@@ -113,10 +112,7 @@ test('Inspire buffs other melee allies; Piercing carries through armor', () => {
   assert.deepEqual([attacksBy(p, 'Pierce')[0].armorDamage, attacksBy(p, 'Pierce')[0].healthDamage], [2, 3]);
 });
 
-test('Last Stand, Phoenix Rebirth, Honey Break, Full Moon', () => {
-  const ls = simulate(team([card({ name: 'Weak', health: 1, attack: 0 }), card({ name: 'Hero', attack: 2, abilities: ['lastStand'], type: 'magic' })]),
-    team([card({ type: 'magic', attack: 1, speed: 9 })]), { seed: 1 });
-  assert.ok(ev(ls, 'unique').some((e) => e.ability === 'lastStand'));
+test('Phoenix Rebirth, Honey Break, Full Moon', () => {
   const ph = simulate(team([card({ name: 'Phoenix', health: 4, attack: 0, abilities: ['phoenixRebirth'] })]), team([card({ type: 'magic', attack: 4 })]), { seed: 1 });
   assert.equal(ev(ph, 'unique').filter((e) => e.ability === 'phoenixRebirth').length, 1);
   const hb = simulate(team([card({ name: 'Bear', health: 10, attack: 1, abilities: ['honeyBreak'] })]), team([card({ type: 'magic', attack: 6 })]), { seed: 1 });
@@ -129,8 +125,8 @@ test('Power Nap sleeps on odd rounds; Mix & Match copies neighbors; Ink Cloud sl
   const pn = simulate(team([card({ name: 'Koala', health: 99, attack: 1, abilities: ['powerNap'] })]), team([dummy()]), { seed: 1 });
   assert.ok(attacksBy(pn, 'Koala').every((e) => e.round % 2 === 0));
   assert.ok(ev(pn, 'nap').length > 0);
-  const mm = simulate(team([card({ name: 'L', abilities: ['taunt'] }), card({ name: 'Chimi', abilities: ['mixMatch'] }), card({ name: 'R', abilities: ['shield'] })]), team([dummy()]), { seed: 1 });
-  assert.deepEqual(ev(mm, 'grant').filter((e) => e.name === 'Chimi').map((e) => e.ability).sort(), ['shield', 'taunt']);
+  const mm = simulate(team([card({ name: 'L', abilities: ['taunt'] }), card({ name: 'Chimi', abilities: ['mixMatch'] }), card({ name: 'R', abilities: ['thorns'] })]), team([dummy()]), { seed: 1 });
+  assert.deepEqual(ev(mm, 'grant').filter((e) => e.name === 'Chimi').map((e) => e.ability).sort(), ['taunt', 'thorns']);
   const ic = simulate(team([card({ name: 'Kraken', abilities: ['inkCloud'] })]), team([dummy({ speed: 3 })]), { seed: 1 });
   const begin = ic.log.find((e) => e.type === 'start');
   assert.equal(begin.units.find((u) => u.side === 'B').speed, 2);
@@ -166,21 +162,51 @@ test('every Tamer signature fires at least once in a long battle', () => {
   }
 });
 
+test('passives: Fifi speeds everyone up and helps wind attack, Pippy slows enemies, Sunny and Big Bo add health', () => {
+  const units = (id, cards) => simulate(team(cards, TAMERS_BY_ID[id]), team([dummy({ speed: 3 })]), { seed: 1 }).log.find((e) => e.type === 'start').units;
+  const two = [card({ name: 'W', element: 'wind', attack: 2, speed: 2, health: 5 }), card({ name: 'E', element: 'earth', attack: 2, speed: 2, health: 5 })];
+  const look = (id) => units(id, two).filter((u) => u.side === 'A').map((u) => [u.attack, u.speed, u.health]);
+  assert.deepEqual(look('fifi-feather'), [[3, 3, 5], [2, 3, 5]]);
+  assert.deepEqual(look('pippy-pocket'), [[2, 2, 5], [2, 2, 5]]);
+  assert.equal(units('pippy-pocket', two).find((u) => u.side === 'B').speed, 2);
+  assert.deepEqual(look('sunny-shield'), [[2, 2, 6], [2, 2, 6]]);
+  assert.deepEqual(look('big-bo'), [[2, 2, 7], [2, 2, 5]]);
+});
+
+test('passives: Gogo helps melee, Rory fire and Kiko magic beasts; Battle Hymn starts in round 3', () => {
+  const three = [card({ name: 'M', attack: 2 }), card({ name: 'F', type: 'magic', element: 'fire', attack: 2 }), card({ name: 'R', type: 'ranged', attack: 2 })];
+  const look = (id) => simulate(team(three, TAMERS_BY_ID[id]), team([dummy()]), { seed: 1 }).log.find((e) => e.type === 'start').units.filter((u) => u.side === 'A').map((u) => [u.attack, u.health]);
+  assert.deepEqual(look('gogo-grr'), [[3, 6], [2, 5], [2, 5]]);
+  assert.deepEqual(look('rory-roar'), [[2, 5], [3, 6], [2, 5]]);
+  assert.deepEqual(look('kiko-cog'), [[2, 5], [2, 9], [2, 5]]);
+  const hymn = simulate(team([dummy()], TAMERS_BY_ID['lulu-lute']), team([dummy()]), { seed: 1 });
+  assert.deepEqual(ev(hymn, 'signature').map((e) => e.round), [3]);
+});
+
+test('Stand Firm: the front ally starts with 6 more armor', () => {
+  const res = simulate(team([dummy({ name: 'Front', armor: 1 }), dummy({ name: 'Back' })], TAMERS_BY_ID['big-bo']), team([card({ name: 'Foe', attack: 2 })]), { seed: 1 });
+  const first = res.log.find((e) => e.type === 'round').units ?? res.log.find((e) => e.units && e.round === 1).units;
+  assert.deepEqual(first.filter((u) => u.side === 'A').map((u) => u.armor), [7, 0]);
+});
+
+test('every ability in the glossary is on a beast or given by a Tamer', () => {
+  const given = new Set(Object.values(TAMERS_BY_ID).flatMap((t) => [...t.passives, ...t.signature.effects].map((e) => e.grant)));
+  const onBeasts = new Set(Object.values(CARDS_BY_ID).flatMap((c) => c.abilities));
+  for (const id of onBeasts) assert.ok(ABILITIES[id], id);
+  for (const id of Object.keys(ABILITIES)) assert.ok(onBeasts.has(id) || given.has(id), id);
+});
+
 // ---------- Battlefields and set bonuses ----------
 
-test('Battlefields: Hailstorm armor, Heatwave health, Cozy Cave, Sticky Swamp, Idol Stage', () => {
+test('Battlefields: Hailstorm armor, Dry Desert health, Cozy Cave', () => {
   const start = (res) => res.log.find((e) => e.type === 'start').units;
   assert.equal(start(simulate(team([card({})]), team([dummy()]), { battlefield: 'hailstorm' }))[0].armor, 2);
   assert.equal(start(simulate(team([card({ health: 5 })]), team([dummy()]), { battlefield: 'heatwave' }))[0].health, 3);
   const cave = simulate(team([dummy({ name: 'Tank' }), card({ name: 'Back', attack: 2 })]), team([dummy()]), { seed: 1, battlefield: 'cave' });
   assert.ok(attacksBy(cave, 'Back').length > 0);
-  const sw = simulate(team([card({ name: 'Fast', type: 'magic', speed: 9, health: 99 })]), team([card({ name: 'Slow', type: 'magic', speed: 1, health: 99 })]), { seed: 1, battlefield: 'swamp' });
-  assert.equal(ev(sw, 'attack')[0].attackerName, 'Slow');
-  const idol = simulate(team([card({})], TAMERS_BY_ID['lulu-lute']), team([dummy()]), { seed: 1, battlefield: 'idol' });
-  assert.equal(ev(idol, 'signature').length, 2);
 });
 
-test('Element set bonus: 3 of an element (2 on Rainbow Sky)', () => {
+test('Element set bonus: 3 of an element (2 on Rainbow Beach)', () => {
   const earth = (n) => Array.from({ length: n }, () => card({ element: 'earth' }));
   const res = simulate(team(earth(3)), team([dummy()]), { seed: 1 });
   assert.equal(ev(res, 'setBonus')[0].element, 'earth');
@@ -229,7 +255,6 @@ test('validateLineup: ownership, slots, mana, Battlefield limits, spellbook', ()
   assert.equal(validateLineup({ monsters: [] }, pool, opts).ok, false);
   assert.equal(validateLineup({ monsters: ['p0', 'p1', 'p2', 'p3', 'p4'] }, pool, opts).mana, 21); // narwhal 5 + kirin 6 + selkie 3 + kappa 1 + raiju 6 (water affinity)
   assert.equal(validateLineup({ monsters: ['p1'] }, pool, { ...opts, battlefield: 'hush' }).ok, false);
-  assert.equal(validateLineup({ monsters: ['p0'] }, pool, { ...opts, battlefield: 'treehouse' }).ok, false);
   assert.equal(validateLineup({ monsters: ['p3'], spells: ['bubbleNet', 'smokePuff'] }, pool, opts).ok, true);
   assert.equal(validateLineup({ monsters: ['p3'], spells: ['fireworks'] }, pool, opts).ok, false);
   assert.equal(validateLineup({ monsters: ['p0', 'p1', 'p2', 'p3', 'p4'], spells: ['smokePuff', 'luckyCharm'] }, pool, { ...opts, manaCap: 40 }).ok, false);
@@ -241,7 +266,7 @@ test('validateLineup: ownership, slots, mana, Battlefield limits, spellbook', ()
 
 test('each round announces its order once, and the beasts act exactly in that order', () => {
   const all = Object.values(CARDS_BY_ID); const tamers = Object.values(TAMERS_BY_ID);
-  const fields = ['sunny', 'swamp', 'cave', 'onsen', 'hailstorm'];
+  const fields = ['sunny', 'heatwave', 'cave', 'rainbow', 'hailstorm'];
   const seen = new Set();
   seeds(120, (s) => {
     const pick = (k) => Array.from({ length: 6 }, (_, i) => all[(s * 7 + i * 11 + k * 5) % all.length]);
@@ -257,7 +282,7 @@ test('each round announces its order once, and the beasts act exactly in that or
         const now = new Map(e.units.map((u) => [u.uid, u]));
         assert.deepEqual([...order].sort(), e.units.filter((u) => u.alive).map((u) => u.uid).sort());
         const speeds = order.map((uid) => now.get(uid).speed);
-        speeds.slice(1).forEach((v, i) => assert.ok(battlefield === 'swamp' ? v >= speeds[i] : v <= speeds[i]));
+        speeds.slice(1).forEach((v, i) => assert.ok(v <= speeds[i]));
       }
       if (e.type === 'turn') {
         const i = order.indexOf(e.unit);

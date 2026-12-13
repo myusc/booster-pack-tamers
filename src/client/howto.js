@@ -32,7 +32,7 @@ const steps = [
   ['📋', 'Build a lineup', `Each match rolls a mana cap (${T.MANA_CAP_MIN}–${T.MANA_CAP_MAX} 💎, usually near the middle) and a Battlefield. Fill up to ${T.MAX_LINEUP} slots with monsters and hidden Trap Spells, within the cap. Order matters: slot 1 is the front. Point at a beast (or hold a finger on it) to see what it can do. Not sure? Suggest picks a team for you.`],
   ['⚔️', 'Watch the battle', 'Battles play out on their own. The 1× button changes the speed (1×, 2×, ½×), ⏸ pauses and ⏭ skips to the end. Pako calls out each move.'],
   ['🎁', 'Spoils of Victory', `The winner looks at ${T.SPOILS_OFFER} random cards from the loser’s team and keeps a copy of 1.`],
-  ['🏆', 'The final', 'The two semifinal winners battle for the Sparkle Cup. You can re-order your lineup for the new mana cap and Battlefield.'],
+  ['🏆', 'The final', 'The two semifinal winners battle for the Sparkle Cup. You can re-order your lineup for the new mana cap and Battlefield. The first time you win with a Tamer, their portrait on the main menu gets its colors back. Can you win with all 12?'],
 ];
 
 const battleRules = [

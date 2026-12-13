@@ -15,7 +15,6 @@ export const TUNING = {
   RANGED_STEADY_AIM: true,   // ranged attacks ignore the speed-gap miss penalty
   MAX_MISS: 0.50,
   FLYING_DODGE: 0.25,
-  MISTY_MISS: 0.20,
   INK_CLOUD_MISS: 0.10,
   STUN_CHANCE: 0.5,
   RETALIATE_CHANCE: 0.5,

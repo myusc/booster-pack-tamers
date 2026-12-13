@@ -64,7 +64,7 @@ export function decodeReplay(code) {
   };
   return {
     version: Number(data.v) || 0,
-    outdated: Number(data.v) !== ENGINE_VERSION,
+    outdated: Number(data.v) !== ENGINE_VERSION || !BATTLEFIELDS_BY_ID[data.f],      // or its battlefield has left the game
     battlefield: BATTLEFIELDS_BY_ID[data.f] ? data.f : 'sunny',
     manaCap: Number(data.m) || 0,
     seed: Number(data.r) >>> 0,

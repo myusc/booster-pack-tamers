@@ -6,7 +6,7 @@ import { BATTLEFIELDS_BY_ID, SPELLS_BY_ID, allowedSpells } from '../shared/data/
 import { ATTACK_ICONS, ELEMENTS, CARDS_BY_ID } from '../shared/data/cards.js';
 import { ABILITIES } from '../shared/data/abilities.js';
 import { say } from './pako-lines.js';
-import { turned, portrait } from '../shared/art/index.js';
+import { headTop, turned, portrait } from '../shared/art/index.js';
 import { backdropUrl } from './backdrops.js';
 import { patchUrl } from './patches.js';
 import { battleLine } from './battle-lines.js';
@@ -129,6 +129,7 @@ export class BattleViewer {
       el.dataset.uid = u.uid;
       el.dataset.card = u.cardId;
       el.dataset.tip = `beast:${u.uid}`;
+      el.style.setProperty('--head', headTop(u.cardId));
       el.innerHTML = `<div class="bstatus"></div>
         <div class="bhud"><span class="bpos"></span><div class="bhp" role="img"></div></div>
         <div class="bsprite">${this.o.sprite(turned(u.cardId), 'px-battle')}</div>
@@ -250,6 +251,7 @@ export class BattleViewer {
       const n = Math.max(alive.length, 1);
       const room = this.o.tamers[s] ? 62 : 78;           // keep the back of the half free for the Tamer
       const step = Math.min(17, room / n);
+      const stones = [];
       alive.forEach((u, i) => {
         const el = this.els[u.uid];
         if (!el) return;
@@ -260,8 +262,23 @@ export class BattleViewer {
         el.style.setProperty('--x', `${x}%`);
         el.style.setProperty('--y', low ? '40%' : '0%');
         el.style.setProperty('--z', low ? 3 : 2);
+        stones.push({ x: `${x}%`, y: low ? '40%' : '0%' });
       });
+      this.stones(s, stones);
     }
+  }
+
+  // River Rocks: a flat stone in the water under every place. `places` are those of the beasts (--x, --y).
+  stones(s, places) {
+    if (!this.q('.stage.bf-hush')) return;
+    const line = this.q(`[data-line="${s}"]`); const sprite = line?.querySelector('.bsprite');
+    if (!sprite) return;
+    const old = [...line.querySelectorAll('.stone')];
+    old.slice(places.length).forEach((el) => el.remove());
+    places.forEach(({ x, y }, i) => {
+      const el = old[i] || line.appendChild(Object.assign(document.createElement('i'), { className: 'stone' }));
+      el.style.cssText = `--x: ${x}; --y: ${y}; --feet: ${sprite.offsetTop + sprite.offsetHeight}px; --size: ${sprite.offsetHeight}px`;
+    });
   }
 
   // Tall battle: two triangles, point to point (lineSpot, as on the lineup page). Your team stands at the bottom,
@@ -271,24 +288,31 @@ export class BattleViewer {
     const H = this.q('[data-line="A"]')?.clientHeight || 0;
     const TAG = 23;                                         // a strip for the Tamers' faces behind your team
     const TOP = 4;                                          // a little air over the rival's
-    const SPARE = 12;                                       // the strip over a health bar is mostly empty: rows may share it
     const team = ['A', 'B'].map((s) => ({
       s, near: this.isLeft(s), rows: lineRows(this.scene.count(s)),      // beasts and traps at the start: the places never shift
       h: this.c.querySelector(`[data-line="${s}"] .bunit`)?.offsetHeight || 100,
-    }));
-    const room = H - TAG - TOP - Math.max(...team.map((t) => t.h)) - team.reduce((sum, t) => sum + 2 * (t.h - SPARE), 0);
-    const air = Math.min(26, room / 5);                     // between the rows; what's left goes between the teams
-    for (const { s, near, rows, h } of team) {
-      const pitch = h - SPARE + air;
+      size: this.c.querySelector(`[data-line="${s}"] .bsprite`)?.offsetHeight || 60,
+    })).map((t) => ({ ...t, pitch: Math.max(t.size + 9, t.size * (t.near ? 1.09 : 1.15)) }));       // the rows stand close: a health bar reaches the feet of the beast in front
+    const [mine, rival] = [team.find((t) => t.near), team.find((t) => !t.near)];
+    // Both front beasts stand face to face, yours a little lower, with the rows behind them. What's left is split over top and bottom.
+    const apart = mine.size * 0.26;
+    const behind = (t) => (t.rows - 1) * t.pitch;
+    const spare = H - TAG - TOP - behind(rival) - apart - behind(mine) - mine.h;
+    const front = TOP + Math.max(0, spare) * 0.6 + behind(rival);
+    for (const { s, near, rows, h, pitch } of team) {
       const step = near ? 24 : 20.4;                        // between two places in a row (% of the width)
       const middle = near ? 38 : 62;
-      const back = near ? H - TAG - h : TOP;                // y of the third row
+      const first = near ? front + apart : front;           // y of the first row
       const spot = (i) => {
         const { row, col } = lineSpot(i);
-        const up = (2 - row) * pitch - (3 - rows) * pitch / 2;           // a smaller team stands in the middle of its ground
-        return { row, x: middle + (near ? col : -col) * step, y: near ? back - up : back + up };
+        return { row, x: middle + (near ? col : -col) * step, y: first + (near ? row : -row) * pitch };
       };
       this.scene.layout(s, spot);
+      const beasts = this.scene.count(s) - this.traps[s];
+      this.stones(s, Array.from({ length: this.scene.count(s) }, (_, i) => {
+        const { x, y } = spot(i);
+        return { x: `${x}%`, y: `${Math.round(!near && i >= beasts ? y - h * 0.11 : y)}px` };      // the rival's trap cards lie a little higher
+      }));
       units.filter((u) => u.side === s && u.alive).forEach((u, i) => {
         const el = this.els[u.uid];
         if (!el) return;
@@ -296,13 +320,14 @@ export class BattleViewer {
         el.dataset.slot = i;
         el.style.setProperty('--x', `${x}%`);
         el.style.setProperty('--y', `${Math.round(y)}px`);
-        el.style.setProperty('--z', near ? 10 + row : 4 - row);
+        el.style.setProperty('--z', near ? 10 + row : 4 - row);        // nearer the bottom of the screen is drawn on top: your back row over your front, over the rival's front, over their back row
       });
       // The patch of ground under the team.
       const ground = this.q(`[data-line="${s}"]`)?.parentElement.querySelector('.patch');
-      const top = near ? back - 2 * pitch + h * 0.62 : TOP + h * 0.3;
+      const deep = Math.max(1, rows - 1) * pitch;
+      const top = near ? first + h * 0.62 : first - deep + h * 0.3;
       ground?.style.setProperty('--pt', `${Math.round(top)}px`);
-      ground?.style.setProperty('--ph', `${Math.round(2 * pitch + h * (near ? 0.55 : 0.8))}px`);
+      ground?.style.setProperty('--ph', `${Math.round(deep + h * (near ? 0.55 : 0.8))}px`);
     }
   }
 
@@ -319,7 +344,7 @@ export class BattleViewer {
         const a = this.center(x); const b = this.center(other);
         // Neighbours have no room to step closer: they move apart a little, so neither covers the other as they grow.
         const dy = Math.abs(b.y - a.y) / x.offsetHeight;
-        const [beside, nextRow] = [dy < 0.6, dy >= 0.6 && dy < 1.5];
+        const [beside, nextRow] = [dy < 0.6, dy >= 0.6 && dy < 1.35];
         x.style.setProperty('--sx', `${Math.round(beside ? Math.sign(a.x - b.x) * x.offsetWidth * 0.14 : (b.x - a.x) * 0.12)}px`);
         x.style.setProperty('--sy', `${Math.round(beside ? 0 : nextRow ? Math.sign(a.y - b.y) * x.offsetHeight * 0.14 : (b.y - a.y) * 0.12)}px`);
       } else if (!other) { x.style.setProperty('--sx', '0px'); x.style.setProperty('--sy', '0px'); }

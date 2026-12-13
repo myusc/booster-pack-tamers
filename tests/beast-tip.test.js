@@ -35,7 +35,7 @@ test('the info card shows your mana cost, bans and warnings', () => {
   assert.match(tip('kappa-kid', { affinity: 'water' }), /Water costs you 1 less mana/);
   assert.match(tip('kappa-kid', { affinity: 'water' }), / 1💎/);
   assert.doesNotMatch(tip('bubble-axolotl', { affinity: 'water' }), /less mana/);    // already costs 1
-  assert.match(tip('sala-mochi', { battlefield: 'hush' }), /🚫 Hush Library/);
+  assert.match(tip('sala-mochi', { battlefield: 'hush' }), /🚫 River Rocks/);
   assert.match(tip('flame-ferret', { pos: 0 }), /can’t attack from the front/);
   assert.match(tip('kelpie-kun', { pos: 3 }), /moves up to spot 2/);
   assert.doesNotMatch(tip('flame-ferret'), /⚠️/);

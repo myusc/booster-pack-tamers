@@ -1,0 +1,26 @@
+// Which Tamers this player has won the Sparkle Cup with, saved on the device like the player name.
+// The main menu shows their portraits in color, and the Tamer pick marks them with a 🏆.
+import { TAMERS_BY_ID } from '../shared/data/tamers.js';
+
+const KEY = 'tamers.champions';
+let unsaved = [];      // wins that couldn't be saved (storage blocked or full): remembered until the page closes
+
+function read() {
+  try {
+    const ids = JSON.parse(localStorage.getItem(KEY) || '[]');
+    return Array.isArray(ids) ? ids : [];
+  } catch { return []; }
+}
+
+export function wonTamers() {
+  return new Set([...read(), ...unsaved].filter((id) => typeof id === 'string' && Object.hasOwn(TAMERS_BY_ID, id)));
+}
+
+// Returns true the first time this Tamer wins the cup.
+export function recordWin(id) {
+  const won = wonTamers();
+  if (!Object.hasOwn(TAMERS_BY_ID, id) || won.has(id)) return false;
+  won.add(id);
+  try { localStorage.setItem(KEY, JSON.stringify([...won])); unsaved = []; } catch { unsaved.push(id); }
+  return true;
+}

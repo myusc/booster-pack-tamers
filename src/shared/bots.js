@@ -6,8 +6,8 @@ import { SPELLS_BY_ID, allowedSpells, setBonusElement } from './data/rules.js';
 import { cardOf } from './draft.js';
 
 const ABILITY_VALUE = {
-  taunt: 1.5, reach: 1, heal: 2, thorns: 1, magicWard: 1, flying: 2, shield: 2.5, retaliate: 2, sneak: 2, snipe: 2,
-  poison: 2, stun: 3, inspire: 3, piercing: 2, lastStand: 1.5,
+  taunt: 1.5, reach: 1, heal: 2, thorns: 1, magicWard: 1, flying: 2, retaliate: 2, sneak: 2, snipe: 2,
+  poison: 2, stun: 3, inspire: 3, piercing: 2,
   honeyBreak: 4, powerNap: 3, phoenixRebirth: 6, inkCloud: 4, fullMoon: 5, mixMatch: 3,
 };
 
@@ -134,11 +134,11 @@ export function botLineup(pool, opts) {
   return { monsters: orderLineup(chosen), spells, spellElement };
 }
 
-// Front: sturdiest melee (Taunt/Shield/armor), then Reach melee, other melee, magic, ranged; Sneak melee last.
+// Front: sturdiest melee (Taunt/armor), then Reach melee, other melee, magic, ranged; Sneak melee last.
 export function orderLineup(insts) {
   const cards = insts.map((inst) => ({ inst, card: cardOf(inst) }));
   const has = (c, ab) => c.card.abilities.includes(ab);
-  const tank = (c) => c.card.health + c.card.armor * 2 + (has(c, 'taunt') ? 4 : 0) + (has(c, 'shield') ? 4 : 0);
+  const tank = (c) => c.card.health + c.card.armor * 2 + (has(c, 'taunt') ? 4 : 0);
   const melee = cards.filter((c) => c.card.type === 'melee' && !has(c, 'sneak')).sort((a, b) => tank(b) - tank(a));
   if (melee.length > 1) {
     const r = melee.findIndex((c, k) => k > 0 && has(c, 'reach'));

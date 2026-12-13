@@ -2,18 +2,11 @@
 
 export const BATTLEFIELDS = [
   { id: 'sunny', name: 'Sunny Meadow', icon: '☀️', text: 'No modifier: a nice day for a fight.', pako: 'What a sunny day for a fight~!' },
-  { id: 'hush', name: 'Hush Library', icon: '📚', text: 'Shh! Magic monsters can’t be in the lineup.', pako: 'Shhh! No magic in the library~' },
+  { id: 'hush', name: 'River Rocks', icon: '🪨', text: 'Shh, the river is asleep! Magic monsters can’t be in the lineup.', pako: 'Shhh! The river is asleep. No magic~' },
   { id: 'hailstorm', name: 'Hailstorm', icon: '🧊', text: 'Everyone wears a helmet: all monsters +2 armor.', pako: 'Brrr, Hailstorm! Bundle up~' },
   { id: 'cave', name: 'Cozy Cave', icon: '🕳️', text: 'It’s cramped: melee monsters attack from any position.', pako: 'So cramped! Everyone can bonk!' },
-  { id: 'treehouse', name: 'Treehouse', icon: '🌳', text: 'Only little ones fit: cards of 4 mana or less.', pako: 'Little ones only in the treehouse!' },
-  { id: 'festival', name: 'Village Festival', icon: '🏮', text: 'The hometown crowd cheers: commons get +1 to every stat.', pako: 'Festival time! Commons, go go~!' },
-  { id: 'picnic', name: 'Picnic Party', icon: '🧺', text: 'Field 6 monsters → +1 attack to all of them.', pako: 'Bring all your friends to the picnic!' },
-  { id: 'swamp', name: 'Sticky Swamp', icon: '🐌', text: 'Turn order is reversed: the slowest acts first.', pako: 'Sticky… slowpokes go first!' },
-  { id: 'heatwave', name: 'Heatwave', icon: '🔥', text: 'Everyone’s wilting: all monsters −2 health (minimum 1).', pako: 'So hot… everyone’s melting~' },
-  { id: 'onsen', name: 'Onsen Valley', icon: '♨️', text: 'Every monster heals 1 at the end of each round.', pako: 'Ahh, the hot springs! So relaxing~' },
-  { id: 'rainbow', name: 'Rainbow Sky', icon: '🌈', text: 'Element set bonuses need only 2 of an element.', pako: 'A rainbow! Sets need only 2!' },
-  { id: 'misty', name: 'Misty Morning', icon: '🌫️', text: 'Melee and ranged attacks get +20% miss chance.', pako: 'Can’t see a thing in this mist!' },
-  { id: 'idol', name: 'Idol Stage', icon: '🎤', text: 'In the spotlight: each Tamer’s signature fires twice.', pako: 'Spotlight on! Signatures fire twice~!' },
+  { id: 'heatwave', name: 'Dry Desert', icon: '🌵', text: 'Everyone’s thirsty: all monsters −2 health (minimum 1).', pako: 'So hot and dry… who has water~?' },
+  { id: 'rainbow', name: 'Rainbow Beach', icon: '🌈', text: 'Element set bonuses need only 2 of an element.', pako: 'Beach rainbow! Sets need only 2!' },
 ];
 export const BATTLEFIELDS_BY_ID = Object.fromEntries(BATTLEFIELDS.map((b) => [b.id, b]));
 

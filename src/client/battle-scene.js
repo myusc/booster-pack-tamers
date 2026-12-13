@@ -155,7 +155,7 @@ export class BattleScene {
     return el;
   }
 
-  // Called by the viewer's formation: `spot(i)` gives the place of beast i. Cards lie at the beasts' feet, clear of the health bars in the next row.
+  // Called by the viewer's formation: `spot(i)` gives the place of beast i. Your cards lie at the beasts' feet; the rival's a little higher, clear of the health bars in the row below.
   layout(s, spot) {
     this.spots = { ...this.spots, [s]: spot };
     for (const el of this.v.c.querySelectorAll(`[data-line="${s}"] .fcard`)) this.place(s, el, el.place);
@@ -167,7 +167,7 @@ export class BattleScene {
     const sprite = this.v.q(`[data-line="${s}"] .bunit .bsprite`);
     const { x, y } = spot(place);
     el.style.left = `${x}%`;
-    el.style.top = `${Math.round(y + (sprite ? sprite.offsetTop + sprite.offsetHeight * (this.v.isLeft(s) ? 0.84 : 0.72) : 60))}px`;
+    el.style.top = `${Math.round(y + (sprite ? sprite.offsetTop + sprite.offsetHeight * (this.v.isLeft(s) ? 0.84 : 0.4) : 60))}px`;
   }
 
   // The set trap cards. They can be looked at like the old trap icons: yours are told, the rival's stay a secret.

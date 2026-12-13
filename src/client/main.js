@@ -21,6 +21,7 @@ import { setupDrag } from './drag.js';
 import { setupLineupTips } from './lineup-tips.js';
 import { lineupTip, spotTrouble } from './beast-tip.js';
 import { turned, portrait } from '../shared/art/index.js';
+import { wonTamers, recordWin } from './trophies.js';
 import { connect } from './net.js';
 import { TAMERS, TAMERS_BY_ID } from '../shared/data/tamers.js';
 import { simulate } from '../shared/engine.js';
@@ -76,19 +77,33 @@ const newsHtml = () => (state.news.length ? `<div class="news">${state.news.map(
 const MENU_CAST = ['sunny-shield', 'lulu-lute', 'pippy-pocket', 'fifi-feather', 'big-bo', 'bonnie-bonk',
   'kiko-cog', 'nami-splash', 'rory-roar', 'gogo-grr', 'kuro-kage', 'mimi-moon'].map((id) => TAMERS_BY_ID[id]);
 let menuShown = false;                        // the portraits pop in once per visit
+const freshWins = new Set();                  // just won with: these turn from grey to color once, on the next visit to the menu
+let newWin = null;                            // the Tamer this game's cup was the first for
+
+// A Tamer is grey on the menu until you win the Sparkle Cup with them. Saved as soon as the final starts,
+// so closing the page during it loses nothing; the champion page is the first to mention it.
+function noteWin() {
+  const { bracket } = state.game;
+  const id = me().tamer?.id;
+  if (bracket.champion !== ME || !recordWin(id)) return;
+  newWin = id; freshWins.add(id);
+}
 function renderTitle() {
   const name = localStorage.getItem('tamers.name') || '';
   const code = new URLSearchParams(location.search).get('room') || '';
   const half = MENU_CAST.length / 2;
-  const cast = (list, side) => `<div class="menu-cast ${side}">${list.map((t, i) => `<div class="menu-tamer el-${t.element}" style="--n:${i}">
-      <div class="cup-frame">${spriteImg(portrait(t.id), 'px-cup', t.name)}</div><span>${esc(t.name)}</span></div>`).join('')}</div>`;
+  const won = wonTamers();
+  const cast = (list, side) => `<div class="menu-cast ${side}">${list.map((t, i) => `<div class="menu-tamer el-${t.element}${won.has(t.id) ? ' won' : ''}${freshWins.has(t.id) ? ' fresh' : ''}" style="--n:${i}" title="${won.has(t.id) ? `You won the Sparkle Cup with ${t.name}!` : `Win the Sparkle Cup with ${t.name} to bring back their colors`}">
+      <div class="cup-frame">${spriteImg(portrait(t.id), 'px-cup', `${t.name} (${won.has(t.id) ? 'champion' : 'not won yet'})`)}</div><span>${esc(t.name)}</span></div>`).join('')}</div>`;
+  const hello = won.size === MENU_CAST.length ? `You won the Sparkle Cup with all ${won.size} Tamers! You’re amazing~! ✨`
+    : `Welcome to the Sparkle Cup~! ✨ Win it with a Tamer to bring back their colors! <b>${won.size}&nbsp;of&nbsp;${MENU_CAST.length}</b> so far.`;
   app.innerHTML = `<div class="panel poster center menu${menuShown ? '' : ' reveal'}">
     ${posterCorners}
     <div class="menu-head">${spriteImg('cup', 'px-trophy', '')}<h1 class="cup-title"><small>Booster Pack</small>Tamers</h1></div>
     ${cast(MENU_CAST.slice(0, half), 'left')}
     ${cast(MENU_CAST.slice(half), 'right')}
     <div class="home">
-      ${pako('Welcome to the Sparkle Cup~! ✨ Rip packs, draft cute monsters, and battle your friends!')}
+      ${pako(hello)}
       <label>Your name <input id="name" maxlength="16" value="${esc(name)}" placeholder="Tamer"></label>
       <div class="home-row">
         <div class="home-box"><h3>Play with friends</h3>
@@ -111,7 +126,7 @@ function renderTitle() {
     <a class="foot-link" href="about.html">About &amp; privacy</a>
     <p class="version small">Version ${VERSION}</p></div>
   </div>`;
-  menuShown = true;
+  menuShown = true; freshWins.clear();
 }
 
 // ---------- Sharing by link and QR code ----------
@@ -232,8 +247,9 @@ function renderWaiting() {
 // Three big Tamer posters to choose from, in the same night-sky look as the bracket.
 function renderTamerPick() {
   const line = (icon, name, text) => `<span class="pick-line"><b>${icon} ${esc(name)}</b>${esc(text)}</span>`;
+  const won = wonTamers();
   const card = (t, i) => `<button class="pick-card el-${t.element}" data-action="pick-tamer" data-i="${i}" style="--n:${i}">
-      <span class="cup-frame">${spriteImg(portrait(t.id), 'px-cup', t.name)}</span>
+      <span class="cup-frame">${spriteImg(portrait(t.id), 'px-cup', t.name)}${won.has(t.id) ? `<i class="pick-won" role="img" aria-label="You won the cup with ${t.name}" title="You won the Sparkle Cup with ${t.name}">🏆</i>` : ''}</span>
       <span class="pick-who"><b>${esc(t.name)}</b><span>${esc(t.race)}</span><em>${ELEMENTS[t.element].icon} ${ELEMENTS[t.element].name} cards −1 💎</em></span>
       <span class="pick-text">${line('💪', 'Passive', t.passiveText)}${line('🌟', t.signature.name, t.signature.text)}${line('🎴', t.perk.name, t.perk.text)}</span>
       <i class="pick-quote">“${esc(t.intro)}”</i>
@@ -589,7 +605,6 @@ function renderLineup() {
   }).join('');
   const bonus = setEl ? `<span class="lu-bonus on" title="${esc(SET_BONUSES[setEl].text)}">✨ ${esc(SET_BONUSES[setEl].name)}</span>`
     : `<span class="lu-bonus">Set bonus: ${cond.battlefield === 'rainbow' ? 2 : 3}+ of one element</span>`;
-  const picnic = cond.battlefield === 'picnic' ? `<span class="lu-bonus ${L.monsters.length === 6 ? 'on' : ''}">🧺 ${L.monsters.length}/6 for +1 attack</span>` : '';
 
   // ---- The drawer: your beasts, your trap spells, and what you know about the rival.
   const beastsTab = `<div class="cards tiles lu-pool" data-dropzone="pool">${pool.map((inst) => {
@@ -632,7 +647,7 @@ function renderLineup() {
         <div class="lu-field bf-${field.id}" style="--bd: url(${backdropUrl(field.id)})">
           <div class="lu-front">${esc(opp.name)} ▲</div>
           <div class="lu-line" data-dropzone="lineup">${trail}${units}${empties}</div>
-          <div class="lu-foot">${bonus}${picnic}</div>
+          <div class="lu-foot">${bonus}</div>
         </div>
         <p class="lu-how"><b>1 Front</b> takes most hits. When it faints, the rest move up.</p>
       </section>
@@ -659,6 +674,7 @@ let viewer = null;
 
 function startPlayback(record) {
   stopPlayback();
+  if (record.stage === 'final') noteWin(); else newWin = null;
   state.match = record;
   state.screen = 'battle';
   render();
@@ -752,15 +768,17 @@ let lastChampion = null;
 function renderResults() {
   const g = state.game;
   const champ = player(g.bracket.champion);
+  noteWin();                                  // in case the final was missed (a dropped connection)
   if (lastChampion !== g) { lastChampion = g; chirp(champ.tamer.id, 0.6); }
   app.innerHTML = `<div class="panel poster poster-page champion">${posterCorners}${confetti(36)}
     <div class="champ-art"><div class="crown">👑</div><div class="cup-frame">${spriteImg(portrait(champ.tamer.id), 'px-cup', champ.tamer.name)}</div></div>
     <h1 class="cup-title"><small>${champ.id === ME ? 'You are the' : `${esc(champ.name)} is the`}</small>Champion!</h1>
-    <p class="champ-line">${esc(champ.tamer.name)}: “${esc(champ.tamer.win)}”</p>
+    <p class="champ-line">${esc(champ.tamer.name)}: “${esc(champ.tamer.win)}”${champ.id === ME && newWin === champ.tamer.id
+      ? `<span class="champ-new">🎨 ${esc(champ.tamer.name)} is back in color! <b>${wonTamers().size}&nbsp;of&nbsp;${MENU_CAST.length}</b></span>` : ''}</p>
     ${bracketHtml()}
     <div class="replays"><span class="muted">🎬 Share a replay:</span>
       ${[...g.results].sort((x, y) => x.key.localeCompare(y.key)).map((r) => `<button class="small ghost" data-action="share-replay" data-key="${r.key}">${r.stage === 'final' ? '🏆 Final' : `Semifinal ${Number(r.key.slice(4)) + 1}`}</button>`).join(' ')}</div>
-    ${online() ? '' : `<p class="muted">Game seed: ${g.seed}</p>`}
+    ${online() ? '' : `<p class="muted seed">Game seed: ${g.seed}</p>`}
     <div class="actions">${online()
       ? `${net.view.host === ME ? '<button data-action="rematch">Rematch (back to the lobby)</button>' : '<span class="muted">The host can start a rematch.</span>'} <button class="ghost" data-action="leave">Leave room</button>`
       : '<button data-action="new-game">Play again</button> <button class="ghost" data-action="home">Home</button>'}</div>
