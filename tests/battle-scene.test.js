@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { TAMERS } from '../src/shared/data/tamers.js';
 import { ELEMENTS } from '../src/shared/data/cards.js';
 import { rasterize, colorGrid, portrait, fieldCard } from '../src/shared/art/index.js';
-import { TAMER_LINES, TAMER_PAIRS, faceOff, trapLine } from '../src/client/tamer-lines.js';
+import { TAMER_LINES, TAMER_PAIRS, TAMER_STORIES, faceOff, trapLine } from '../src/client/tamer-lines.js';
 import { cardPlan } from '../src/client/battle-scene.js';
 
 test('every Tamer has a close-up that can rest, talk and blink', () => {
@@ -39,6 +39,11 @@ test('every Tamer has lines for every rival, with the name filled in', () => {
     }
   }
   for (const p of TAMER_PAIRS) for (const [id, l] of Object.entries(p)) assert.ok(TAMER_LINES[id] && l.open && l.reply, id);
+});
+
+test('every Tamer has a short story for the main menu', () => {
+  assert.deepEqual(Object.keys(TAMER_STORIES).sort(), TAMERS.map((t) => t.id).sort());
+  for (const [id, text] of Object.entries(TAMER_STORIES)) assert.ok(text.length >= 60 && text.length <= 170, `${id}: ${text.length} letters`);
 });
 
 test('beasts take the first places and traps the ones after, each its own', () => {

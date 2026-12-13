@@ -53,17 +53,17 @@
    | Tamer (race and class) | Element | Passive | Signature (once per battle) | Draft perk |
    |---|---|---|---|---|
    | **Sunny Shield** (Human Knight-Captain) | Neutral | +1 health to all | *Rally*: when the first ally faints, all allies gain **Inspire** | *Versatile*: after the draft, choose which element gets affinity |
-   | **Lulu Lute** (Half-Elf Bard) | Neutral | +1 ranged attack | *Battle Hymn*: from round 3, all allies +1 speed | *Encore*: once, take 2 cards from one pack and skip your final pick |
-   | **Fifi Feather** (Elf Wildwarden) | Wind | All allies +1 speed; wind allies +1 attack | *Volley*: in rounds 1–2, ranged allies gain **Snipe** | *Keen Eye*: on pick 1, also see 2 bonus cards from a reserve and may take one |
-   | **Pippy Pocket** (Halfling Trickster) | Wind | Enemies −1 speed | *Lucky Dodge*: in round 1, all allies gain **Flying** | *Pickpocket*: once, swap a card you hold with one in the pack in front of you |
-   | **Bonnie Bonk** (Dwarf Forgepriest) | Earth | +1 armor | *Rune Wall*: at the start of round 3, the front ally gets +4 armor | *Forge*: after the draft, give one common +1 attack and +1 health |
+   | **Lulu Lute** (Half-Elf Bard) | Neutral | Ranged allies +1 attack | *Battle Hymn*: from round 3, all allies +1 speed | *Encore*: once, take 2 cards from one pack (it refills with a random common) |
+   | **Fifi Feather** (Elf Wildwarden) | Wind | All allies +1 speed; wind allies +1 attack | *Volley*: ranged allies gain **Snipe** for the whole battle | *Keen Eye*: on pick 1, also see 2 bonus cards from a reserve and may take one |
+   | **Pippy Pocket** (Halfling Trickster) | Wind | Enemies −1 speed | *Lucky Dodge*: in rounds 1–2, all allies gain **Flying** | *Pickpocket*: once, swap a card you hold with one in the pack in front of you |
+   | **Bonnie Bonk** (Dwarf Forgepriest) | Earth | Melee allies +1 armor | *Rune Wall*: at the start of round 3, the front ally gets +4 armor | *Forge*: after the draft, give one common +1 attack and +1 health |
    | **Big Bo** (Goliath Stoneguard) | Earth | +2 health to the front ally | *Stand Firm*: at battle start, the front ally gets +6 armor | *Heavy Lifter*: after the draft, gain a 7th card, a random common from the reserve |
    | **Kiko Cog** (Gnome Tinkerer) | Water | Magic allies +4 health | *Gizmo Bubble*: in rounds 1–3, all allies gain **Magic Ward** | *Tinker*: once, reroll the lowest-rarity card in the pack in front of you |
-   | **Nami Splash** (Triton Tidecaller) | Water | The front ally gains **Heal** | *Tidal Surge*: at battle start, the enemy in position 1 gets −2 speed in rounds 1–2 | *Tide Pool*: after the draft, swap 1 of your cards for a random reserve card of the same rarity |
-   | **Rory Roar** (Dragonborn Flamecaller) | Fire | Fire allies +1 attack and +1 health | *Dragon Breath*: at battle start, all enemies are hit with **Poison** (shown as "Burn") | *Hoard*: your opened pack upgrades 1 common to rare |
-   | **Gogo Grr** (Half-Orc Warchief) | Fire | Melee allies +1 attack and +1 health | *Savage Blow*: in round 1, melee allies gain **Piercing** | *Intimidate*: once, burn (remove) a card from the pack you are passing |
-   | **Mimi Moon** (Tiefling Hexblade) | Spooky | Enemies −1 health | *Hellish Rebuke*: when the first ally faints, all enemies get −1 attack | *Dark Pact*: once, preview the next pack coming to you before it arrives |
-   | **Kuro Kage** (Dark Elf Shadowblade) | Spooky | Enemies −1 armor | *Shadow Step*: in round 1, melee allies gain **Sneak** | *Poisoned Gift*: once, mark a card in the pack you pass; whoever takes it gets −1 health on that card |
+   | **Nami Splash** (Triton Tidecaller) | Water | Water allies +2 health; the front ally gains **Heal** | *Tidal Surge*: at battle start, the enemy in front gets −2 speed for the battle | *Tide Pool*: after the draft, swap 1 of your cards for a random reserve card of the same rarity |
+   | **Rory Roar** (Dragonborn Flamecaller) | Fire | Fire allies +1 attack and +1 health | *Dragon Breath*: at battle start, the enemy in front is hit with **Poison** (shown as "Burn") | *Hoard*: your opened pack upgrades 1 common to rare |
+   | **Gogo Grr** (Half-Orc Warchief) | Fire | Melee allies +1 attack and +1 health | *Savage Blow*: in rounds 1–3, melee allies gain **Piercing** | *Intimidate*: once, burn a card in the pack you pass (it's replaced by a random common) |
+   | **Mimi Moon** (Tiefling Hexblade) | Spooky | Enemies −1 health | *Hellish Rebuke*: when the first ally faints, the enemy in front is **Stunned** | *Dark Pact*: once, preview the next pack coming to you before it arrives |
+   | **Kuro Kage** (Dark Elf Shadowblade) | Spooky | Enemies −1 armor | *Shadow Step*: in rounds 1–2, melee allies gain **Sneak** | *Poisoned Gift*: once, mark a card in the pack you pass; whoever takes it gets −1 health on that card |
 
    Implementation notes:
    - Every once-per-draft perk is shown as a button in the Draft UI.
@@ -759,6 +759,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - **Grey until you win:** a Tamer's portrait is grey, with a soft glow on the frame, until you win the Sparkle Cup with them. Online and practice wins both count. Pako says so and counts them ("3 of 12"). A newly won portrait turns to color once, with a gold flash.
   - `src/client/trophies.js` saves the Tamer ids on the device (`tamers.champions` in localStorage); there is no account, so another device starts over. `noteWin()` in main.js saves the win when the final starts, so leaving early loses nothing, and the champion page is the first to mention it.
   - The Tamer pick shows a 🏆 on the portraits you've won with; they stay in color there.
+- **Meet a Tamer** (`meetTamer` in main.js, `.meet` in style.css): every portrait is a button that opens a pop-up with the Tamer's portrait (grey until you win with them), race, a short story (`TAMER_STORIES` in tamer-lines.js), catchphrase, passive, signature and draft perk. ‹ and › go round all 12 in the menu's order, and their voice plays. Pop-ups close with the button, a click outside or Escape, and give the keyboard focus back.
 - "Play with friends" and "Practice" are gold-framed boxes like the Final box. It fits phones without scrolling; Pako's greeting is dropped on short phones.
 
 **Lobby, after-draft perk, Spoils, champion and waiting pages: the same poster** (`.poster-page` in style.css)

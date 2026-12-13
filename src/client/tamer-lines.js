@@ -84,6 +84,22 @@ export const TAMER_PAIRS = [
     'kiko-cog': { open: 'Bonnie! I added springs to everything!', reply: 'I borrowed your best hammer, Bonnie. Thanks!' } },
 ];
 
+// Who they are, for the pop-up on the main menu (main.js meetTamer). They fit the pairs above.
+export const TAMER_STORIES = {
+  'sunny-shield': 'Captain of the knights, and the first to cheer for everyone, rivals too. He’s sure he saw Kuro smile once, and he wants to see it again.',
+  'lulu-lute': 'A bard with a song for every battle, even the lost ones. She’s saving her softest lullaby for Mimi.',
+  'fifi-feather': 'She guards the windy woods and never misses a shot. She counts her arrows every night, because Pippy keeps “borrowing” them.',
+  'pippy-pocket': 'If your pockets feel lighter, Pippy just walked by. He gives everything back, except Fifi’s lucky feather.',
+  'bonnie-bonk': 'She forges all her own gear and tests it by hitting it. One day, her hammer will budge Big Bo.',
+  'big-bo': 'A gentle giant with moss on his shoulders. Nobody has ever moved him, though Bonnie’s hammer does tickle.',
+  'kiko-cog': 'An inventor who adds springs to everything. Half of his gizmos work, and Gogo has bonked the other half.',
+  'nami-splash': 'She calls the tide with her staff and loves a big splash. Her favorite target is Rory, who always ends up steaming.',
+  'rory-roar': 'His roar is really just a loud hello. Ever since Nami put out his fire, he never travels without a towel.',
+  'gogo-grr': 'The loudest, proudest chief around. She bonks first, says sorry later, and always wants a rematch with Captain Sunny.',
+  'mimi-moon': 'Shy by day, brave by moonlight. She says sorry to everyone she beats, and hums Lulu’s songs when she’s alone.',
+  'kuro-kage': 'Quiet, quick and easy to miss. He says smiling is for knights like Sunny, and hopes nobody saw him do it.',
+};
+
 const SHORT = { 'big-bo': 'Bo' };
 export const shortName = (tamer) => SHORT[tamer.id] || tamer.name.split(' ')[0];
 

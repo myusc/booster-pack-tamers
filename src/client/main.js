@@ -21,6 +21,7 @@ import { setupDrag } from './drag.js';
 import { setupLineupTips } from './lineup-tips.js';
 import { lineupTip, spotTrouble } from './beast-tip.js';
 import { turned, portrait } from '../shared/art/index.js';
+import { TAMER_STORIES, shortName } from './tamer-lines.js';
 import { wonTamers, recordWin } from './trophies.js';
 import { connect } from './net.js';
 import { TAMERS, TAMERS_BY_ID } from '../shared/data/tamers.js';
@@ -93,10 +94,10 @@ function renderTitle() {
   const code = new URLSearchParams(location.search).get('room') || '';
   const half = MENU_CAST.length / 2;
   const won = wonTamers();
-  const cast = (list, side) => `<div class="menu-cast ${side}">${list.map((t, i) => `<div class="menu-tamer el-${t.element}${won.has(t.id) ? ' won' : ''}${freshWins.has(t.id) ? ' fresh' : ''}" style="--n:${i}" title="${won.has(t.id) ? `You won the Sparkle Cup with ${t.name}!` : `Win the Sparkle Cup with ${t.name} to bring back their colors`}">
-      <div class="cup-frame">${spriteImg(portrait(t.id), 'px-cup', `${t.name} (${won.has(t.id) ? 'champion' : 'not won yet'})`)}</div><span>${esc(t.name)}</span></div>`).join('')}</div>`;
-  const hello = won.size === MENU_CAST.length ? `You won the Sparkle Cup with all ${won.size} Tamers! You’re amazing~! ✨`
-    : `Welcome to the Sparkle Cup~! ✨ Win it with a Tamer to bring back their colors! <b>${won.size}&nbsp;of&nbsp;${MENU_CAST.length}</b> so far.`;
+  const cast = (list, side) => `<div class="menu-cast ${side}">${list.map((t, i) => `<button class="menu-tamer el-${t.element}${won.has(t.id) ? ' won' : ''}${freshWins.has(t.id) ? ' fresh' : ''}" style="--n:${i}" data-action="meet-tamer" data-id="${t.id}" title="Meet ${t.name}" aria-label="Meet ${t.name} (${won.has(t.id) ? 'champion' : 'not won yet'})">
+      <span class="cup-frame">${spriteImg(portrait(t.id), 'px-cup')}</span><span class="menu-name">${esc(t.name)}</span></button>`).join('')}</div>`;
+  const hello = won.size === MENU_CAST.length ? `You won the Sparkle Cup with all ${won.size} Tamers! You’re amazing~! ✨ Tap one to say hi!`
+    : `Welcome to the Sparkle Cup~! ✨ Win it with a Tamer to bring back their colors! <b>${won.size}&nbsp;of&nbsp;${MENU_CAST.length}</b> so far. Tap one to meet them!`;
   app.innerHTML = `<div class="panel poster center menu${menuShown ? '' : ' reveal'}">
     ${posterCorners}
     <div class="menu-head">${spriteImg('cup', 'px-trophy', '')}<h1 class="cup-title"><small>Booster Pack</small>Tamers</h1></div>
@@ -127,6 +128,32 @@ function renderTitle() {
     <p class="version small">Version ${VERSION}</p></div>
   </div>`;
   menuShown = true; freshWins.clear();
+}
+
+// The passive, signature and draft perk, one line each.
+const tamerText = (t) => [['💪', 'Passive', t.passiveText], ['🌟', t.signature.name, t.signature.text], ['🎴', t.perk.name, t.perk.text]]
+  .map(([icon, name, text]) => `<span class="pick-line"><b>${icon} ${esc(name)}</b>${esc(text)}</span>`).join('');
+const tamerDiscount = (t) => `<em>${ELEMENTS[t.element].icon} ${ELEMENTS[t.element].name} cards −1 💎</em>`;
+
+// Who is this Tamer? Opens from the portraits on the main menu. Grey until you've won with them, like there.
+// turn: 'prev' or 'next' when one of the arrows brought us here, so the keyboard stays on it.
+function meetTamer(id, turn) {
+  const t = TAMERS_BY_ID[id];
+  const won = wonTamers().has(id);
+  const at = MENU_CAST.indexOf(t);
+  const arrow = (way, step, sign) => {
+    const to = MENU_CAST[(at + step + MENU_CAST.length) % MENU_CAST.length];
+    return `<button class="ghost meet-turn" data-action="meet-tamer" data-id="${to.id}" data-turn="${way}" aria-label="Meet ${to.name}" title="${to.name}">${sign}</button>`;
+  };
+  openOverlay(`<div class="meet el-${t.element}${won ? ' won' : ''}">
+    <div class="meet-head">${arrow('prev', -1, '‹')}<h2 class="cup-title">${esc(t.name)}</h2>${arrow('next', 1, '›')}</div>
+    <div class="meet-who"><div class="cup-frame">${spriteImg(portrait(id), 'px-cup', t.name)}</div><i>“${esc(t.intro)}”</i></div>
+    <div class="meet-text"><p class="meet-race">${esc(t.race)} ${tamerDiscount(t)}</p>
+      <p class="meet-story">${esc(TAMER_STORIES[id])}</p>${tamerText(t)}</div>
+    <p class="meet-goal">${won ? `🏆 You won the Sparkle Cup with ${esc(shortName(t))}!` : `🏆 Win the Sparkle Cup with ${esc(shortName(t))} to bring back their colors.`}</p>
+  </div>`);
+  if (turn) document.querySelector(`#overlay [data-turn="${turn}"]`).focus();
+  chirp(id);
 }
 
 // ---------- Sharing by link and QR code ----------
@@ -246,12 +273,11 @@ function renderWaiting() {
 
 // Three big Tamer posters to choose from, in the same night-sky look as the bracket.
 function renderTamerPick() {
-  const line = (icon, name, text) => `<span class="pick-line"><b>${icon} ${esc(name)}</b>${esc(text)}</span>`;
   const won = wonTamers();
   const card = (t, i) => `<button class="pick-card el-${t.element}" data-action="pick-tamer" data-i="${i}" style="--n:${i}">
       <span class="cup-frame">${spriteImg(portrait(t.id), 'px-cup', t.name)}${won.has(t.id) ? `<i class="pick-won" role="img" aria-label="You won the cup with ${t.name}" title="You won the Sparkle Cup with ${t.name}">🏆</i>` : ''}</span>
-      <span class="pick-who"><b>${esc(t.name)}</b><span>${esc(t.race)}</span><em>${ELEMENTS[t.element].icon} ${ELEMENTS[t.element].name} cards −1 💎</em></span>
-      <span class="pick-text">${line('💪', 'Passive', t.passiveText)}${line('🌟', t.signature.name, t.signature.text)}${line('🎴', t.perk.name, t.perk.text)}</span>
+      <span class="pick-who"><b>${esc(t.name)}</b><span>${esc(t.race)}</span>${tamerDiscount(t)}</span>
+      <span class="pick-text">${tamerText(t)}</span>
       <i class="pick-quote">“${esc(t.intro)}”</i>
       <span class="pick-go">Pick ${esc(t.name.split(' ')[0])}</span></button>`;
   const key = me().dealt.map((t) => t.id).join();
@@ -1232,18 +1258,30 @@ function updateChrome() {
   if (bb) bb.hidden = !(state.game?.bracket && state.screen !== 'title' && state.game.players.every((p) => p.tamer));
 }
 
+// The keyboard moves into the pop-up, and back to what opened it when it closes.
+let overlayFrom = null;
 function openOverlay(html) {
   const o = document.getElementById('overlay');
+  if (o.hidden) overlayFrom = document.activeElement;
   o.innerHTML = `<div class="overlay-card" role="dialog" aria-modal="true">${html.startsWith('<div class="cup') ? '' : posterCorners}${html}<div class="actions"><button data-action="close-overlay">Close</button></div></div>`;
   o.hidden = false;
+  o.querySelector('[data-action="close-overlay"]').focus({ preventScroll: true });
+}
+function closeOverlay() {
+  const o = document.getElementById('overlay');
+  if (!o || o.hidden) return;
+  o.hidden = true;
+  if (overlayFrom?.isConnected) overlayFrom.focus({ preventScroll: true });
+  overlayFrom = null;
 }
 
 Object.assign(actions, {
+  'meet-tamer'(el) { meetTamer(el.dataset.id, el.dataset.turn); },
   bracket() {
     if (!state.game?.bracket) return;
     openOverlay(bracketHtml());
   },
-  'close-overlay'() { document.getElementById('overlay').hidden = true; },
+  'close-overlay': closeOverlay,
 });
 
 setupDrag(app, {
@@ -1281,10 +1319,11 @@ const lineupTips = setupLineupTips(app, {
   },
 });
 
-document.getElementById('overlay')?.addEventListener('click', (ev) => { if (ev.target.id === 'overlay') ev.target.hidden = true; });
+document.getElementById('overlay')?.addEventListener('click', (ev) => { if (ev.target.id === 'overlay') closeOverlay(); });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeOverlay(); });
 
 // These actions make their own sound (pick, chirp…).
-const QUIET_ACTIONS = new Set(['draft-pick', 'bonus-pick', 'pick-tamer', 'take-spoils', 'after-perk']);
+const QUIET_ACTIONS = new Set(['draft-pick', 'bonus-pick', 'pick-tamer', 'meet-tamer', 'take-spoils', 'after-perk']);
 
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-action]');
