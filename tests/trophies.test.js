@@ -7,7 +7,7 @@ globalThis.localStorage = {
   getItem: (k) => { if (blocked) throw new Error('blocked'); return data[k] ?? null; },
   setItem: (k, v) => { if (blocked) throw new Error('blocked'); data[k] = String(v); },
 };
-const { wonTamers, recordWin } = await import('../src/client/trophies.js');
+const { wonTamers, recordWin, bossBeaten, beatBoss } = await import('../src/client/trophies.js');
 const KEY = 'tamers.champions';
 
 test('a win is saved once per Tamer', () => {
@@ -35,4 +35,18 @@ test('with storage blocked, a win is remembered until the page closes', () => {
   blocked = false;
   recordWin('rory-roar');
   assert.deepEqual(JSON.parse(data[KEY]).sort(), ['mimi-moon', 'rory-roar']);
+});
+
+test('beating Pako is saved once, and remembered when storage is blocked', () => {
+  data = {}; blocked = false;
+  assert.equal(bossBeaten(), false);
+  data['tamers.boss'] = 'nonsense';
+  assert.equal(bossBeaten(), false);
+  assert.equal(beatBoss(), true);
+  assert.equal(beatBoss(), false);
+  assert.ok(bossBeaten());
+  data = {}; blocked = true;
+  assert.equal(beatBoss(), true);
+  assert.ok(bossBeaten());
+  blocked = false;
 });

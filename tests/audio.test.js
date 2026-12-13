@@ -42,5 +42,5 @@ test('every Tamer has a 3-note voice chirp', () => {
     assert.equal(c.notes.length, 3);
     for (const n of c.notes) assert.ok(noteToMidi(n) != null, `${t.id}: bad note ${n}`);
   }
-  assert.equal(Object.keys(CHIRPS).length, TAMERS.length);
+  assert.equal(Object.keys(CHIRPS).length, TAMERS.length + 1);      // and Pako, the secret boss
 });

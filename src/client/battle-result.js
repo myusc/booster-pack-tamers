@@ -1,5 +1,6 @@
 // The card shown when a battle ends ("You win!"), used by the game (main.js) and the replay page (replay.js).
 import { portrait } from '../shared/art/index.js';
+import { BOSS_KEY } from '../shared/boss.js';
 import { SPELLS_BY_ID } from '../shared/data/rules.js';
 import { spriteImg } from './sprites.js';
 import { esc } from './battle-text.js';
@@ -12,6 +13,8 @@ export const confetti = (count) => `<div class="confetti" aria-hidden="true">${A
   `<i style="left:${(k * 37) % 100}%;background:${CONFETTI[k % CONFETTI.length]};animation-delay:${(k % 9) * 0.35}s;animation-duration:${2.6 + (k % 5) * 0.4}s"></i>`).join('')}</div>`;
 
 const sparks = Array.from({ length: 12 }, (_, k) => `<i class="spark" style="--a:${k * 30}deg"></i>`).join('');
+
+const stageName = (stage) => (stage === BOSS_KEY ? 'Secret Boss' : stage === 'final' ? 'Final' : 'Semifinal');
 
 // The beast on the winning side that dealt the most damage with its attacks and counter-attacks, or null.
 export function battleStar(result) {
@@ -30,7 +33,7 @@ export function battleStar(result) {
 export function battleTitle({ stage, names, tamers, left = 'A', replay = false }) {
   const who = (s, cls) => `<span class="vs-who ${cls}"><span class="cup-frame el-${tamers[s].element}">${spriteImg(portrait(tamers[s].id), 'px-cup', '')}</span>
       <span><b>${esc(names[s])}</b>${names[s] === tamers[s].name ? '' : `<small>${esc(tamers[s].name)}</small>`}</span></span>`;
-  return `<h2 class="vs-head"><span class="cup-title">${stage === 'final' ? 'The Final' : 'Semifinal'}${replay ? ' replay' : ''}</span>
+  return `<h2 class="vs-head"><span class="cup-title">${stage === 'final' ? 'The Final' : stageName(stage)}${replay ? ' replay' : ''}</span>
     ${who(left, 'left')}<span class="vs-mid">VS</span>${who(left === 'A' ? 'B' : 'A', 'right')}</h2>`;
 }
 
@@ -61,9 +64,9 @@ export function resultCard({ result, stage, names, tamers, me = null, tip = null
   const w = result.winner; const loser = w === 'A' ? 'B' : 'A';
   const mood = !me ? 'watch' : me === w ? 'win' : 'lose';
   const t = tamers[w];
-  const round = stage === 'final' ? 'Final' : 'Semifinal';
+  const round = stageName(stage);
   const up = beastsStanding(result);
-  const title = mood === 'win' ? [round, 'You win!'] : mood === 'lose' ? [up <= 1 ? 'So close!' : 'Good try!', 'You lost…'] : [`${esc(names[w])} takes the ${round}`, 'Victory!'];
+  const title = mood === 'win' ? [round, 'You win!'] : mood === 'lose' ? [up <= 1 ? 'So close!' : 'Good try!', 'You lost…'] : [stage === BOSS_KEY ? round : `${esc(names[w])} takes the ${round}`, 'Victory!'];
   const star = battleStar(result);
   const how = result.tiebreak === 'damage' ? '⚖️ Both teams fell, most damage wins' : result.tiebreak ? '🪙 Both teams fell, a coin toss decides' : `💖 ${up} ${up === 1 ? 'beast' : 'beasts'} standing`;
   const fizz = result.fizzled.map((f) => `${SPELLS_BY_ID[f.spell].icon} ${esc(SPELLS_BY_ID[f.spell].name)} (${esc(names[f.side])})`);

@@ -6,8 +6,10 @@ import { CARDS_BY_ID } from './data/cards.js';
 import { TAMERS_BY_ID } from './data/tamers.js';
 import { BATTLEFIELDS_BY_ID, SPELLS_BY_ID } from './data/rules.js';
 import { ENGINE_VERSION, simulate } from './engine.js';
+import { PAKO } from './boss.js';
 
-const STAGES = { semi: 's', final: 'f' };
+const STAGES = { semi: 's', final: 'f', boss: 'b' };
+const STAGE_OF = { f: 'final', b: 'boss' };
 
 // A card in a team (as the engine gets it) → its id, or [id, attackBonus, healthBonus].
 function packCard(card) {
@@ -55,7 +57,7 @@ export function decodeReplay(code) {
   try { data = JSON.parse(fromBase64Url(String(code).trim())); } catch { throw new Error('This replay link is broken or cut off.'); }
   if (!data || typeof data !== 'object' || !data.A || !data.B) throw new Error('This replay link is broken or cut off.');
   const side = (s, label) => {
-    const tamer = TAMERS_BY_ID[s.t];
+    const tamer = s.t === PAKO.id ? PAKO : TAMERS_BY_ID[s.t];
     if (!tamer) throw new Error(`Unknown Tamer in this replay: ${s.t}`);
     if (!Array.isArray(s.c) || s.c.length < 1 || s.c.length > 6) throw new Error('This replay has an invalid lineup.');
     // Renamed traps: old links still play (Banana Peel became Vanishing Veil, same effect).
@@ -68,7 +70,7 @@ export function decodeReplay(code) {
     battlefield: BATTLEFIELDS_BY_ID[data.f] ? data.f : 'sunny',
     manaCap: Number(data.m) || 0,
     seed: Number(data.r) >>> 0,
-    stage: data.g === 'f' ? 'final' : 'semi',
+    stage: STAGE_OF[data.g] || 'semi',
     teams: { A: side(data.A, 'Team A'), B: side(data.B, 'Team B') },
   };
 }

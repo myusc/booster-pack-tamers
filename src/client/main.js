@@ -2,6 +2,7 @@
 // Online mode (M3): the server runs the game; this client renders its view and sends actions.
 import { randomSeed } from '../shared/rng.js';
 import { CARDS, CARDS_BY_ID, ELEMENTS, ELEMENT_ORDER, ATTACK_ICONS } from '../shared/data/cards.js';
+import { ABILITIES } from '../shared/data/abilities.js';
 import { BATTLEFIELDS_BY_ID, SET_BONUSES, SPELLS_BY_ID, allowedSpells, setBonusElement } from '../shared/data/rules.js';
 import { effectiveMana, validateLineup, cardAllowedOn } from '../shared/engine.js';
 import { cardOf, sortByRarity, nextPackFor, tinkerNow, pickpocketNow, darkPactNow } from '../shared/draft.js';
@@ -22,7 +23,8 @@ import { setupLineupTips } from './lineup-tips.js';
 import { lineupTip, spotTrouble } from './beast-tip.js';
 import { turned, portrait } from '../shared/art/index.js';
 import { TAMER_STORIES, shortName } from './tamer-lines.js';
-import { wonTamers, recordWin } from './trophies.js';
+import { PAKO, BOSS_TEAM, BOSS_HINTS, BOSS_KEY, createBossGame, bossLineup } from '../shared/boss.js';
+import { wonTamers, recordWin, bossBeaten, beatBoss } from './trophies.js';
 import { connect } from './net.js';
 import { TAMERS, TAMERS_BY_ID } from '../shared/data/tamers.js';
 import { simulate } from '../shared/engine.js';
@@ -59,7 +61,7 @@ const state = {
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const me = () => state.game.players[ME];
 const player = (id) => state.game.players[id];
-const pako = (text) => `<div class="pako"><span class="face">${spriteImg('pako', 'px-pako', 'Pako')}</span><span class="bubble">Pako: ${text}</span></div>`;
+const pako = (text, action = '') => `<div class="pako">${action ? `<button class="face secret" data-action="${action}" aria-label="Pako">${spriteImg('pako', 'px-pako')}</button>` : `<span class="face">${spriteImg('pako', 'px-pako', 'Pako')}</span>`}<span class="bubble">Pako: ${text}</span></div>`;
 
 // Card markup lives in card-html.js (shared with the How to Play page); here it knows your affinity.
 const cardHtml = (inst, opts = {}) => cardHtmlBase(inst, { ...opts, affinity: state.game ? affinityOf(me()) : null });
@@ -79,6 +81,7 @@ const MENU_CAST = ['sunny-shield', 'lulu-lute', 'pippy-pocket', 'fifi-feather', 
   'kiko-cog', 'nami-splash', 'rory-roar', 'gogo-grr', 'kuro-kage', 'mimi-moon'].map((id) => TAMERS_BY_ID[id]);
 let menuShown = false;                        // the portraits pop in once per visit
 const freshWins = new Set();                  // just won with: these turn from grey to color once, on the next visit to the menu
+let freshBoss = false;                        // just beat Pako: he pops in with the trophy once
 let newWin = null;                            // the Tamer this game's cup was the first for
 
 // A Tamer is grey on the menu until you win the Sparkle Cup with them. Saved as soon as the final starts,
@@ -100,11 +103,11 @@ function renderTitle() {
     : `Welcome to the Sparkle Cup~! ✨ Win it with a Tamer to bring back their colors! <b>${won.size}&nbsp;of&nbsp;${MENU_CAST.length}</b> so far. Tap one to meet them!`;
   app.innerHTML = `<div class="panel poster center menu${menuShown ? '' : ' reveal'}">
     ${posterCorners}
-    <div class="menu-head">${spriteImg('cup', 'px-trophy', '')}<h1 class="cup-title"><small>Booster Pack</small>Tamers</h1></div>
+    <div class="menu-head"><button class="secret${freshBoss ? ' fresh' : ''}" data-action="boss" aria-label="${bossBeaten() ? 'Pako with the trophy' : 'Trophy'}">${bossBeaten() ? spriteImg('pako-cup', 'px-trophy prize') : spriteImg('cup', 'px-trophy')}</button><h1 class="cup-title"><small>Booster Pack</small>Tamers</h1></div>
     ${cast(MENU_CAST.slice(0, half), 'left')}
     ${cast(MENU_CAST.slice(half), 'right')}
     <div class="home">
-      ${pako(hello)}
+      ${pako(hello, 'boss')}
       <label>Your name <input id="name" maxlength="16" value="${esc(name)}" placeholder="Tamer"></label>
       <div class="home-row">
         <div class="home-box"><h3>Play with friends</h3>
@@ -127,11 +130,11 @@ function renderTitle() {
     <a class="foot-link" href="about.html">About &amp; privacy</a>
     <p class="version small">Version ${VERSION}</p></div>
   </div>`;
-  menuShown = true; freshWins.clear();
+  menuShown = true; freshWins.clear(); freshBoss = false;
 }
 
 // The passive, signature and draft perk, one line each.
-const tamerText = (t) => [['💪', 'Passive', t.passiveText], ['🌟', t.signature.name, t.signature.text], ['🎴', t.perk.name, t.perk.text]]
+const tamerText = (t, perk = true) => [['💪', 'Passive', t.passiveText], ['🌟', t.signature.name, t.signature.text], ...(perk ? [['🎴', t.perk.name, t.perk.text]] : [])]
   .map(([icon, name, text]) => `<span class="pick-line"><b>${icon} ${esc(name)}</b>${esc(text)}</span>`).join('');
 const tamerDiscount = (t) => `<em>${ELEMENTS[t.element].icon} ${ELEMENTS[t.element].name} cards −1 💎</em>`;
 
@@ -154,6 +157,31 @@ function meetTamer(id, turn) {
   </div>`);
   if (turn) document.querySelector(`#overlay [data-turn="${turn}"]`).focus();
   chirp(id);
+}
+
+// ---------- The secret boss (../shared/boss.js) ----------
+
+// Behind Pako on the main menu, or the trophy where he's hidden: pick a Tamer you've won the cup with.
+let bossTamer = null;
+let bossLosses = 0;
+function bossDoor(id = bossTamer) {
+  const won = wonTamers();
+  if (!won.size) { toast('Pako: Hehe, that tickles~! Win the Sparkle Cup first, then come back~'); return; }
+  bossTamer = won.has(id) ? id : MENU_CAST.find((t) => won.has(t.id)).id;
+  const t = TAMERS_BY_ID[bossTamer];
+  const tile = (x) => `<button class="menu-tamer el-${x.element}${won.has(x.id) ? ' won' : ''}${x === t ? ' on' : ''}" data-action="boss-tamer" data-id="${x.id}" ${won.has(x.id) ? `aria-pressed="${x === t}"` : 'disabled'}
+      title="${won.has(x.id) ? x.name : `Win the Sparkle Cup with ${x.name} first`}" aria-label="${x.name}${won.has(x.id) ? '' : ' (locked)'}"><span class="cup-frame">${spriteImg(portrait(x.id), 'px-cup')}${won.has(x.id) ? '' : '<i class="boss-lock">🔒</i>'}</span></button>`;
+  openOverlay(`<div class="boss">
+    <div class="boss-head el-neutral"><div class="cup-frame">${spriteImg(portrait(PAKO.id), 'px-cup', 'Pako with a crown')}</div>
+      <div><h2 class="cup-title"><small>${bossBeaten() ? 'Again?!' : 'You found me!'}</small>Secret Boss</h2>
+      <p>“I’ve got all 6 legendaries~! Bring any other beasts. No mana limit!”</p></div></div>
+    <div class="boss-team">${BOSS_TEAM.map((c) => spriteImg(c, 'px-boss', CARDS_BY_ID[c].name)).join('')}</div>
+    <h3>Who will challenge Pako?</h3>
+    <div class="boss-cast">${MENU_CAST.map(tile).join('')}</div>
+    <div class="boss-who el-${t.element}"><b>${esc(t.name)}</b>${tamerText(t, false)}</div>
+    <button class="boss-go" data-action="boss-start">Challenge Pako! ⚔️</button>
+  </div>`);
+  document.querySelector(`#overlay [data-id="${bossTamer}"]`).focus({ preventScroll: true });
 }
 
 // ---------- Sharing by link and QR code ----------
@@ -384,7 +412,7 @@ function elementTally(insts) {
 function posterHead(small, title, rivalId, below = '') {
   const face = (id, tag) => { const p = player(id); const t = p.tamer;
     return `<div class="cup-card el-${t?.element || 'neutral'}${id === ME ? ' me' : ''}"><div class="cup-frame">${t ? spriteImg(portrait(t.id), 'px-cup', t.name) : ''}<span class="cup-you">${tag}</span></div>
-      <div class="cup-name"><b>${esc(p.name)}</b><span>${t ? esc(t.name) : ''}</span></div></div>`; };
+      <div class="cup-name"><b>${esc(p.name)}</b><span>${t ? esc(t === PAKO ? t.race : t.name) : ''}</span></div></div>`; };
   return `<div class="draft-head">${face(ME, 'YOU')}
     <div class="draft-title"><h2 class="cup-title"><small>${small}</small>${title}</h2>${below}</div>
     ${face(rivalId, 'RIVAL')}</div>`;
@@ -519,6 +547,7 @@ function renderPerk() {
 
 function opponentId() {
   const g = state.game;
+  if (state.stage === BOSS_KEY) return 1;
   if (state.stage === 'semi') return rivalOf(g, ME);
   return g.bracket.semiWinners.find((id) => id !== ME);
 }
@@ -585,6 +614,7 @@ function renderLineup() {
   const free = Math.max(0, TUNING.MAX_LINEUP - slotsUsed);
   const over = mana > cond.manaCap;
   const tab = state.luTab || 'beasts';
+  const boss = state.stage === BOSS_KEY;
   if (state.luSel != null && state.luSel >= L.monsters.length) state.luSel = null;
 
   // ---- The field preview: your team in its battle formation, facing the side your rival will stand on.
@@ -633,7 +663,11 @@ function renderLineup() {
     : `<span class="lu-bonus">Set bonus: ${cond.battlefield === 'rainbow' ? 2 : 3}+ of one element</span>`;
 
   // ---- The drawer: your beasts, your trap spells, and what you know about the rival.
-  const beastsTab = `<div class="cards tiles lu-pool" data-dropzone="pool">${pool.map((inst) => {
+  // The boss fight offers every beast but the legendaries, so it can show one element at a time.
+  const elChip = (el, label, name) => `<button class="small ${(state.luEl || '') === el ? '' : 'ghost'}" data-action="lu-el" data-el="${el}" aria-pressed="${(state.luEl || '') === el}" aria-label="${name}" title="${name}">${label}</button>`;
+  const filter = boss ? `<div class="lu-els">${elChip('', 'All', 'All beasts')}${ELEMENT_ORDER.map((e) => elChip(e, ELEMENTS[e].icon, ELEMENTS[e].name)).join('')}</div>` : '';
+  const shown = boss && state.luEl ? pool.filter((inst) => CARDS_BY_ID[inst.id].element === state.luEl) : pool;
+  const beastsTab = `${filter}<div class="cards tiles lu-pool" data-dropzone="pool">${shown.map((inst) => {
     const banned = cardAllowedOn(CARDS_BY_ID[inst.id], cond.battlefield);
     const used = L.monsters.includes(inst.iid);
     return cardHtml(inst, {
@@ -657,16 +691,18 @@ function renderLineup() {
       <div class="lu-rival-head el-${opp.tamer.element}"><div class="cup-frame">${spriteImg(portrait(opp.tamer.id), 'px-cup', opp.tamer.name)}</div><div><b>${esc(opp.name)}</b>
         <div class="small">${esc(opp.tamer.name)} · ${esc(opp.tamer.race)}</div></div></div>
       <div><b>Passive:</b> ${esc(opp.tamer.passiveText)}</div>
-      <div><b>🌟 ${esc(opp.tamer.signature.name)}:</b> ${esc(opp.tamer.signature.text)}</div>
-      <div><b>Possible traps:</b> ${trapIcons(opp.tamer)}</div>
+      ${boss ? `<div><b>His team, front to back.</b> No traps!</div><ol class="lu-bossteam">${BOSS_TEAM.map((id) => CARDS_BY_ID[id]).map((c) => `<li>${spriteImg(c.id, 'px-boss', '')}<div><b>${esc(c.name)}</b> ${ATTACK_ICONS[c.type]}${c.attack} ⚡${c.speed} 🛡${c.armor} ❤${c.health}
+          ${c.abilities.map((a) => `<div class="small"><b>${esc(ABILITIES[a].name)}:</b> ${esc(ABILITIES[a].text)}</div>`).join('')}</div></li>`).join('')}</ol>`
+    : `<div><b>🌟 ${esc(opp.tamer.signature.name)}:</b> ${esc(opp.tamer.signature.text)}</div>
+      <div><b>Possible traps:</b> ${trapIcons(opp.tamer)}</div>`}
       ${stolen ? `<div><b>Their Spoils card:</b> ${ART[stolen.cardId]} ${esc(CARDS_BY_ID[stolen.cardId].name)}</div>` : ''}
     </div>`;
   const tabBtn = (id, label) => `<button class="lu-tab ${tab === id ? 'on' : ''}" data-action="lu-tab" data-tab="${id}" role="tab" aria-selected="${tab === id}">${label}</button>`;
 
   app.innerHTML = `<div class="panel poster lineup-page">${posterCorners}
-    ${posterHead(state.stage === 'final' ? 'The Final' : `Semifinal ${Number(state.key.slice(4)) + 1}`, 'Line Up!', opp.id)}
-    <div class="lu-brief">${pako(field.pako + (state.stage === 'final' ? ' It’s the FINAL~!' : ''))}
-      <div class="lu-cond poster-box"><h3>${field.icon} ${esc(field.name)}</h3><span>${esc(field.text)}</span><b class="cap">💎 Mana cap ${cond.manaCap}</b></div></div>
+    ${posterHead(boss ? 'Secret Boss' : state.stage === 'final' ? 'The Final' : `Semifinal ${Number(state.key.slice(4)) + 1}`, 'Line Up!', opp.id)}
+    <div class="lu-brief">${pako(boss ? 'Take your time, I’m not scared~! Peek at my team in the Rival tab.' : field.pako + (state.stage === 'final' ? ' It’s the FINAL~!' : ''))}
+      <div class="lu-cond poster-box"><h3>${field.icon} ${esc(field.name)}</h3><span>${esc(field.text)}</span><b class="cap">💎 ${boss ? 'No mana limit' : `Mana cap ${cond.manaCap}`}</b></div></div>
     ${newsHtml()}
     <div class="lu-body">
       <section class="lu-fieldwrap">
@@ -685,10 +721,10 @@ function renderLineup() {
     <div class="error lu-error">${esc(state.lineupError || (L.monsters.length && !check.ok ? check.error : ''))}</div>
   </div>
   <div class="lu-bar ${over ? 'over' : ''}">
-    <div class="lu-meter"><div style="width:${Math.min(100, (mana / cond.manaCap) * 100)}%"></div></div>
-    <span class="lu-mana" title="Mana used / cap · slots used">💎 <b>${mana}</b>/${cond.manaCap} · 🎴 ${slotsUsed}/${TUNING.MAX_LINEUP}</span>
+    <div class="lu-meter" ${boss ? 'hidden' : ''}><div style="width:${Math.min(100, (mana / cond.manaCap) * 100)}%"></div></div>
+    <span class="lu-mana" title="Mana used / cap · slots used">💎 <b>${mana}</b>/${boss ? '∞' : cond.manaCap} · 🎴 ${slotsUsed}/${TUNING.MAX_LINEUP}</span>
     <button class="small ghost" data-action="clear">Clear</button>
-    <button class="small ghost" data-action="suggest">Suggest</button>
+    ${boss ? '<button class="small ghost" data-action="home">Home</button>' : '<button class="small ghost" data-action="suggest">Suggest</button>'}
     <button class="small" data-action="fight" ${L.monsters.length && check.ok ? '' : 'disabled'}>Fight! ⚔️</button>
   </div>`;
   if (!online()) state.news = [];
@@ -701,6 +737,7 @@ let viewer = null;
 function startPlayback(record) {
   stopPlayback();
   if (record.stage === 'final') noteWin(); else newWin = null;
+  if (record.stage === BOSS_KEY && record.winnerId === ME && beatBoss()) freshBoss = true;
   state.match = record;
   state.screen = 'battle';
   render();
@@ -766,12 +803,17 @@ function showBattleResult() {
   sfx(me && r.winnerId !== ME ? 'defeat' : 'victory');
   chirp(player(r.winnerId).tamer.id, 1.5);
   const o = r.stage === 'semi' && state.otherSemi;
+  const boss = r.stage === BOSS_KEY;
+  const lost = r.winnerId !== ME;
+  const extra = !boss ? (o ? `<p>Other semifinal: <b>${esc(player(o.winnerId).name)}</b> beat ${esc(player(o.winnerId === o.a ? o.b : o.a).name)}</p>` : '')
+    : lost ? `<p>🤫 <b>Pako whispers:</b> ${esc(BOSS_HINTS[bossLosses++ % BOSS_HINTS.length])}</p>` : `<p>${freshBoss ? '🏆 Pako is holding your trophy on the main menu!' : 'You beat the secret boss again!'}</p>`;
+  const next = !boss ? '<button data-action="after-battle">Continue</button>' : lost ? '<button data-action="boss-retry">Try again</button> <button class="ghost" data-action="home">Home</button>' : '<button data-action="home">Continue</button>';
   after.innerHTML = resultCard({
     result: r.result, stage: r.stage, me, tip: finishCoach(),
     names: { A: player(r.a).name, B: player(r.b).name },
     tamers: { A: player(r.a).tamer, B: player(r.b).tamer },
-    extra: o ? `<p>Other semifinal: <b>${esc(player(o.winnerId).name)}</b> beat ${esc(player(o.winnerId === o.a ? o.b : o.a).name)}</p>` : '',
-    actions: `<button data-action="after-battle">Continue</button> <button class="ghost" data-action="share-replay" data-key="${r.key}">🔗 Share replay</button>`,
+    extra,
+    actions: `${next} <button class="ghost" data-action="share-replay" data-key="${r.key}">🔗 Share replay</button>`,
   });
 }
 
@@ -825,7 +867,7 @@ function render() {
 // Which track fits the screen: the battle music for battles (a faster one for the final),
 // the fanfare on the champion screen, and the bouncy lobby theme everywhere else.
 function musicFor() {
-  if (state.screen === 'battle') return viewer?.done ? null : state.match?.stage === 'final' ? 'final' : 'battle';
+  if (state.screen === 'battle') return viewer?.done ? null : state.match?.stage === 'semi' ? 'battle' : 'final';
   if (state.screen === 'results') return 'champion';
   return 'lobby';
 }
@@ -979,6 +1021,11 @@ const actions = {
     if (!check.ok) { state.lineupError = check.error; render(); return; }
     const lineup = { ...state.lineup, monsters: [...state.lineup.monsters], spells: [...state.lineup.spells] };
     if (online()) { send({ type: 'submitLineup', lineup }); return; }
+    if (state.stage === BOSS_KEY) {
+      g.results = [];
+      startPlayback(playMatch(g, ME, 1, { [ME]: lineup, 1: bossLineup() }, BOSS_KEY, BOSS_KEY));
+      return;
+    }
     if (state.stage === 'semi') {
       const mine = g.bracket.semis.findIndex((pair) => pair.includes(ME));
       const [a, b] = g.bracket.semis[mine];
@@ -1027,6 +1074,24 @@ const actions = {
   },
 };
 
+// The secret boss
+Object.assign(actions, {
+  boss() { bossDoor(); },
+  'boss-tamer'(el) { bossDoor(el.dataset.id); chirp(bossTamer); },
+  'boss-start'() {
+    if (!wonTamers().has(bossTamer)) return;
+    closeOverlay(); stopPlayback(); leaveOnline();
+    ME = 0;
+    Object.assign(state, { game: createBossGame(randomSeed(), TAMERS_BY_ID[bossTamer]), ui: {}, news: [], otherSemi: null, spoils: null, stage: BOSS_KEY, key: BOSS_KEY, luEl: null });
+    emptyLineup();
+    chirp(PAKO.id);
+    go('lineup');
+  },
+  // The same team again, to change a thing or two.
+  'boss-retry'() { stopPlayback(); state.luSel = null; go('lineup'); },
+  'lu-el'(el) { state.luEl = el.dataset.el || null; render(); },
+});
+
 // ---------- Replay share links (M7) ----------
 
 // Both teams of a battle as simulate() takes them. Online records carry them; practice looks them up.
@@ -1043,7 +1108,7 @@ function replayLink(r) {
 
 async function shareReplay(r) {
   const url = replayLink(r);
-  const title = `Booster Pack Tamers — ${r.stage === 'final' ? 'Final' : 'Semifinal'} replay`;
+  const title = `Booster Pack Tamers — ${{ final: 'Final', boss: 'Secret Boss' }[r.stage] || 'Semifinal'} replay`;
   const touch = matchMedia('(pointer: coarse)').matches;
   try {
     if (touch && navigator.share) { await navigator.share({ title, url }); return; }
@@ -1323,7 +1388,7 @@ document.getElementById('overlay')?.addEventListener('click', (ev) => { if (ev.t
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeOverlay(); });
 
 // These actions make their own sound (pick, chirp…).
-const QUIET_ACTIONS = new Set(['draft-pick', 'bonus-pick', 'pick-tamer', 'meet-tamer', 'take-spoils', 'after-perk']);
+const QUIET_ACTIONS = new Set(['draft-pick', 'bonus-pick', 'pick-tamer', 'meet-tamer', 'boss-tamer', 'take-spoils', 'after-perk']);
 
 document.addEventListener('click', (ev) => {
   const el = ev.target.closest('[data-action]');

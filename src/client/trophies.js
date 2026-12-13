@@ -1,5 +1,6 @@
 // Which Tamers this player has won the Sparkle Cup with, saved on the device like the player name.
 // The main menu shows their portraits in color, and the Tamer pick marks them with a 🏆.
+// Also whether they beat Pako, the secret boss: then he holds the trophy on the main menu.
 import { TAMERS_BY_ID } from '../shared/data/tamers.js';
 
 const KEY = 'tamers.champions';
@@ -22,5 +23,19 @@ export function recordWin(id) {
   if (!Object.hasOwn(TAMERS_BY_ID, id) || won.has(id)) return false;
   won.add(id);
   try { localStorage.setItem(KEY, JSON.stringify([...won])); unsaved = []; } catch { unsaved.push(id); }
+  return true;
+}
+
+const BOSS_KEY = 'tamers.boss';
+let bossUnsaved = false;
+
+export function bossBeaten() {
+  try { return bossUnsaved || localStorage.getItem(BOSS_KEY) === '1'; } catch { return bossUnsaved; }
+}
+
+// Returns true the first time.
+export function beatBoss() {
+  if (bossBeaten()) return false;
+  try { localStorage.setItem(BOSS_KEY, '1'); } catch { bossUnsaved = true; }
   return true;
 }

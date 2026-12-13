@@ -1,6 +1,7 @@
 // Replay page (M7): replay.html#r=<code>. Decodes the battle's inputs, re-runs the deterministic
 // engine and plays the result in the same Battle Viewer the game uses. Nothing is sent to a server.
 import { decodeReplay, runReplay } from '../shared/replay.js';
+import { NO_MANA_LIMIT } from '../shared/boss.js';
 import { BATTLEFIELDS_BY_ID } from '../shared/data/rules.js';
 import { ART, spriteImg, installPixelStyles } from './sprites.js';
 import { BattleViewer } from './battle-view.js';
@@ -43,7 +44,7 @@ function start() {
   const tamer = (s) => replay.teams[s].tamer;
   app.innerHTML = `<div class="panel battle-panel">
     ${battleTitle({ stage: replay.stage, names: nm, tamers: { A: tamer('A'), B: tamer('B') }, replay: true })}
-    <p class="muted small">${field.icon} ${esc(field.name)} — ${esc(field.text)} · 💎 Mana cap ${replay.manaCap}</p>
+    <p class="muted small">${field.icon} ${esc(field.name)} — ${esc(field.text)} · 💎 ${replay.manaCap >= NO_MANA_LIMIT ? 'No mana limit' : `Mana cap ${replay.manaCap}`}</p>
     ${replay.outdated ? `<p class="warn">⚠️ This replay was saved with an older version of the battle rules (v${replay.version}), so it may play out differently than it did live.</p>` : ''}
     <div id="stage"></div>
     <div id="after"></div>
@@ -65,7 +66,7 @@ function start() {
       });
     },
   });
-  playMusic(replay.stage === 'final' ? 'final' : 'battle');
+  playMusic(replay.stage === 'semi' ? 'battle' : 'final');
   viewer.play();
 }
 

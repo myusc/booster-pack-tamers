@@ -128,4 +128,5 @@ export const CHIRPS = {
   'gogo-grr':     { notes: ['E4', 'E4', 'B4'], wave: 'sawtooth', step: 0.09 }, // "grr-grr-RAH"
   'mimi-moon':    { notes: ['E5', 'D#5', 'B5'], wave: 'triangle', step: 0.13 },// shy and spooky
   'kuro-kage':    { notes: ['A5', 'E5', 'C6'], wave: 'square', step: 0.07 },   // quick ninja
+  pako:           { notes: ['C6', 'G6', 'E6', 'C7'], wave: 'square', step: 0.07 }, // the secret boss giggles
 };

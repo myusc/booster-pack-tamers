@@ -62,6 +62,12 @@ export const TAMER_LINES = {
     reply: ['Hmph. I’ll show you, {r}.', 'Loud as always, {r}.'],
     trap: ['You never saw my trap.', 'Right where I wanted you.'],
   },
+  // The secret boss. He plays no traps, so he never says those.
+  pako: {
+    open: ['Surprise, {r}! I’ve got ALL the legendaries~!', 'Ready, {r}? I opened the best packs~!'],
+    reply: ['Hehe, {r}! I’ve got ALL the legendaries~!', 'Cute team, {r}! Mine’s shinier~!'],
+    trap: ['Surprise~!', 'Hehe~!'],
+  },
 };
 
 // Tamers who go way back. Each has something to say first, and an answer.

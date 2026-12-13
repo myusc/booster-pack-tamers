@@ -719,7 +719,9 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - Hold the small Debug button at the bottom of the About page for 3 seconds (it fills up meanwhile). Letting go early does nothing. The menu's code only loads then.
 - **Music:** play or stop every track in `TRACKS`, plus the victory, defeat and legendary-pull tunes.
 - **Battlefields:** all backdrops. Tap one to see it full size with its two team patches, and step through them with ‹ › or the arrow keys.
-- Both lists come from the game's data, so new tracks and battlefields appear by themselves. It is hidden, not secret: there is no password, and it can't change a game.
+- **Secret boss:** how to find Pako, his team, and a team that beats him about 9 times in 10 (`BOSS_BEATER` in boss.js), with pictures of every card and both Tamers.
+- **Unlock all Tamers:** counts as a Sparkle Cup win with each of them on this device: their portraits are in color, and they can challenge the secret boss. It doesn't beat the boss. There is no undo.
+- The lists come from the game's data, so new tracks, battlefields and Tamers appear by themselves. It is hidden, not secret: there is no password, and it can't change the rules or an online game.
 
 ## Appendix: home-screen app, full screen, Tamer pick layout
 
@@ -760,6 +762,12 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
   - `src/client/trophies.js` saves the Tamer ids on the device (`tamers.champions` in localStorage); there is no account, so another device starts over. `noteWin()` in main.js saves the win when the final starts, so leaving early loses nothing, and the champion page is the first to mention it.
   - The Tamer pick shows a 🏆 on the portraits you've won with; they stay in color there.
 - **Meet a Tamer** (`meetTamer` in main.js, `.meet` in style.css): every portrait is a button that opens a pop-up with the Tamer's portrait (grey until you win with them), race, a short story (`TAMER_STORIES` in tamer-lines.js), catchphrase, passive, signature and draft perk. ‹ and › go round all 12 in the menu's order, and their voice plays. Pop-ups close with the button, a click outside or Escape, and give the keyboard focus back.
+- **Secret boss** (`src/shared/boss.js`, `bossDoor` in main.js, `.boss` in style.css): on the main menu, Pako and the gold trophy are hidden buttons (the trophy is there for screens too small to show Pako). With no Sparkle Cup won yet, Pako only says to come back. Otherwise a pop-up lets you pick any Tamer you've won the cup with.
+  - Pako plays all 6 legendaries, front to back: Snoozala, Chimi-chan, Kuma-don, Wolfie Moon, Phoenix Hime, Kraken-chan. He has no passive, signature or traps. Always Sunny Meadow.
+  - You pick from the 42 other beasts (one of each) and your Tamer's usual traps, without a mana limit. Draft perks do nothing. The Beasts tab gets an element filter, the Rival tab shows his team, and there is no Suggest button.
+  - Losing gives the usual coach tip plus a whisper from Pako (`BOSS_HINTS`), and **Try again** keeps your team. Winning is saved on the device (`tamers.boss`) and changes the menu trophy into Pako holding the cup (`pako-cup` in `art/pako.js`). It doesn't color a portrait.
+  - Solo, in the browser only. Replays can be shared: stage `boss` (`b` in the link).
+  - Difficulty (bot battles, the best team a search found for each Tamer): 46-97% without traps, less with them, because a trap takes a beast's place. The Suggest team wins 0%, random rares and epics about 1%.
 - "Play with friends" and "Practice" are gold-framed boxes like the Final box. It fits phones without scrolling; Pako's greeting is dropped on short phones.
 
 **Lobby, after-draft perk, Spoils, champion and waiting pages: the same poster** (`.poster-page` in style.css)

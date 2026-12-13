@@ -11,6 +11,7 @@ import { backdropUrl } from './backdrops.js';
 import { patchUrl } from './patches.js';
 import { battleLine } from './battle-lines.js';
 import { canFullscreen, isSideways } from './fullscreen.js';
+import { NO_MANA_LIMIT } from '../shared/boss.js';
 import { TAMERS_BY_ID } from '../shared/data/tamers.js';
 import { TRAP_FX, playTrapFx, preloadTrapFx, boxIn } from './trap-fx.js';
 import { BattleScene } from './battle-scene.js';
@@ -106,7 +107,7 @@ export class BattleViewer {
       <div class="stage-top">
         <span class="chip">${field.icon} ${esc(field.name)}</span>
         <span class="chip round-chip" data-round>Ready…</span>
-        <span class="chip">💎 ${r.cond.manaCap}</span>
+        <span class="chip">💎 ${r.cond.manaCap >= NO_MANA_LIMIT ? '∞' : r.cond.manaCap}</span>
         <span class="speed">
           <button class="small ghost speed-btn" data-action="speed"></button>
           <button class="small ghost pause-btn" data-action="pause" aria-label="Pause" title="Pause (Space)">⏸</button>

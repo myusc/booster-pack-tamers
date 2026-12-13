@@ -6,50 +6,15 @@ import { BEASTS } from './beasts.js';
 import { BEASTS_TURNED } from './beasts-turned.js';
 import { PORTRAITS, PORTRAIT_SIZE } from './tamers-portraits.js';
 import { CARDS_FIELD, CARD_SIZE } from './cards.js';
-import { face } from './kit.js';
-
-// Pako the mascot: 'pako' has his mouth open, 'pako-rest' closed (he announces the battle with both).
-const pakoIcon = (mouth) => ({
-  size: 32,
-  pal: { b: '#ff9ac8', a: '#d8dce8', c: '#ffd0e6', d: '#c8508a', g: '#ffe36e' },
-  draw: (p) => {
-    p.both((q) => { q.ellipse(4.8, 17, 2, 2.8, 'b'); q.ellipse(11.5, 30, 2.4, 1.3, 'd'); });
-    p.rect(7, 5, 18, 23, 'b');
-    p.rect(7, 2.5, 18, 3, 'a'); p.rect(7, 26.5, 18, 3, 'a');
-    for (let x = 7; x < 25; x += 2) { p.dot(x, 2, null); p.dot(x + 1, 29, null); }
-    p.poly([[7, 22], [25, 9], [25, 13], [7, 26]], 'c', ['b']);
-    p.stamp(['..g..', '.ggg.', 'ggggg', '.g.g.'], 18, 20);
-    face(p, { y: 10, dx: 3.5, mouth, my: 15, by: 14, bdx: 6 });
-  },
-});
+import { pakoIcon, pakoCup, pakoClose, CUP_PAL, CUP_ROWS } from './pako.js';
 
 // Small UI sprites (Pako, pixel stars, sparkles, rarity gems).
 export const ICONS = {
   pako: pakoIcon('open'),
   'pako-rest': pakoIcon('smile'),
   // The Sparkle Cup (tournament bracket)
-  cup: {
-    size: 24, pal: { y: '#ffcf3f', h: '#fff1a8', d: '#d18a22', s: '#ff7eb6' },
-    draw: (p) => p.stamp([
-      '....yyyyyyyyyyyy....',
-      '....hhyyyyyyyyyd....',
-      '.yyyhyyyyyyyyyydyyy.',
-      '.y..hyyyyyyyyyyd..y.',
-      '.y..hyyyyssyyyyd..y.',
-      '.y..hyyyssssyyyd..y.',
-      '.yy.hyyyyssyyyyd.yy.',
-      '..yyhyyyyyyyyyydyy..',
-      '....yhyyyyyyyydd....',
-      '.....yyyyyyyydd.....',
-      '......yyyyyydd......',
-      '........yydd........',
-      '.........yd.........',
-      '.........yd.........',
-      '........yydd........',
-      '......yyyyyydd......',
-      '......dddddddd......',
-    ], 2, 4),
-  },
+  cup: { size: 24, pal: CUP_PAL, draw: (p) => p.stamp(CUP_ROWS, 2, 4) },
+  'pako-cup': pakoCup,
   star: { size: 9, pal: { y: '#ffe36e' }, draw: (p) => p.stamp(['....y....', '...yyy...', 'yyyyyyyyy', '.yyyyyyy.', '..yyyyy..', '..yy.yy..', '.y.....y.'], 0, 1) },
   sparkle: { size: 7, pal: {}, draw: (p) => p.stamp(['...p...', '...p...', '..ppp..', 'ppp.ppp', '..ppp..', '...p...', '...p...'], 0, 0, { p: 'n' }) },
   'gem-common': { size: 7, pal: { g: '#b8b4c4' }, draw: (p) => p.stamp(['.ggggg.', 'gggggggg', '.ggggg.', '..ggg..', '...g...'], 0, 1) },
@@ -74,7 +39,7 @@ export function headTop(id) {
 
 // Front-facing close-ups of the Tamers for the battle cut-ins. Frames: 'rest', 'talk', 'blink'.
 const CLOSE = ':close:';
-export const hasPortrait = (id) => !!PORTRAITS[id];
+export const hasPortrait = (id) => !!PORTRAITS[id] || id === 'pako';
 export const portrait = (id, frame = 'rest') => id + CLOSE + frame;
 
 // Cards lying on the battlefield. kind: mine | rival | trap | open-<element>; turn: 0 flat, 1 half turned, 2 edge-on.
@@ -88,6 +53,11 @@ export function rasterize(name) {
   }
   if (name.includes(CLOSE)) {
     const [id, frame] = name.split(CLOSE);
+    if (id === 'pako') {
+      const boss = pakoClose(frame); const px = new Pix(PORTRAIT_SIZE.w, PORTRAIT_SIZE.h);
+      boss.draw(px);
+      return { id: name, ...PORTRAIT_SIZE, grid: px.g, pal: { ...BASE_PALETTE, ...boss.pal }, kind: 'portrait' };
+    }
     const p = PORTRAITS[id];
     if (!p) return null;
     const rows = frame === 'rest' ? p.rest : p.rest.map((r, y) => p[frame][y] ?? r);
