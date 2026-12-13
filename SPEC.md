@@ -591,7 +591,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - **Music**: 4 chip channels: lead (25% pulse), bass (triangle), arpeggio (12.5% pulse) and noise drums. A look-ahead scheduler queues notes 120 ms ahead on the audio clock.
   - Track notation: one token per 16th step. A note (`C5`, `F#4`, `Bb5`), `-` holds the note, `.` rests. Drums use `k s h o`.
   - Tracks:
-    - `lobby`: 126 bpm, C major. Plays on every non-battle screen.
+    - `lobby` ("Lobby Calm"): 170 bpm in half-time, C major with a Bb, 16 light bars (23 s) with a soft `echo` on the lead. Plays on every non-battle screen.
     - `battle`: 150 bpm.
     - `final`: 168 bpm, D minor "showdown".
     - `champion`: a one-shot fanfare that hands over to `lobby`.
@@ -720,8 +720,23 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - **Music:** play or stop every track in `TRACKS`, plus the victory, defeat and legendary-pull tunes.
 - **Battlefields:** all backdrops. Tap one to see it full size with its two team patches, and step through them with ‹ › or the arrow keys.
 - **Secret boss:** how to find Pako, his team, and a team that beats him about 9 times in 10 (`BOSS_BEATER` in boss.js), with pictures of every card and both Tamers.
-- **Unlock all Tamers:** counts as a Sparkle Cup win with each of them on this device: their portraits are in color, and they can challenge the secret boss. It doesn't beat the boss. There is no undo.
+- **Unlock all Tamers:** counts as a Sparkle Cup win with each of them on this device: their portraits are in color, and they can challenge the secret boss. It doesn't beat the boss.
+- **Reset the game:** asks once, then locks every Tamer again and makes the secret boss unbeaten, as in a brand-new game. The name, sound and battle speed stay. Grey when there is nothing to reset.
 - The lists come from the game's data, so new tracks, battlefields and Tamers appear by themselves. It is hidden, not secret: there is no password, and it can't change the rules or an online game.
+
+## Appendix: phone power use
+
+Measured in Chrome at phone size, as a share of one processor core on a desktop computer (only good for comparing screens):
+
+| Screen | Before | After |
+|---|---|---|
+| Main menu, with music | 16% | 7% |
+| Draft, with music | 33% | 12% |
+| Battle, with music | 30–37% | 29–33% (not changed) |
+
+- Card shine and sparkles play in short bursts (`glint.js`): once when a pack opens, then about every 8 seconds. Before, they never stopped.
+- The trophy floats in small steps, like Pako's bobbing, so the screen is redrawn a few times a second and not 60.
+- Sound stops when the tab is hidden. Nothing keeps the phone's screen awake.
 
 ## Appendix: home-screen app, full screen, Tamer pick layout
 
@@ -762,13 +777,13 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
   - `src/client/trophies.js` saves the Tamer ids on the device (`tamers.champions` in localStorage); there is no account, so another device starts over. `noteWin()` in main.js saves the win when the final starts, so leaving early loses nothing, and the champion page is the first to mention it.
   - The Tamer pick shows a 🏆 on the portraits you've won with; they stay in color there.
 - **Meet a Tamer** (`meetTamer` in main.js, `.meet` in style.css): every portrait is a button that opens a pop-up with the Tamer's portrait (grey until you win with them), race, a short story (`TAMER_STORIES` in tamer-lines.js), catchphrase, passive, signature and draft perk. ‹ and › go round all 12 in the menu's order, and their voice plays. Pop-ups close with the button, a click outside or Escape, and give the keyboard focus back.
-- **Secret boss** (`src/shared/boss.js`, `bossDoor` in main.js, `.boss` in style.css): on the main menu, Pako and the gold trophy are hidden buttons (the trophy is there for screens too small to show Pako). With no Sparkle Cup won yet, Pako only says to come back. Otherwise a pop-up lets you pick any Tamer you've won the cup with.
+- **Secret boss** (`src/shared/boss.js`, `bossDoor` in main.js, `.boss` in style.css): on the main menu, Pako and the gold trophy are hidden buttons (the trophy was there first for small screens; Pako now shows on every size). With no Sparkle Cup won yet, Pako only says to come back. Once you've won with any Tamer, his greeting ends with "Tap me to challenge me!". Otherwise a pop-up lets you pick any Tamer you've won the cup with.
   - Pako plays all 6 legendaries, front to back: Snoozala, Chimi-chan, Kuma-don, Wolfie Moon, Phoenix Hime, Kraken-chan. He has no passive, signature or traps. Always Sunny Meadow.
   - You pick from the 42 other beasts (one of each) and your Tamer's usual traps, without a mana limit. Draft perks do nothing. The Beasts tab gets an element filter, the Rival tab shows his team, and there is no Suggest button.
   - Losing gives the usual coach tip plus a whisper from Pako (`BOSS_HINTS`), and **Try again** keeps your team. Winning is saved on the device (`tamers.boss`) and changes the menu trophy into Pako holding the cup (`pako-cup` in `art/pako.js`). It doesn't color a portrait.
   - Solo, in the browser only. Replays can be shared: stage `boss` (`b` in the link).
   - Difficulty (bot battles, the best team a search found for each Tamer): 46-97% without traps, less with them, because a trap takes a beast's place. The Suggest team wins 0%, random rares and epics about 1%.
-- "Play with friends" and "Practice" are gold-framed boxes like the Final box. It fits phones without scrolling; Pako's greeting is dropped on short phones.
+- "Play with friends" and "Practice" are gold-framed boxes like the Final box. It fits phones without scrolling; on short phones (under 720px upright, or held sideways) Pako stands beside the name box and only says his dare (see Secret boss).
 
 **Lobby, after-draft perk, Spoils, champion and waiting pages: the same poster** (`.poster-page` in style.css)
 - Every poster page shares the class `poster` (night sky, glowing border, gold title, dark buttons). These five also share `poster-page`: one column, or two on sideways phones. The bracket inside them has no border or title of its own.
@@ -782,6 +797,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 **Pack page: the same poster** (`renderDraft` in main.js, `.draft` in style.css)
 - You and your semifinal rival face each other at the top in glowing frames, with the gold "Pack Time!" title, "Pick N of 6" and one diamond per pick between them.
 - The perk and "My picks" are gold-framed boxes. My picks always shows 6 slots; empty ones are a dashed "?".
+- **Card tips:** point at a card, or hold a finger on it, for the lineup page's info card (stats, abilities, where it attacks from), plus "Good with …" when your Tamer's passive or signature move is made for that kind of beast. Pack, bonus, peek and picked cards all have one. A quick tap still picks.
 - Cards glow in their element's colour, or their rarity's from rare up. On phones all 6 cards fit at once, 3 wide, without scrolling (Keen Eye bonus cards and the Dark Pact peek can still scroll).
 - Online, waiting for the others between picks keeps the same page.
 
@@ -790,6 +806,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 - It follows the game: winners get a gold frame and their line lights up gold, losers turn grey, finalists fill the Final box, and the champion's portrait with a crown replaces the trophy. Battlefield, mana cap and rounds show under each match. No spoilers while a battle plays.
 - On the bracket page the portraits fly in from their sides, once per bracket; not with reduced motion.
 - The same poster is used in the 🏆 overlay, while waiting online and on the results page (without headline and perks there).
+- **Tamer tips** (`tamer-tips.js`): point at a Tamer on the poster, tap them (they have a 💡) or Tab to them for a card with their passive, signature move, perk and one line of advice: how to play your own Tamer, how to beat anyone else's. Works everywhere the poster shows.
 - `--pw` (portrait width) scales it: 132px on computers, up to 96px on upright phones, where it fills the frame. Sideways phones put names beside the portraits and drop the headline.
 - On narrow phones the top bar's 🏆 button shows only the icon.
 

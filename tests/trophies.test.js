@@ -6,8 +6,9 @@ let data = {}; let blocked = false;
 globalThis.localStorage = {
   getItem: (k) => { if (blocked) throw new Error('blocked'); return data[k] ?? null; },
   setItem: (k, v) => { if (blocked) throw new Error('blocked'); data[k] = String(v); },
+  removeItem: (k) => { if (blocked) throw new Error('blocked'); delete data[k]; },
 };
-const { wonTamers, recordWin, bossBeaten, beatBoss } = await import('../src/client/trophies.js');
+const { wonTamers, recordWin, bossBeaten, beatBoss, resetProgress } = await import('../src/client/trophies.js');
 const KEY = 'tamers.champions';
 
 test('a win is saved once per Tamer', () => {
@@ -49,4 +50,20 @@ test('beating Pako is saved once, and remembered when storage is blocked', () =>
   assert.equal(beatBoss(), true);
   assert.ok(bossBeaten());
   blocked = false;
+});
+
+test('a reset locks everything again and leaves the settings alone', () => {
+  data = { 'tamers.name': 'Rin', 'tamers.speed': '2' }; blocked = false;
+  recordWin('kiko-cog'); beatBoss();
+  resetProgress();
+  assert.equal(wonTamers().size, 0);
+  assert.equal(bossBeaten(), false);
+  assert.deepEqual(data, { 'tamers.name': 'Rin', 'tamers.speed': '2' });
+  blocked = true;
+  recordWin('kiko-cog'); beatBoss();      // remembered only in memory
+  resetProgress();
+  assert.equal(wonTamers().size, 0);
+  assert.equal(bossBeaten(), false);
+  blocked = false;
+  assert.equal(recordWin('kiko-cog'), true);
 });

@@ -4,6 +4,22 @@ const HOVER_MS = 200;
 const HOLD_MS = 400;
 const MOVED = 8;      // px, the same as a drag in drag.js
 
+// Puts a card above the element, or below it, or beside it: wherever it fits in the window.
+export function placeTip(tip, el) {
+  const b = el.getBoundingClientRect();
+  const w = tip.offsetWidth, h = tip.offsetHeight, W = document.documentElement.clientWidth, H = innerHeight;
+  const clamp = (v, max) => Math.max(6, Math.min(max - 6, v));
+  let x = clamp(b.left + b.width / 2 - w / 2, W - w);
+  let y;
+  if (b.top - h - 8 >= 6) y = b.top - h - 8;                    // above
+  else if (b.bottom + 8 + h <= H - 6) y = b.bottom + 8;         // below
+  else {                                                        // beside, where there's more room
+    y = clamp(b.top + b.height / 2 - h / 2, H - h);
+    x = clamp(b.left > W - b.right ? b.left - w - 8 : b.right + 8, W - w);
+  }
+  tip.style.left = `${x}px`; tip.style.top = `${y}px`;
+}
+
 // root: where the [data-tip] beasts are. html(key): the card for a key, or ''. Returns { refresh }, to call after a redraw.
 export function setupLineupTips(root, { enabled, html }) {
   const tip = document.createElement('div');
@@ -20,28 +36,13 @@ export function setupLineupTips(root, { enabled, html }) {
   const stop = () => { clearTimeout(timer); timer = null; };
   const hide = () => { stop(); cur = null; pinned = false; tip.hidden = true; };
 
-  function place(el) {
-    const b = el.getBoundingClientRect();
-    const w = tip.offsetWidth, h = tip.offsetHeight, W = document.documentElement.clientWidth, H = innerHeight;
-    const clamp = (v, max) => Math.max(6, Math.min(max - 6, v));
-    let x = clamp(b.left + b.width / 2 - w / 2, W - w);
-    let y;
-    if (b.top - h - 8 >= 6) y = b.top - h - 8;                    // above
-    else if (b.bottom + 8 + h <= H - 6) y = b.bottom + 8;         // below
-    else {                                                        // beside, where there's more room
-      y = clamp(b.top + b.height / 2 - h / 2, H - h);
-      x = clamp(b.left > W - b.right ? b.left - w - 8 : b.right + 8, W - w);
-    }
-    tip.style.left = `${x}px`; tip.style.top = `${y}px`;
-  }
-
   function show(key, pin) {
     const el = enabled() && find(key);
     const card = el && html(key);
     if (!card) return hide();
     tip.innerHTML = card; tip.hidden = false;
     cur = key; pinned = pin;
-    place(el);
+    placeTip(tip, el);
   }
 
   const target = (ev) => (enabled() && !ev.target.closest?.('button') && ev.target.closest?.('[data-tip]')) || null;

@@ -4,6 +4,7 @@ import { effectiveMana } from '../shared/engine.js';
 import { cardOf } from '../shared/draft.js';
 import { spriteImg, gemsHtml } from './sprites.js';
 import { abilityBadge, esc } from './battle-text.js';
+import './glint.js';
 
 // inst: a card instance (or { card }); affinity: the element that costs 1 less, if any.
 // tip: the key of its info card (lineup-tips.js), which replaces the browser's own hints.

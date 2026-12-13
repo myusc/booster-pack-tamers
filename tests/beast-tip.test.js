@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CARDS, CARDS_BY_ID } from '../src/shared/data/cards.js';
 import { ABILITIES } from '../src/shared/data/abilities.js';
+import { TAMERS_BY_ID } from '../src/shared/data/tamers.js';
 import { makeInstance } from '../src/shared/draft.js';
 import { esc } from '../src/client/battle-text.js';
 import { lineupTip, reachText, spotTrouble } from '../src/client/beast-tip.js';
@@ -39,4 +40,14 @@ test('the info card shows your mana cost, bans and warnings', () => {
   assert.match(tip('flame-ferret', { pos: 0 }), /can’t attack from the front/);
   assert.match(tip('kelpie-kun', { pos: 3 }), /moves up to spot 2/);
   assert.doesNotMatch(tip('flame-ferret'), /⚠️/);
+});
+
+test('on the pack page, a card says when your Tamer is made for it', () => {
+  const T = TAMERS_BY_ID;
+  assert.match(tip('kappa-kid', { tamer: T['gogo-grr'] }), /Good with Gogo Grr:<\/b> Melee allies/);
+  assert.match(tip('kappa-kid', { tamer: T['kuro-kage'] }), /Good with Kuro Kage:<\/b> In rounds 1–2, melee allies gain Sneak/);
+  assert.doesNotMatch(tip('nightmare-pony', { tamer: T['kuro-kage'] }), /Good with/);   // has Sneak already
+  assert.doesNotMatch(tip('sala-mochi', { tamer: T['gogo-grr'] }), /Good with/);        // magic
+  assert.doesNotMatch(tip('kappa-kid', { tamer: T['sunny-shield'] }), /Good with/);     // helps everyone, so it says nothing about this card
+  assert.doesNotMatch(tip('kappa-kid'), /Good with/);
 });

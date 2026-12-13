@@ -119,7 +119,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .card, .tamer, .spellcard, .mini-tamer { border-color: var(--el, var(--neutral)); background: var(--el-bg, var(--neutral-bg)); }
 .card.rarity-rare { box-shadow: 0 0 0 2px #fff, 0 0 10px var(--rare); }
 .card.rarity-epic { box-shadow: 0 0 0 2px #fff, 0 0 12px var(--epic); }
-.card.rarity-legendary { box-shadow: 0 0 0 2px var(--gold), 0 0 18px var(--gold); background-image: linear-gradient(135deg, rgba(255,255,255,.0) 40%, rgba(255,240,180,.7) 50%, rgba(255,255,255,0) 60%); background-size: 300% 300%; animation: shine 3s linear infinite; }
+.card.rarity-legendary { box-shadow: 0 0 0 2px var(--gold), 0 0 18px var(--gold); background-image: linear-gradient(135deg, rgba(255,255,255,.0) 40%, rgba(255,240,180,.7) 50%, rgba(255,255,255,0) 60%); background-size: 300% 300%; }
+:where(html.glint) .card.rarity-legendary { animation: shine 3s linear; }   /* bursts, not nonstop: glint.js */
 @keyframes shine { from { background-position: 100% 100%; } to { background-position: 0 0; } }
 .card .gems { color: var(--muted); }
 .card.rarity-rare .gems { color: var(--rare); }
@@ -332,8 +333,10 @@ img.px { image-rendering: pixelated; image-rendering: crisp-edges; vertical-alig
 .card.rarity-rare .art::before, .card.rarity-epic .art::before, .card.rarity-epic .art::after,
 .card.rarity-legendary .art::before, .card.rarity-legendary .art::after {
   content: ""; position: absolute; width: 14px; height: 14px; background: var(--px-sparkle) center / contain no-repeat;
-  image-rendering: pixelated; animation: twinkle 1.8s ease-in-out infinite; pointer-events: none;
+  image-rendering: pixelated; pointer-events: none;
 }
+@media (prefers-reduced-motion: no-preference) { .card .art::before, .card .art::after { opacity: 0; } }
+:where(html.glint) .card .art::before, :where(html.glint) .card .art::after { animation: twinkle 1.8s ease-in-out; }
 .card .art::before { left: 6px; top: 6px; }
 .card .art::after { right: 8px; bottom: 6px; animation-delay: .9s !important; }
 @keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: 1; transform: scale(1); } }
@@ -341,8 +344,9 @@ img.px { image-rendering: pixelated; image-rendering: crisp-edges; vertical-alig
 /* Shine sweep on epic and legendary */
 .card.rarity-epic .art, .card.rarity-legendary .art { overflow: hidden; }
 .card.rarity-epic .art > img, .card.rarity-legendary .art > img { position: relative; z-index: 1; }
-.card.rarity-epic .art { background-image: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.85) 50%, transparent 60%), linear-gradient(rgba(255,255,255,.6), rgba(255,255,255,.6)); background-size: 250% 100%, auto; animation: sweep 3.2s linear infinite; }
-.card.rarity-legendary .art { background-image: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.9) 50%, transparent 60%), linear-gradient(120deg, #ffe0f0, #fff6c8, #d8f8e8, #d8ecff, #f0e0ff); background-size: 250% 100%, auto; animation: sweep 2.4s linear infinite; }
+.card.rarity-epic .art { background-image: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.85) 50%, transparent 60%), linear-gradient(rgba(255,255,255,.6), rgba(255,255,255,.6)); background-size: 250% 100%, auto; background-position: 150% 0, 0 0; }
+.card.rarity-legendary .art { background-image: linear-gradient(110deg, transparent 40%, rgba(255,255,255,.9) 50%, transparent 60%), linear-gradient(120deg, #ffe0f0, #fff6c8, #d8f8e8, #d8ecff, #f0e0ff); background-size: 250% 100%, auto; background-position: 150% 0, 0 0; }
+:where(html.glint) .card.rarity-epic .art { animation: sweep 3.2s linear; } :where(html.glint) .card.rarity-legendary .art { animation: sweep 2.4s linear; }
 @keyframes sweep { from { background-position: 150% 0, 0 0; } to { background-position: -100% 0, 0 0; } }
 /* A new pack deals its cards in */
 .pack-in .card { animation: deal .45s cubic-bezier(.2,1.4,.4,1) backwards; animation-delay: calc(var(--i, 0) * 70ms); }
@@ -647,10 +651,10 @@ ul.plain li { background: rgba(20, 12, 54, .85); border: 2px solid var(--line); 
 }
 
 .bunit[data-tip] .bsprite { cursor: help; }
-/* The same card on the lineup page (lineup-tips.js): placed on the window, over everything on the page */
+/* The same card on the pack and lineup pages (lineup-tips.js): placed on the window, over everything on the page */
 .tipcard.lu-tip { position: fixed; z-index: 70; max-width: min(280px, calc(100vw - 12px)); }
-.lineup-page [data-tip] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.lineup-page [data-tip] img { pointer-events: none; }
+:is(.lineup-page, .draft) [data-tip] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+:is(.lineup-page, .draft) [data-tip] img { pointer-events: none; }
 .lu-hint .by-mouse { display: none; }
 @media (hover: hover) and (pointer: fine) { .lu-hint .by-mouse { display: inline; } .lu-hint .by-touch { display: none; } }
 .tip-art.beast { background: #2a3a5e; }
@@ -933,6 +937,12 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
 .cup-name b { font-size: 1rem; }
 .cup-name span { color: #cdbfee; font-weight: 600; }
 .cup-you { position: absolute; left: 0; top: 0; background: var(--btn); color: #fff; font-size: .66rem; font-weight: 900; letter-spacing: .06em; line-height: 1; padding: 4px 7px; border-radius: 0 0 8px 0; }
+.cup-tip { position: absolute; right: 0; bottom: 0; padding: 3px 4px; border-radius: 8px 0 0 0; background: rgba(13, 10, 42, .8); font-size: .72rem; line-height: 1; }
+#tamer-tip { z-index: 90; }   /* over the 🏆 pop-up too */
+.cup-card[data-player] { cursor: help; outline: none; -webkit-tap-highlight-color: transparent; }
+.cup-card[data-player]:is(:hover, :focus-visible) .cup-frame { border-color: var(--lit); }
+.tip-advice { margin-top: 6px; padding: 5px 7px; border-radius: 8px; background: #120b33; }
+.tip-advice b { color: var(--lit); }
 .cup-card.me .cup-name b { color: #ff9fca; }
 .cup-card.won:not(.out) .cup-name b::after { content: " 🏆"; }
 .cup-card.won .cup-frame { border-color: var(--lit); box-shadow: 0 0 0 2px #0d0a2a, 0 0 18px 3px var(--lit); }
@@ -957,10 +967,10 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
 .cup-top { align-self: end; display: flex; flex-direction: column; align-items: center; position: relative; min-width: 0; max-width: 100%; padding-bottom: 14px; line-height: 1.15; }
 .cup-top small { font-size: .72rem; font-weight: 900; text-transform: uppercase; letter-spacing: .12em; color: var(--lit); margin-top: 6px; }
 .cup-top b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.05rem; }
-.cup-top .px-trophy { width: 96px; height: 96px; filter: drop-shadow(0 0 12px rgba(255, 212, 94, .75)); animation: cupfloat 2.4s ease-in-out infinite; }
+.cup-top .px-trophy { width: 96px; height: 96px; filter: drop-shadow(0 0 12px rgba(255, 212, 94, .75)); animation: cupfloat 2.4s steps(3) infinite; }
 .cup-top .cup-frame { --el: var(--lit); width: min(var(--pw), 108px); }
-.cup-top .cup-crown { font-size: 1.7rem; line-height: 1; margin-bottom: -5px; z-index: 1; animation: cupfloat 1.6s ease-in-out infinite; }
-@keyframes cupfloat { 50% { transform: translateY(-5px); } }
+.cup-top .cup-crown { font-size: 1.7rem; line-height: 1; margin-bottom: -5px; z-index: 1; animation: cupfloat 1.6s steps(3) infinite; }
+@keyframes cupfloat { 50% { transform: translateY(-6px); } }   /* used in small steps: a smooth float redraws 60 times a second */
 .cup-final { position: relative; box-sizing: border-box; width: 100%; padding: 14px 8px 8px; border: 2px solid var(--lit); border-radius: 10px; background: rgba(20, 12, 54, .85); box-shadow: 0 0 14px rgba(255, 212, 94, .45); }
 .cup-final em { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); padding: 2px 10px; border-radius: 999px; background: var(--lit); color: #3b1a52; font-style: normal; font-size: .72rem; font-weight: 900; text-transform: uppercase; letter-spacing: .08em; line-height: 1.2; }
 .cup-slot { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 3px 6px; border: 2px solid #6a59b8; border-radius: 8px; background: #221650; font-size: .84rem; text-align: left; height: 32px; box-sizing: content-box; overflow: hidden; }
@@ -1042,7 +1052,7 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   display: grid; gap: 0 26px; align-items: center; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto;
   grid-template-areas: "left head right" "left home right" "foot foot foot"; }
 .menu-head { grid-area: head; display: flex; flex-direction: column; align-items: center; }
-.menu .px-trophy { width: 96px; height: 96px; filter: drop-shadow(0 0 12px rgba(255, 212, 94, .75)); animation: cupfloat 2.4s ease-in-out infinite; }
+.menu .px-trophy { width: 96px; height: 96px; filter: drop-shadow(0 0 12px rgba(255, 212, 94, .75)); animation: cupfloat 2.4s steps(3) infinite; }
 .menu .cup-title { font-size: 4.6rem; margin: 0 0 14px; }
 .menu .cup-title small { font-size: .42em; }
 .menu-cast { display: grid; grid-template-columns: repeat(2, calc(var(--pw) + 6px)); gap: 16px 14px; align-content: center; }
@@ -1127,12 +1137,12 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   .meet + .actions { margin-top: 4px; } .meet + .actions button { padding: 5px 18px; }
 }
 
-/* The secret boss (main.js bossDoor). Nothing on the menu gives the two hidden buttons away. */
+/* The secret boss (main.js bossDoor). Nothing gives the two hidden buttons away until your first Sparkle Cup; then Pako dares you. */
 .secret { padding: 0; border-radius: 12px; background: none; box-shadow: none; cursor: default; line-height: 0; }
 .secret:hover { filter: none; } .secret:active { transform: scale(.94); box-shadow: none; }
 .secret:focus-visible { outline: 3px solid var(--lit); outline-offset: 2px; }
 .menu .px-trophy.prize { width: 120px; height: 120px; }
-.secret.fresh .prize { animation: prizein 1.5s .5s cubic-bezier(.2, 1.5, .4, 1) backwards, cupfloat 2.4s 2s ease-in-out infinite; }
+.secret.fresh .prize { animation: prizein 1.5s .5s cubic-bezier(.2, 1.5, .4, 1) backwards, cupfloat 2.4s 2s steps(3) infinite; }
 @keyframes prizein { from { transform: scale(0) rotate(-25deg); filter: brightness(3) drop-shadow(0 0 40px var(--lit)); } 60% { transform: scale(1.25) rotate(6deg); filter: brightness(1.5) drop-shadow(0 0 40px var(--lit)); } }
 .overlay-card:has(> .boss) { max-width: 620px; box-sizing: border-box; }
 .boss { text-align: center; }
@@ -1195,7 +1205,7 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   .menu-foot { margin-top: 6px; }
 }
 /* Tablets and upright phones: six Tamers above the menu, six below */
-@media (min-width: 561px) and (max-width: 960px) { #app > .menu { margin-bottom: 0; } }
+@media (min-width: 561px) and (max-width: 960px) { #app > .menu { margin-bottom: 0; } .menu .home { max-width: 560px; } }
 @media (max-width: 960px) {
   #app > .menu { --pw: auto; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto auto; gap: 14px; padding: 20px 22px 14px; grid-template-areas: "head" "left" "home" "right" "foot"; justify-items: center; }
   .menu .cup-title { margin: 0; }
@@ -1217,12 +1227,11 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   .menu .home-links { flex-wrap: nowrap; gap: 8px; margin-top: 12px; }
   .menu .home-links > * { padding: 6px 12px; font-size: .82rem; white-space: nowrap; }
 }
-/* Small upright phones: tighter, and Pako makes room */
+/* Small upright phones: tighter */
 @media (orientation: portrait) and (max-width: 560px) and (max-height: 719px) {
   #app > .menu { gap: 7px; padding: 10px 12px 8px; }
   .menu .px-trophy { width: 48px; height: 48px; }
   .menu .cup-title { font-size: 2.2rem; }
-  .menu .pako { display: none; }
   .menu .home label { margin-bottom: 14px; }
   .menu .home label input { padding: 5px 10px; }
   .menu .home-row { gap: 15px; }
@@ -1240,7 +1249,6 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   .menu-cast { gap: 5px; }
   .menu-name { display: none; }
   .menu .cup-frame { border-width: 2px; border-radius: 7px; box-shadow: 0 0 0 1px #0d0a2a, 0 0 8px 1px var(--el); }
-  .menu .pako { display: none; }
   .menu .home { max-width: none; }
   .menu .home label { display: flex; align-items: center; gap: 10px; white-space: nowrap; margin-bottom: 18px; }
   .menu .home label input { margin: 0; padding: 5px 10px; flex: 1; min-width: 0; }
@@ -1251,6 +1259,26 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
   .menu .home-links { margin-top: 9px; flex-wrap: nowrap; gap: 8px; }
   .menu .home-links > * { padding: 5px 12px; font-size: .8rem; white-space: nowrap; }
 }
+/* Both of those have no room for Pako's greeting, so he stands beside your name instead, and only says his dare (.dare). */
+@media (orientation: portrait) and (max-width: 560px) and (max-height: 719px), (orientation: landscape) and (max-height: 500px) {
+  .menu .home { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; }
+  .menu .home > * { grid-column: 1 / -1; }
+  .menu .home > .pako { display: contents; }
+  .menu .home > label { grid-column: 2; grid-row: 1; }
+  .menu .pako .bubble { grid-column: 2; grid-row: 1; justify-self: start; align-self: start; padding: 1px 9px; border-width: 1px; font-size: .74rem; line-height: 1.3; white-space: nowrap; }
+  .menu .pako .bubble:not(:has(.dare)), .menu .pako :is(.who, .hello) { display: none; }
+  .menu .pako .face { grid-column: 1; grid-row: 1; align-self: start; padding: 0; }
+  .menu .pako .px-pako { width: 52px; height: 52px; }
+  /* The dare goes above your name, next to Pako; the name box moves beside its label to make the room. */
+  .menu .home:has(.dare) > label { display: flex; align-items: center; gap: 10px; white-space: nowrap; margin-top: 24px; }
+  .menu .home:has(.dare) > label input { margin: 0; flex: 1; min-width: 0; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .menu .pako .face { margin: -8px 0 10px; }
+  .menu .pako .px-pako { width: 48px; height: 48px; }
+  .menu .pako:has(.dare) .face { margin: 2px 0 8px; }
+}
+@media (orientation: landscape) and (max-height: 325px) { .menu .home .pako .bubble { display: none; } .menu .home:has(.dare) > label { margin-top: 0; } .menu .pako:has(.dare) .face { margin: -8px 0 10px; } }
 
 /* =====================================================================================================
    Pack page (main.js renderDraft): the poster with you and your rival at the top, the pack, then your picks.
@@ -1276,6 +1304,8 @@ body.in-battle .cutin.talk .cutin-text small { font-size: .74rem; margin-top: 4p
 :is(.draft, .poster-page) .card.rarity-rare { box-shadow: 0 0 14px var(--rare); }
 :is(.draft, .poster-page) .card.rarity-epic { box-shadow: 0 0 16px var(--epic); }
 .draft .card.selected { outline-color: var(--lit); }
+.draft > .lu-hint { margin: 0; }
+@media (orientation: portrait) and (max-width: 560px) and (max-height: 620px) { .draft > .lu-hint { display: none; } }
 .draft-sub { margin: 4px 0 0; text-align: center; font-size: .95rem; color: var(--lit); }
 .draft-rumor { margin: 0; text-align: center; color: #cdbfee; }
 .draft-wait { margin: 0; text-align: center; color: #cdbfee; font-weight: 700; }
@@ -1987,7 +2017,7 @@ html.dev-open { overflow: hidden; }
   .dev-team .card.mini .cname { font-size: .6rem; overflow-wrap: normal; }
   .dev-team .card.mini .stats { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; }
 }
-.dev-muted { text-align: center; }
+.dev-muted, .dev-ask { text-align: center; }
 .dev-tracks { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
 .dev-tracks button { display: flex; align-items: center; gap: 12px; border-radius: 10px; text-align: left; padding: 10px 14px; }
 .dev-tracks i { font-style: normal; width: 1.2em; text-align: center; color: var(--lit); }

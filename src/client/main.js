@@ -21,6 +21,7 @@ import { sayAt } from './pako-lines.js';
 import { setupDrag } from './drag.js';
 import { setupLineupTips } from './lineup-tips.js';
 import { lineupTip, spotTrouble } from './beast-tip.js';
+import { setupTamerTips, tamerTip } from './tamer-tips.js';
 import { turned, portrait } from '../shared/art/index.js';
 import { TAMER_STORIES, shortName } from './tamer-lines.js';
 import { PAKO, BOSS_TEAM, BOSS_HINTS, BOSS_KEY, createBossGame, bossLineup } from '../shared/boss.js';
@@ -33,6 +34,7 @@ import { encodeReplay } from '../shared/replay.js';
 import { VERSION } from '../shared/version.js';
 import { qrSvg } from '../shared/qr.js';
 import { cardHtml as cardHtmlBase } from './card-html.js';
+import { glint } from './glint.js';
 import { installFullscreen } from './fullscreen.js';
 import { sfx, chirp, playMusic, stopMusic, setMusicPaused, installSound } from './audio/index.js';
 
@@ -61,7 +63,7 @@ const state = {
 const esc = (s) => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const me = () => state.game.players[ME];
 const player = (id) => state.game.players[id];
-const pako = (text, action = '') => `<div class="pako">${action ? `<button class="face secret" data-action="${action}" aria-label="Pako">${spriteImg('pako', 'px-pako')}</button>` : `<span class="face">${spriteImg('pako', 'px-pako', 'Pako')}</span>`}<span class="bubble">Pako: ${text}</span></div>`;
+const pako = (text, action = '') => `<div class="pako">${action ? `<button class="face secret" data-action="${action}" aria-label="Pako">${spriteImg('pako', 'px-pako')}</button>` : `<span class="face">${spriteImg('pako', 'px-pako', 'Pako')}</span>`}<span class="bubble"><span class="who">Pako:</span> ${text}</span></div>`;
 
 // Card markup lives in card-html.js (shared with the How to Play page); here it knows your affinity.
 const cardHtml = (inst, opts = {}) => cardHtmlBase(inst, { ...opts, affinity: state.game ? affinityOf(me()) : null });
@@ -107,7 +109,7 @@ function renderTitle() {
     ${cast(MENU_CAST.slice(0, half), 'left')}
     ${cast(MENU_CAST.slice(half), 'right')}
     <div class="home">
-      ${pako(hello, 'boss')}
+      ${pako(`<span class="hello">${hello}</span>${won.size ? ' <b class="dare">Tap me to challenge me!</b>' : ''}`, 'boss')}
       <label>Your name <input id="name" maxlength="16" value="${esc(name)}" placeholder="Tamer"></label>
       <div class="home-row">
         <div class="home-box"><h3>Play with friends</h3>
@@ -161,7 +163,7 @@ function meetTamer(id, turn) {
 
 // ---------- The secret boss (../shared/boss.js) ----------
 
-// Behind Pako on the main menu, or the trophy where he's hidden: pick a Tamer you've won the cup with.
+// Behind Pako on the main menu, or the trophy: pick a Tamer you've won the cup with.
 let bossTamer = null;
 let bossLosses = 0;
 function bossDoor(id = bossTamer) {
@@ -332,8 +334,8 @@ function bracketHtml({ reveal = false } = {}) {
   const entrant = (id, i, k) => {
     const p = player(id); const t = p.tamer;
     const won = semiWinners[i] === id;
-    return `<div class="cup-card el-${t?.element || 'neutral'}${id === ME ? ' me' : ''}${out(id, i) ? ' out' : ''}${won ? ' won' : ''}" style="--n:${i * 2 + k}">
-      <div class="cup-frame">${face(id, 'px-cup') || '<span class="cup-q">?</span>'}${id === ME ? '<span class="cup-you">YOU</span>' : ''}</div>
+    return `<div class="cup-card el-${t?.element || 'neutral'}${id === ME ? ' me' : ''}${out(id, i) ? ' out' : ''}${won ? ' won' : ''}" style="--n:${i * 2 + k}"${t ? ` data-player="${id}" tabindex="0" role="button" aria-label="${esc(p.name)}, ${esc(t.name)}: tips"` : ''}>
+      <div class="cup-frame">${face(id, 'px-cup') || '<span class="cup-q">?</span>'}${id === ME ? '<span class="cup-you">YOU</span>' : ''}${t ? '<span class="cup-tip" aria-hidden="true">💡</span>' : ''}</div>
       <div class="cup-name"><b>${esc(p.name)}</b><span>${t ? esc(t.name) : 'picking…'}</span>${t ? `<span class="cup-perk">🎴 ${esc(t.perk.name)}</span>` : ''}</div></div>`;
   };
   const facts = (key) => {
@@ -368,7 +370,7 @@ function renderBracket() {
   const key = JSON.stringify([state.game.bracket.semis, state.game.players.map((p) => [p.name, p.tamer?.id])]);
   const reveal = revealed !== key; revealed = key;
   app.innerHTML = `<div class="panel cup-page">
-    ${pako(`Bracket reveal! Your semifinal rival is <b>${esc(rival.name)}</b> with ${esc(rival.tamer.name)}. Draft wisely~`)}
+    ${pako(`Bracket reveal! Your semifinal rival is <b>${esc(rival.name)}</b> with ${esc(rival.tamer.name)}. Tap a Tamer for tips~`)}
     ${bracketHtml({ reveal })}
     ${newsHtml()}
     <div class="actions"><button data-action="start-draft">Open my pack!</button></div>
@@ -431,7 +433,7 @@ function draftTray(picks) {
   const ui = state.ui;
   return cardTray('My picks', picks, {
     empty: Math.max(0, TUNING.PICKS_PER_PLAYER - picks.length),
-    opts: (inst) => (ui.mode === 'pickpocket' ? { attrs: `data-action="my-pick" data-iid="${inst.iid}"`, cls: `pickable ${ui.give === inst.iid ? 'selected' : ''}` } : {}),
+    opts: (inst) => ({ tip: `draft:${inst.iid}`, ...(ui.mode === 'pickpocket' ? { attrs: `data-action="my-pick" data-iid="${inst.iid}"`, cls: `pickable ${ui.give === inst.iid ? 'selected' : ''}` } : {}) }),
   });
 }
 
@@ -450,16 +452,18 @@ function renderDraft() {
       : d.pickNo === 0 ? 'Pick 1 card, then the pack goes to the player on your left~' : `${sayAt('draftPick', d.pickNo)} Here comes the next pack from the right!`)}
     ${perkPanel()}
     <div class="draft-main${bonus.length || ui.peek ? ' more' : ''}"><div class="pack ${packKey !== lastPackKey ? 'pack-in' : ''}">${pack.map((inst, i) => cardHtml(inst, {
-      attrs: `data-action="draft-pick" data-i="${i}" style="--i:${i}"`,
+      attrs: `data-action="draft-pick" data-i="${i}" style="--i:${i}"`, tip: `draft:${inst.iid}`,
       cls: `pickable ${ui.first === i ? 'selected' : ''}`,
     })).join('')}</div>
-    ${bonus.length ? `<h3 class="draft-sub">👀 Keen Eye bonus cards</h3><div class="pack">${bonus.map((inst, i) => cardHtml(inst, { attrs: `data-action="bonus-pick" data-i="${i}"`, cls: 'pickable bonus' })).join('')}</div>` : ''}
-    ${ui.peek ? `<h3 class="draft-sub">👁️ Dark Pact: coming to you next (before your neighbor picks)</h3><div class="pack peek">${ui.peek.map((inst) => cardHtml(inst)).join('')}</div>` : ''}
+    ${bonus.length ? `<h3 class="draft-sub">👀 Keen Eye bonus cards</h3><div class="pack">${bonus.map((inst, i) => cardHtml(inst, { attrs: `data-action="bonus-pick" data-i="${i}"`, tip: `draft:${inst.iid}`, cls: 'pickable bonus' })).join('')}</div>` : ''}
+    ${ui.peek ? `<h3 class="draft-sub">👁️ Dark Pact: coming to you next (before your neighbor picks)</h3><div class="pack peek">${ui.peek.map((inst) => cardHtml(inst, { tip: `draft:${inst.iid}` })).join('')}</div>` : ''}
     ${myEvents.length ? `<p class="draft-rumor small">Rumors: someone used ${[...new Set(myEvents.map((e) => esc(e.text.split(':')[0])))].join(', ')} this draft…</p>` : ''}</div>
+    <p class="small lu-hint"><span class="by-touch">Tap to pick. <b>Hold for details.</b></span><span class="by-mouse">Click to pick. <b>Point at a card for details.</b></span></p>
     ${draftTray(picks)}
   </div>`;
   if (packKey !== lastPackKey) {
     lastPackKey = packKey;
+    glint();
     sfx(d.pickNo === 0 ? 'packOpen' : 'flip');
     const legend = pack.find((c) => CARDS_BY_ID[c.id].rarity === 'legendary' && !celebrated.has(c.iid));
     if (legend) { celebrated.add(legend.iid); legendaryFanfare(CARDS_BY_ID[legend.id]); }
@@ -861,11 +865,11 @@ const screens = {
 function render() {
   document.body.classList.toggle('in-battle', state.screen === 'battle');
   document.body.dataset.screen = state.screen;   // phone layouts are per screen (style.css, "Phone frame")
-  screens[state.screen](); updateChrome(); lineupTips.refresh(); playMusic(musicFor());
+  screens[state.screen](); updateChrome(); lineupTips.refresh(); tamerTips.refresh(); playMusic(musicFor());
 }
 
 // Which track fits the screen: the battle music for battles (a faster one for the final),
-// the fanfare on the champion screen, and the bouncy lobby theme everywhere else.
+// the fanfare on the champion screen, and the calm lobby theme everywhere else.
 function musicFor() {
   if (state.screen === 'battle') return viewer?.done ? null : state.match?.stage === 'semi' ? 'battle' : 'final';
   if (state.screen === 'results') return 'champion';
@@ -1371,17 +1375,28 @@ setupDrag(app, {
   },
 });
 
-// Info cards for the beasts on the lineup page: "pool:<iid>" in the drawer, "slot:<iid>" on the field.
+// Info cards for the beasts: "draft:<iid>" on the pack page, "pool:<iid>" in the lineup page's drawer, "slot:<iid>" on its field.
 const lineupTips = setupLineupTips(app, {
-  enabled: () => state.screen === 'lineup',
+  enabled: () => ['lineup', 'draft'].includes(state.screen),
   html(key) {
     const [where, iid] = key.split(':');
+    if (where === 'draft') {
+      const d = state.game.draft;
+      const card = [...(d?.packs[ME] || []), ...(d?.bonus?.[ME] || []), ...(state.ui.peek || []), ...poolOf(state.game, ME)].find((x) => x.iid === iid);
+      return card ? lineupTip(card, { affinity: affinityOf(me()), tamer: me().tamer, sprite: spriteImg }) : '';
+    }
     const inst = poolOf(state.game, ME).find((x) => x.iid === iid);
     return inst ? lineupTip(inst, {
       affinity: affinityOf(me()), battlefield: myCond().battlefield, sprite: spriteImg,
       pos: where === 'slot' ? state.lineup.monsters.indexOf(iid) : -1,
     }) : '';
   },
+});
+
+// Info cards for the Tamers on the Sparkle Cup poster, wherever it shows.
+const tamerTips = setupTamerTips((id) => {
+  const p = state.game && player(id);
+  return p?.tamer ? tamerTip(p.tamer, { owner: p.name, mine: id === ME, sprite: (t, cls) => spriteImg(portrait(t), cls) }) : '';
 });
 
 document.getElementById('overlay')?.addEventListener('click', (ev) => { if (ev.target.id === 'overlay') closeOverlay(); });

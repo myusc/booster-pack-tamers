@@ -6,6 +6,7 @@
 //   -             hold the previous note one more step
 //   .             rest
 // Drum tokens: k kick, s snare, h hat, o open hat, . rest.
+// echo: true brings the lead back quietly three steps later.
 
 const SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
@@ -23,14 +24,14 @@ const CHORDS = {
   Dm: ['D', 'F', 'A'], Bb: ['Bb', 'D', 'F'], A: ['A', 'C#', 'E'], Em: ['E', 'G', 'B'],
 };
 
-// Bass line under a chord progression: octave bounce in 8ths ("pon pon").
-function bass(chords, style = 'bounce') {
+// Bass line under a chord progression: long notes with a little octave hop, or (drive) an octave bounce in 8ths.
+function bass(chords, style = 'soft') {
   return chords.map((c) => {
     const r = CHORDS[c][0];
     const lo = `${r}2`; const hi = `${r}3`;
     const bar = style === 'drive'
       ? [lo, '.', lo, '.', hi, '.', lo, '.', lo, '.', lo, '.', hi, '.', hi, '.']
-      : [lo, '-', '.', '.', hi, '.', lo, '.', lo, '-', '.', '.', hi, '.', lo, '.'];
+      : [lo, '-', '-', '-', '-', '-', '.', '.', hi, '-', '.', '.', lo, '-', '.', '.'];
     return bar.join(' ');
   }).join(' | ');
 }
@@ -47,16 +48,22 @@ function arp(chords, octave = 4, every = 1) {
 const repeat = (bar, n) => Array(n).fill(bar).join(' | ');
 
 export const TRACKS = {
-  // Lobby / draft: bright, bouncy, C major (I–V–vi–IV).
+  // Lobby Calm: every screen outside the battles. Light and sparkly, with a half-time beat so it stays relaxed at this
+  // speed: 8 bars with hardly any drums, then 8 with one snare per bar. The last bar's small fill leads back to the start.
   lobby: {
-    bpm: 126, loop: true,
-    lead: `E5 - G5 - C6 - B5 A5 G5 - - - E5 - D5 - | D5 - G5 - B5 - A5 G5 D5 - - - . . B4 - |
-           C5 - E5 - A5 - G5 E5 C6 - B5 - A5 - - - | A5 - G5 F5 E5 - F5 - G5 - - - . . . . |
-           E5 G5 C6 G5 E5 G5 C6 E6 D6 - C6 - G5 - - - | D6 - B5 - G5 - B5 - D6 - E6 - D6 - B5 - |
-           C6 - A5 - F5 - A5 - C6 - D6 - C6 - A5 - | B5 - - - D6 - - - G6 - - - . . . .`,
-    bass: bass(['C', 'G', 'Am', 'F', 'C', 'G', 'F', 'G']),
-    arp: arp(['C', 'G', 'Am', 'F', 'C', 'G', 'F', 'G'], 4, 2),
-    drums: repeat('k . h . s . h . k k h . s . h .', 8),
+    bpm: 170, loop: true, echo: true,
+    lead: `E5 - G5 - C6 - - - B5 - A5 - G5 - - - | F5 - - - D5 - F5 - Bb5 - - - A5 - F5 - |
+           A5 - - - C6 - A5 - F5 - - - G5 - A5 - | G5 - - - - - - - E5 - - - . . . . |
+           E5 - G5 - C6 - - - E6 - D6 - C6 - - - | D6 - - - Bb5 - F5 - Bb5 - - - C6 - D6 - |
+           C6 - - - A5 - C6 - F6 - - - E6 - C6 - | D6 - - - - - - - G5 - A5 - B5 - D6 - |
+           E6 - - - C6 - A5 - B5 - C6 - E5 - - - | A5 - - - C6 - F6 - E6 - C6 - A5 - - - |
+           G5 - C6 - E6 - - - D6 - C6 - G5 - - - | D6 - - - B5 - D6 - G5 - - - . . . . |
+           F5 - A5 - D6 - - - C6 - A5 - F5 - - - | A5 - C6 - F6 - - - E6 - D6 - C6 - - - |
+           D6 - - - F6 - D6 - Bb5 - - - C6 - D6 - | B5 - - - D6 - - - G5 - - - . . . .`,
+    bass: bass(['C', 'Bb', 'F', 'C', 'C', 'Bb', 'F', 'G', 'Am', 'F', 'C', 'G', 'Dm', 'F', 'Bb', 'G']),
+    arp: arp(['C', 'Bb', 'F', 'C', 'C', 'Bb', 'F', 'G', 'Am', 'F', 'C', 'G', 'Dm', 'F', 'Bb', 'G'], 5, 2),
+    drums: [repeat('h . . . h . . . h . . . h . h .', 4), repeat('k . h . h . h . k . h . h . h h', 3), 'k . h . h . h . k . h . h h o .',
+      repeat('k . h . h . h . s . h . h . h .', 7), 'k . h . h . h . s . h . h h o .'].join(' | '),
   },
   // Battle loop: faster and punchier (vi–IV–I–V), still sunny.
   battle: {

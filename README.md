@@ -11,11 +11,12 @@ A cute 4-player booster-draft auto-battler for the browser. Rip packs, draft chi
 - **Share replays**: every battle has a 🔗 *Share replay* link that anyone can watch. No account is needed and nothing is stored on a server.
 - **Pixel-art battles**: hand-made pixel sprites for every beast, Tamer and battlefield backdrop. Battles open with the two Tamers facing off in talking close-ups, then their cards drop onto the field, beasts climb out of them and trap cards lie in wait until they spring.
 - **Magic Trap Spells**: 12 fantasy traps (Vanishing Veil, Phoenix Feather, Meteor Spell…). When one springs, its Tamer calls it out, and the spell bursts from its card and flies to the target.
+- **Tips while you draft**: point at a card (or hold a finger on it) to see what it does and whether it suits your Tamer, and tap a Tamer on the Sparkle Cup bracket to learn how to play or beat them.
 - **Hover cards**: point at (or tap) a beast, a Tamer or a trap card in battle to see everything about it: live stats with changes since the battle began, abilities, status, perks, and which traps your rival might be hiding.
 - **Same battle everywhere**: computers show the same tall, diagonal battle as phones, with the battle log beside it.
 - **Made for phones**: played upright, the game fits one screen with no scrolling. Battles are a diagonal face-off: your team at the bottom left, the rival's at the top right, with the beasts in each move stepping forward. Battles are portrait only: held sideways, the game pauses and asks you to turn the phone upright. Sound starts on your first tap.
 
-The full design is in [SPEC.md](SPEC.md).
+The full design is in [SPEC.md](SPEC.md). [CLAUDE.md](CLAUDE.md) is the guide for working on the game: where things are, decisions to keep, and how to test and release.
 
 ## Run it
 

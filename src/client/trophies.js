@@ -39,3 +39,9 @@ export function beatBoss() {
   try { localStorage.setItem(BOSS_KEY, '1'); } catch { bossUnsaved = true; }
   return true;
 }
+
+// Back to a brand-new game: every Tamer locked, Pako unbeaten. The name, sound and battle speed aren't progress, so they stay.
+export function resetProgress() {
+  unsaved = []; bossUnsaved = false;
+  try { localStorage.removeItem(KEY); localStorage.removeItem(BOSS_KEY); } catch { /* storage blocked: nothing was saved */ }
+}

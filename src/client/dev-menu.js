@@ -3,15 +3,16 @@
 // - Battlefields: every backdrop, and each one full size with its two team patches, as in a battle.
 // - Secret boss: how to find Pako, and a team that beats him, with pictures.
 // - Unlock all Tamers: counts as a Sparkle Cup win with each, so they're in color and can challenge the secret boss.
-// The lists come from the game's own data, so anything new shows up here by itself. Nothing is sent, and only
-// two buttons save something on the device: Unmute (the sound setting, like the 🔊 panel) and Unlock all Tamers.
+// - Reset the game: locks every Tamer again and makes Pako unbeaten, after asking once.
+// The lists come from the game's own data, so anything new shows up here by itself. Nothing is sent, and only three
+// buttons change something saved on the device: Unmute (the sound setting, like the 🔊 panel), Unlock and Reset.
 import { BATTLEFIELDS } from '../shared/data/rules.js';
 import { TAMERS, TAMERS_BY_ID } from '../shared/data/tamers.js';
 import { PAKO, BOSS_TEAM, BOSS_BEATER } from '../shared/boss.js';
 import { portrait } from '../shared/art/index.js';
 import { spriteImg } from './sprites.js';
 import { cardHtml } from './card-html.js';
-import { wonTamers, recordWin } from './trophies.js';
+import { wonTamers, recordWin, bossBeaten, resetProgress } from './trophies.js';
 import { backdropUrl } from './backdrops.js';
 import { patchUrl } from './patches.js';
 import { TRACKS } from './audio/score.js';
@@ -20,15 +21,15 @@ import { musicPlaying } from './audio/music.js';
 import { installSound, playMusic, stopMusic, sfx } from './audio/index.js';
 
 const TRACK_INFO = {
-  lobby: ['Lobby', 'Menu, draft and lineup'],
+  lobby: ['Lobby Calm', 'Menu, draft and lineup'],
   battle: ['Battle', 'Semifinals and replays'],
   final: ['Final', 'The last battle'],
-  champion: ['Champion', 'Plays once, then the Lobby track'],
+  champion: ['Champion', 'Plays once, then Lobby Calm'],
 };
 const TUNES = [['victory', '🏆 Victory'], ['defeat', '💧 Defeat'], ['legendaryPull', '🌟 Legendary pull']];
 
 let el = null;      // the overlay, made the first time
-let view = 'home';  // home | music | fields | field
+let view = 'home';  // home | music | fields | field | boss | reset
 let at = 0;         // which battlefield is shown full size
 let timer = null;
 let opener = null;
@@ -46,7 +47,12 @@ const VIEWS = {
       <button class="ghost" data-dev="music">🎵 Music</button>
       <button class="ghost" data-dev="fields">🏞️ Battlefields</button>
       <button class="ghost" data-dev="boss">🤫 Secret boss</button>
-      ${TAMERS.every((t) => wonTamers().has(t.id)) ? '<button class="ghost" data-dev="unlock" disabled>✅ All Tamers unlocked</button>' : '<button class="ghost" data-dev="unlock">🔓 Unlock all Tamers</button>'}</div>${foot(false)}`,
+      ${TAMERS.every((t) => wonTamers().has(t.id)) ? '<button class="ghost" data-dev="unlock" disabled>✅ All Tamers unlocked</button>' : '<button class="ghost" data-dev="unlock">🔓 Unlock all Tamers</button>'}
+      ${wonTamers().size || bossBeaten() ? '<button class="ghost" data-dev="reset">🔒 Reset the game</button>' : '<button class="ghost" data-dev="reset" disabled>🔒 Everything is locked</button>'}</div>${foot(false)}`,
+  reset: () => `${head('Reset the game?')}
+    <p class="dev-ask">🔒 All 12 Tamers lock again${bossBeaten() ? ', and Pako gives the trophy back' : ''}. You can’t undo this.</p>
+    <p class="dev-ask">Your name, sound and battle speed stay.</p>
+    <div class="actions center"><button class="ghost" data-dev="home">Keep my progress</button><button data-dev="reset-now">🔒 Reset</button></div>`,
   music: () => `${head('Music')}
     ${settings.muted ? '<p class="dev-muted">🔇 Sound is muted. <button class="small" data-dev="unmute">Unmute</button></p>' : ''}
     <div class="dev-tracks">${Object.keys(TRACKS).map((id) => `<button class="ghost" data-track="${id}" aria-pressed="false"><i>▶</i>
@@ -123,6 +129,7 @@ function onClick(ev) {
   if (dev === 'close') close();
   else if (dev === 'unmute') { setSetting('muted', false); show('music'); }
   else if (dev === 'unlock') { TAMERS.forEach((t) => recordWin(t.id)); show('home'); }
+  else if (dev === 'reset-now') { resetProgress(); show('home'); }
   else if (dev) show(dev);
   else if (track) {
     const playing = musicPlaying() === track;

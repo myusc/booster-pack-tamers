@@ -1,5 +1,6 @@
 // Chiptune step sequencer (M6). Plays the note-pattern tracks from score.js on 4 chip channels:
-// lead (25% pulse), bass (triangle), arpeggio (12.5% pulse, quiet) and noise drums.
+// lead (25% pulse), bass (triangle), arpeggio (12.5% pulse, quiet) and noise drums. A track can add an
+// echo of its lead.
 // A look-ahead scheduler queues notes ~120 ms ahead on the audio clock, so timing stays tight.
 import { audio, bus, noiseBuffer, onReady } from './engine.js';
 import { TRACKS, parseTrack, midiToHz, STEPS_PER_BAR } from './score.js';
@@ -55,6 +56,7 @@ function drum(ctx, out, t, kind) {
 function scheduleStep(ctx, song, track, step, t, stepDur) {
   const out = current.out;
   for (const e of track.lead.events) if (e.step === step) voice(ctx, out, t, e.len * stepDur * 0.95, { wave: pulse(ctx, 0.25), freq: midiToHz(e.midi), vol: 0.16 });
+  if (song.echo) for (const e of track.lead.events) if (e.step === step) voice(ctx, out, t + 3 * stepDur, Math.min(e.len, 3) * stepDur * 0.9, { wave: pulse(ctx, 0.125), freq: midiToHz(e.midi), vol: 0.035 });
   for (const e of track.bass.events) if (e.step === step) voice(ctx, out, t, e.len * stepDur * 0.9, { wave: 'triangle', freq: midiToHz(e.midi), vol: 0.32 });
   for (const e of track.arp.events) if (e.step === step) voice(ctx, out, t, Math.min(e.len, 1) * stepDur * 0.8, { wave: pulse(ctx, 0.125), freq: midiToHz(e.midi), vol: 0.05, release: 0.02 });
   for (const e of track.drums.events) if (e.step === step) drum(ctx, out, t, e.drum);

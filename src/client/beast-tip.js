@@ -39,13 +39,24 @@ export function reachText(card, battlefield) {
   return card.abilities.includes('reach') ? '<b>Melee:</b> attacks from spots 1 and 2.' : '<b>Melee:</b> attacks only from the front (spot 1).';
 }
 
-// A beast on the lineup page. pos: its spot on the field, or -1 while it's still in the drawer.
-export function lineupTip(inst, { affinity = null, battlefield, pos = -1, sprite }) {
+// Does this Tamer have a passive or signature move made for this kind of beast (melee, fire…)? An ability it already
+// has doesn't count.
+const madeFor = (effects, card) => (effects || []).some((e) => e.target === 'allies' && e.filter && !card.abilities.includes(e.grant)
+  && Object.entries(e.filter).every(([k, v]) => card[k] === v));
+export function tamerHelp(t, card) {
+  if (!t) return '';
+  if (madeFor(t.passives, card)) return `<b>💡 Good with ${esc(t.name)}:</b> ${esc(t.passiveText)}`;
+  return madeFor(t.signature.effects, card) ? `<b>💡 Good with ${esc(t.name)}:</b> ${esc(t.signature.text)}` : '';
+}
+
+// A beast on the lineup page, or the pack page (tamer: yours, for a line about how well it fits). pos: its spot on the field, or -1 while it's still in the drawer.
+export function lineupTip(inst, { affinity = null, battlefield, pos = -1, tamer = null, sprite }) {
   const card = cardOf(inst);
   const cost = effectiveMana(card, affinity);
   const stat = (icon, label, n) => `<span class="tip-stat">${icon} ${label} <b>${n}</b></span>`;
   const banned = cardAllowedOn(CARDS_BY_ID[inst.id], battlefield);
   const trouble = pos >= 0 ? spotTrouble(card, pos, battlefield) : null;
+  const help = tamerHelp(tamer, card);
   const warn = banned ? `🚫 ${esc(banned)}`
     : trouble === 'front' ? '⚠️ It can’t attack from the front. Move it back.'
       : trouble ? `⏳ It can’t attack yet. It waits until it moves up to ${card.abilities.includes('reach') ? 'spot 2' : 'the front'}.` : '';
@@ -57,6 +68,7 @@ export function lineupTip(inst, { affinity = null, battlefield, pos = -1, sprite
     rows: [
       `<div class="tip-row">${reachText(card, battlefield)}</div>`,
       ...(warn ? [`<div class="tip-row tip-status">${warn}</div>`] : []),
+      ...(help ? [`<div class="tip-advice">${help}</div>`] : []),
     ],
   });
 }
