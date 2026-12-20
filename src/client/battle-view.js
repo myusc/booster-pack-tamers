@@ -1,7 +1,7 @@
 // Animated Battle Viewer (M4). Plays a battle log on a stage: lunges, projectiles, damage numbers,
 // fainting into stars, Pako announcing each move in the message box,
 // and the attack order bar along the bottom.
-// M6: each event also plays a synthesized sound through opts.sfx / opts.chirp.
+// M6: each event also plays a synthesized sound through opts.sfx, and the Tamers talk through opts.speak.
 import { BATTLEFIELDS_BY_ID, SPELLS_BY_ID, allowedSpells } from '../shared/data/rules.js';
 import { ATTACK_ICONS, ELEMENTS, CARDS_BY_ID } from '../shared/data/cards.js';
 import { ABILITIES } from '../shared/data/abilities.js';
@@ -14,6 +14,7 @@ import { canFullscreen, isSideways } from './fullscreen.js';
 import { NO_MANA_LIMIT } from '../shared/boss.js';
 import { TAMERS_BY_ID } from '../shared/data/tamers.js';
 import { TRAP_FX, playTrapFx, preloadTrapFx, boxIn } from './trap-fx.js';
+import { signatureCall } from './tamer-lines.js';
 import { BattleScene } from './battle-scene.js';
 import { barSections, lineRows, lineSpot, turnStates } from './battle-text.js';
 import { beastCard } from './beast-tip.js';
@@ -41,7 +42,7 @@ const BIG_NEWS = new Set(['round', 'signature', 'unique', 'trap']);   // Pako ho
 export class BattleViewer {
   constructor(container, opts) {
     this.c = container;
-    this.o = opts; // { record, names, tamers, me, describe, art, abilityBadge, sfx, chirp, speed, onSpeed, onEnd }
+    this.o = opts; // { record, names, tamers, me, describe, art, abilityBadge, sfx, speak, stopVoice, speed, onSpeed, onEnd }
     this.snd = (name) => this.o.sfx?.(name);
     this.log = opts.record.result.log;
     this.idx = 0;
@@ -456,6 +457,7 @@ export class BattleViewer {
   skip() {
     if (this.done) return;
     this.setPaused(false);
+    this.o.stopVoice?.();
     this.token++;
     let last = null;
     while (this.idx < this.log.length) {
@@ -490,7 +492,7 @@ export class BattleViewer {
     this.o.onEnd?.();
   }
 
-  destroy() { this.hideTip?.(); this.sizeWatch?.disconnect(); this.token++; this.done = true; document.removeEventListener('keydown', this.onKey); window.removeEventListener('tamers:sideways', this.onSideways); this.vq?.removeEventListener?.('change', this.onVq); }
+  destroy() { if (!this.done) this.o.stopVoice?.(); this.hideTip?.(); this.sizeWatch?.disconnect(); this.token++; this.done = true; document.removeEventListener('keydown', this.onKey); window.removeEventListener('tamers:sideways', this.onSideways); this.vq?.removeEventListener?.('change', this.onVq); }
 
   appendLog(e) {
     const line = this.o.describe(e, this.o.names);
@@ -517,11 +519,11 @@ export class BattleViewer {
         break;
       case 'signature':
         this.snd('signature');
-        if (this.o.tamers[e.side]) this.o.chirp?.(this.o.tamers[e.side].id, 0.25);
         if (this.reduced || !this.tamer(e.side)) {
+          if (this.tamer(e.side)) this.o.speak?.(this.tamer(e.side).id, signatureCall(e.name), { at: 0.25 });
           this.banner(`🌟 ${esc(e.tamer)}<br><small>${esc(e.name)}!</small>`, 1100 / this.speed, `sig side-${e.side}`);
           await this.sleep(1100 / this.speed);
-        } else await this.scene.talk(e.side, `${e.name}!`, { title: '🌟 Signature move', ms: 1250 });
+        } else await this.scene.talk(e.side, signatureCall(e.name), { title: '🌟 Signature move', ms: 1250 });
         break;
       case 'trap':
         await this.scene.trap(e);

@@ -28,6 +28,7 @@ const TYPES = {
   '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.mp3': 'audio/mpeg',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 // Only the game client is served — not the server code, tools, tests or docs.
@@ -87,7 +88,8 @@ export function startServer({ port = 5173, host, timerScale = 1, online = ONLINE
       const body = await readFile(file);
       res.writeHead(200, {
         'Content-Type': TYPES[extname(file)] || 'application/octet-stream',
-        'Cache-Control': 'no-cache',
+        // The voices are the biggest files, and their address changes when they do (?v=…).
+        'Cache-Control': extname(file) === '.mp3' ? 'public, max-age=604800' : 'no-cache',
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
       });

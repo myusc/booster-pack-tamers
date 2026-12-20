@@ -1,71 +1,72 @@
-// What the Tamers say in the battle cut-ins. {r} is the rival's short name.
+// What the Tamers say in the battle cut-ins. Every line has a recording (src/voices/): after changing one, record it
+// again with tools/make-voices.mjs. A test checks that none is missing.
 // open: said by whoever speaks first · reply: the answer · trap: when their trap card springs.
 // The winner says their `win` line from data/tamers.js.
 export const TAMER_LINES = {
   'sunny-shield': {
-    open: ['{r}! It’s time to battle!', 'Best team wins, {r}. No holding back!'],
-    reply: ['Bring it on, {r}! My shield is ready!', 'I was hoping you’d say that, {r}!'],
+    open: ['It’s time to battle!', 'Best team wins. No holding back!'],
+    reply: ['Bring it on! My shield is ready!', 'I was hoping you’d say that!'],
     trap: ['You set off my trap card!', 'Never rush a knight with a plan!'],
   },
   'lulu-lute': {
-    open: ['{r}, this battle needs a theme song!', 'Ready, {r}? One, two, three, four!'],
-    reply: ['Ooh, {r}, I’ll write a song about this!', 'Then try to keep up with my rhythm, {r}!'],
+    open: ['This battle needs a theme song!', 'Ready? One, two, three, four!'],
+    reply: ['Ooh, I’ll write a song about this!', 'Then try to keep up with my rhythm!'],
     trap: ['Surprise solo! That’s my trap!', 'You walked right into the chorus!'],
   },
   'fifi-feather': {
-    open: ['The wind is with me today, {r}!', '{r}! My arrows have been waiting!'],
-    reply: ['You’ll have to catch me first, {r}!', 'Careful, {r}. I never miss!'],
+    open: ['The wind is with me today!', 'My arrows have been waiting for you!'],
+    reply: ['You’ll have to catch me first!', 'Careful. I never miss!'],
     trap: ['You flew into my snare!', 'Never land before you look!'],
   },
   'pippy-pocket': {
-    open: ['Hi {r}! Watch your pockets!', 'Let’s play, {r}! I already cheated. Kidding!'],
-    reply: ['Hehe, {r}, I know a trick for that!', 'Big words, {r}! Check your shoelaces!'],
+    open: ['Hi there! Watch your pockets!', 'Let’s play! I already cheated. Kidding!'],
+    reply: ['Hehe, I know a trick for that!', 'Big words! Check your shoelaces!'],
     trap: ['Gotcha! That one’s my favorite!', 'Hehe, you stepped on it!'],
   },
   'bonnie-bonk': {
-    open: ['{r}! My hammer’s warm. Let’s go!', 'Time to test your team, {r}!'],
-    reply: ['Ha! I’ve hammered harder things, {r}!', 'Solid talk, {r}. Is your team solid too?'],
+    open: ['My hammer’s warm. Let’s go!', 'Time to test your team!'],
+    reply: ['Ha! I’ve hammered harder things!', 'Solid talk. Is your team solid too?'],
     trap: ['Forged that trap myself!', 'Clank! You hit my trap!'],
   },
   'big-bo': {
-    open: ['{r}. We battle now.', 'Bo is ready. Is {r} ready?'],
-    reply: ['Bo will not move, {r}.', 'Good. Bo likes you, {r}. Still, Bo wins.'],
+    open: ['We battle now.', 'Bo is ready. Are you ready?'],
+    reply: ['Bo will not move.', 'Good. Bo likes you. Still, Bo wins.'],
     trap: ['Bo put trap there. Bo is clever.', 'Oops. You found Bo’s trap.'],
   },
   'kiko-cog': {
-    open: ['{r}, please stand on the big red X!', 'Testing, testing! Ready, {r}?'],
-    reply: ['My gizmos say I win, {r}!', 'I already did the math, {r}!'],
+    open: ['Please stand on the big red X!', 'Testing, testing! Are you ready?'],
+    reply: ['My gizmos say I win!', 'I already did the math!'],
     trap: ['Ta-da! My trap works!', 'Click, whirr, gotcha!'],
   },
   'nami-splash': {
-    open: ['The tide is rising, {r}!', 'Hope you can swim, {r}!'],
-    reply: ['I’ll wash those words away, {r}!', 'Make a splash, {r}. I’ll make a wave!'],
+    open: ['The tide is rising!', 'Hope you can swim!'],
+    reply: ['I’ll wash those words away!', 'Make a splash. I’ll make a wave!'],
     trap: ['Splash! That was my trap!', 'You’re in deep water now!'],
   },
   'rory-roar': {
-    open: ['RAWR! Let’s battle, {r}!', '{r}! Feel the heat!'],
-    reply: ['My fire’s bigger than yours, {r}!', 'Hah! You’re on, {r}!'],
+    open: ['RAWR! Let’s battle!', 'Come on! Feel the heat!'],
+    reply: ['My fire’s bigger than yours!', 'Hah! You’re on!'],
     trap: ['Hot hot hot! That’s my trap!', 'You poked the dragon!'],
   },
   'gogo-grr': {
-    open: ['{r}! Gogo wants a good fight!', 'Grr! Show me your best, {r}!'],
-    reply: ['Grr! Gogo’s team is stronger, {r}!', 'Finally, a real battle! Come on, {r}!'],
+    open: ['Gogo wants a good fight!', 'Grr! Show me your best!'],
+    reply: ['Grr! Gogo’s team is stronger!', 'Finally, a real battle! Come on!'],
     trap: ['Gogo set trap! Gogo so smart!', 'Grr-haha! Got you!'],
   },
   'mimi-moon': {
-    open: ['Um… {r}? I won’t lose today.', 'The moon told me you’d come, {r}.'],
-    reply: ['I… I’ll do my best too, {r}!', 'P-please don’t cry when I win, {r}.'],
+    open: ['Um… I won’t lose today.', 'The moon told me you’d come.'],
+    reply: ['I… I’ll do my best too!', 'P-please don’t cry when I win.'],
     trap: ['S-sorry! That was my trap…', 'The moon saw you coming…'],
   },
   'kuro-kage': {
-    open: ['{r}. Your shadow looks nervous.', 'This ends quickly, {r}.'],
-    reply: ['Hmph. I’ll show you, {r}.', 'Loud as always, {r}.'],
+    open: ['Your shadow looks nervous.', 'This ends quickly.'],
+    reply: ['Hmph. I’ll show you.', 'Loud as always.'],
     trap: ['You never saw my trap.', 'Right where I wanted you.'],
   },
   // The secret boss. He plays no traps, so he never says those.
   pako: {
-    open: ['Surprise, {r}! I’ve got ALL the legendaries~!', 'Ready, {r}? I opened the best packs~!'],
-    reply: ['Hehe, {r}! I’ve got ALL the legendaries~!', 'Cute team, {r}! Mine’s shinier~!'],
+    open: ['Surprise! I’ve got ALL the legendaries~!', 'Ready? I opened the best packs~!'],
+    reply: ['Hehe! I’ve got ALL the legendaries~!', 'Cute team! Mine’s shinier~!'],
     trap: ['Surprise~!', 'Hehe~!'],
   },
 };
@@ -116,8 +117,18 @@ export function faceOff(first, second, seed = 0) {
   const pair = TAMER_PAIRS.find((p) => p[first.id] && p[second.id]);
   if (first.id === second.id) return [`Hey! You look just like me!`, `There’s only room for one ${shortName(second)}!`];
   if (pair) return [pair[first.id].open, pair[second.id].reply];
-  return [pick(TAMER_LINES[first.id].open, seed).replaceAll('{r}', shortName(second)),
-    pick(TAMER_LINES[second.id].reply, seed >> 3).replaceAll('{r}', shortName(first))];
+  return [pick(TAMER_LINES[first.id].open, seed),
+    pick(TAMER_LINES[second.id].reply, seed >> 3)];
+}
+
+/** The name of a signature move, as it's called out. */
+export const signatureCall = (name) => `${name}!`;
+
+/** Everything `tamer` says out loud, each line once: what tools/make-voices.mjs records. */
+export function voiceLines(tamer) {
+  const l = TAMER_LINES[tamer.id];
+  const pairs = TAMER_PAIRS.filter((p) => p[tamer.id]).flatMap((p) => [p[tamer.id].open, p[tamer.id].reply]);
+  return [...new Set([tamer.intro, tamer.win, ...(tamer.signature ? [signatureCall(tamer.signature.name)] : []), ...l.open, ...l.reply, ...(tamer.signature ? l.trap : []), ...pairs])];
 }
 
 /** What `tamer` says when their n-th trap springs. */

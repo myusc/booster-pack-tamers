@@ -1,11 +1,17 @@
 // Audio entry point (M6): re-exports the synth pieces and builds the 🔊 sound settings panel.
 import { settings, setSetting, installAudioUnlock, unlock } from './engine.js';
-import { sfx, chirp } from './sfx.js';
+import { sfx } from './sfx.js';
 import { playMusic, stopMusic, setMusicPaused } from './music.js';
+import { speak, stopVoice, loadVoice, setVoicePaused } from './voice.js';
 
-export { sfx, chirp, playMusic, stopMusic, setMusicPaused };
+export { sfx, playMusic, stopMusic, speak, stopVoice, loadVoice };
 
-const SLIDERS = [['master', 'Master'], ['music', 'Music'], ['sfx', 'Sound effects']];
+// The battle's pause button holds the music and whoever is talking.
+export function setSoundPaused(p) { setMusicPaused(p); setVoicePaused(p); }
+
+const testVoice = (at) => speak('lulu-lute', 'Encore! Encore!', { at, patient: true });
+
+const SLIDERS = [['master', 'Master'], ['music', 'Music'], ['sfx', 'Sound effects'], ['voice', 'Voices']];
 
 function icon() { return settings.muted || settings.master === 0 ? '🔇' : '🔊'; }
 
@@ -35,10 +41,10 @@ export function installSound() {
     btn.textContent = icon();
   });
   // Preview the sfx level when a slider is let go.
-  panel.addEventListener('change', (ev) => { if (ev.target.dataset.sound === 'sfx' || ev.target.dataset.sound === 'master') sfx('pick'); });
+  panel.addEventListener('change', (ev) => { if (ev.target.dataset.sound === 'sfx' || ev.target.dataset.sound === 'master') sfx('pick'); if (ev.target.dataset.sound === 'voice') testVoice(0); });
   panel.addEventListener('click', (ev) => {
     if (ev.target.closest('[data-sound-close]')) panel.hidden = true;
-    if (ev.target.closest('[data-sound-test]')) { sfx('heal'); chirp('lulu-lute', 0.35); }
+    if (ev.target.closest('[data-sound-test]')) { sfx('heal'); testVoice(0.35); }
   });
   document.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape') panel.hidden = true;

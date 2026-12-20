@@ -18,6 +18,8 @@ engine**. One small Node server runs the online rooms.
   Restart it after changing anything in `src/shared/` or `server/`.
 - Tests: `node --test tests/`. All must pass before a commit.
 - Balance: `node tools/balance-sim.js 10000`.
+- Voices, after changing anything a Tamer says: `tools/make-voices.mjs` (how to is at its top). A test fails until every line has a
+  recording.
 - Icons, after changing Pako's sprite: `node tools/make-icons.js`.
 - `index.html?sheet` shows every sprite.
 
@@ -39,7 +41,8 @@ change at a height of 720. Afterwards, put the viewport back and clear the test 
 | `src/client/main.js` | All game screens (`renderTitle`, `renderDraft`…) and the `actions` behind `data-action` buttons |
 | `src/client/battle-view.js`, `battle-scene.js`, `battle-result.js` | Playing a battle, its staged opening, the result card |
 | `src/client/lineup-tips.js`, `beast-tip.js`, `tamer-tips.js` | Info cards: beasts (pack and lineup pages), Tamers (Sparkle Cup poster) |
-| `src/client/audio/` | Sound and music made in code. `score.js` holds the 4 tracks: `lobby` ("Lobby Calm"), `battle`, `final`, `champion` |
+| `src/client/audio/` | Sound and music made in code. `score.js` holds the 4 tracks: `lobby` ("Lobby Calm"), `battle`, `final`, `champion`. `voice.js` plays the recorded voices |
+| `src/voices/`, `src/client/audio/voice-clips.js` | The Tamers' and Pako's recordings and where each line starts. Both made by `tools/make-voices.mjs` |
 | `src/client/trophies.js` | Saved on the device: Tamers you've won the cup with, and whether Pako is beaten |
 | `src/client/glint.js` | Plays the card sparkles in short bursts |
 | `src/client/dev-menu.js` | Hidden developer menu |
@@ -80,6 +83,11 @@ These were chosen on purpose by the game's owner. Don't undo them without asking
   (`rainbow`) and River Rocks (`hush`, no magic). The ids are older than the names.
 - A Tamer's portrait on the main menu is grey until you win the cup with them.
 - The boss is always on Sunny Meadow, with all 6 legendaries, any non-legendary beasts for you, and no mana limit.
+
+**Voices**
+- Each character's voice was picked by ear by the game's owner. The cast is in `tools/make-voices.mjs`; don't change it without asking.
+- Made with Kokoro on this computer, not Gemini: Google's terms don't fit a game children may play.
+- Lines don't say the rival's name, except between old friends (`TAMER_PAIRS`), so every line can be recorded.
 
 **Removed on request, don't bring back:** emotes and the sticker bar, the Shield ability (now Armor), the battlefields
 Idol Stage, Misty Morning, Onsen Valley, Sticky Swamp, Village Festival, Treehouse and Picnic Party, the original Lobby

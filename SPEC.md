@@ -377,11 +377,11 @@
     - Battle animations: a 2-frame idle bob, an attack lunge, a hit flash, and a death fade.
     - Style rules: limited palettes, 1px dark outline, light from the top left. These keep all 60 sprites (48 cards + 12 Tamers) consistent.
     - Optional: a small sprite-editor page in `tools/` for tweaking sprites.
-15. **Audio: synthesized in code, no audio files.**
+15. **Audio: synthesized in code.** (Since v0.24.0 the Tamers' voices are recordings, see "Voices".)
     - All sound is made at runtime with the Web Audio API.
     - **Bubbly J-pop chiptune style**: bright major keys, quick arpeggios, bell and marimba-like triangle tones.
     - SFX are cute "pon"/"pyon" blips, sparkle chimes and squeaky hit pops, with no harsh noise.
-    - Each Tamer has a short synthesized 3-note "voice chirp" in place of voice acting.
+    - Each Tamer has a short synthesized 3-note "voice chirp". It now plays only when a recorded voice can't.
     - **SFX**: a small synth in `src/client/audio/sfx.js`. Each sound is a preset of oscillator (square/triangle/saw/noise), envelope, pitch slide and filter.
       Sounds: card flip, pack open, draft pick, timer tick, melee hit, ranged shot, magic zap, miss whoosh, armor clank, heal chime, death, victory and defeat jingles, spoils reveal.
     - **Music**: a step sequencer in `src/client/audio/music.js` that plays note-pattern data on 3–4 chip channels (lead, bass, arpeggio, noise drums).
@@ -590,7 +590,7 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
 ## Appendix: M6 implementation notes (sound on)
 
 - **Files**: `src/client/audio/`
-  - `engine.js`: one AudioContext, master / sfx / music buses with a soft limiter, and the saved settings.
+  - `engine.js`: one AudioContext, master / sfx / music / voice buses with a soft limiter, and the saved settings.
   - `sfx.js`: the effect presets and Tamer chirps.
   - `music.js`: the step sequencer.
   - `score.js`: pure data (tracks, chirps, note parsing), tested in Node.
@@ -612,11 +612,12 @@ Sprites are rendered once to a canvas, cached as data URLs, and displayed at int
   - Battle, one sound per log event:
     - melee hit, ranged shot, magic zap, an armor clank when only armor is hit;
     - miss whoosh, heal chime, poison bubble, stun boing, nap lullaby;
-    - round chime, signature arpeggio plus the Tamer's chirp;
+    - round chime, signature arpeggio, then the Tamer calls the move's name;
     - a TRAP! sting, a legendary sparkle, faint into stars, the sudden-death sting.
   - Skip plays no sounds.
-- **Tamer chirps**: 3 notes, with a wave and speed fitted to each Tamer. They play when you pick a Tamer, on signature moves, after a battle for the winner, and on the champion screen.
-- **Settings**: the 🔊 topbar button opens master, music and sound-effects sliders (squared for a natural volume curve), a mute checkbox and a test button. The `M` key toggles mute. Settings are saved in `localStorage` under `tamers.audio`.
+- **Tamer chirps**: 3 notes, with a wave and speed fitted to each Tamer. They play in place of a voice that isn't loaded, at 2× speed, and when the Voices slider is at 0.
+- **Voices** (v0.24.0): see the appendix "Voices".
+- **Settings**: the 🔊 topbar button opens master, music, sound-effects and voices sliders (squared for a natural volume curve), a mute checkbox and a test button. The `M` key toggles mute. Settings are saved in `localStorage` under `tamers.audio`.
 - **Tests**: `tests/audio.test.js` checks that:
   - every track channel has whole bars and the same length;
   - every note is valid;
@@ -950,7 +951,7 @@ Measured in Chrome at phone size, as a share of one processor core on a desktop 
 - The log, the chips, the buttons, the message box, the attack order bar and the hover cards are dark. Your side is pink, the rival's purple. The field, beasts and cut-ins keep their own colours.
 
 **The battle scene (staged battles)**: `src/client/battle-scene.js`, around the plain playback in `battle-view.js`. Rules, results and replays are unchanged.
-- **Face-off:** your Tamer (side A when watching) opens in a talking cut-in, the rival answers. Lines are in `src/client/tamer-lines.js`: 2 openers, 2 replies and 2 trap lines per Tamer with the rival's name filled in, 8 pairs with their own exchange, and one for two of the same Tamer. They are picked from the battle's seed.
+- **Face-off:** your Tamer (side A when watching) opens in a talking cut-in, the rival answers. Lines are in `src/client/tamer-lines.js`: 2 openers, 2 replies and 2 trap lines per Tamer (without the rival's name since v0.24.0, because every line is recorded), 8 pairs with their own exchange, and one for two of the same Tamer. They are picked from the battle's seed.
 - **Where cut-ins appear:** the rival's drops in from the top edge and stops over their team (30% down); yours rises from the bottom edge and stops over your team (71% down). They leave the way they came, and the field dims meanwhile. This holds for the face-off, signatures, traps and the winner.
 - **Cards drop:** up to 6 cards per team fall face down onto places 1–6, beasts first, then traps (pink backs for yours, violet for the rival's). Beast cards light up in their element's colour and the beast rises out of the card, head first. Trap cards turn over into the dark trap card and stay put.
 - The opening takes about 6 s at 1×. **A tap on the field** skips it, or hurries any later cut-in along. Skip goes straight to the result. Pause and the speed (½×, 1×, 2×) apply to everything, also in a background tab.
@@ -997,3 +998,15 @@ Measured in Chrome at phone size, as a share of one processor core on a desktop 
   - Sideways phones: field and drawer side by side.
 - The tab and the selected beast are kept in `state.luTab` and `state.luSel`.
 - Checked at 390×780, 360×640, 740×360 and 1200×820. Also checked: tap tools, move, remove, add, traps, the rival tab, drag-to-reorder and Fight.
+
+## Appendix: Voices (v0.24.0)
+
+The 12 Tamers and Pako speak their lines. The recordings were made ahead of time on a computer with Kokoro, an open-source voice program (Apache 2.0). Players download only the MP3s.
+
+- **Files:** `src/voices/<id>.mp3`, one per character (24 kHz mono, 48 kbit/s). `src/client/audio/voice-clips.js` lists where each line starts and how long it is. `VOICE_SET` in it changes with the recordings and is part of the address, so browsers may keep the files for a week.
+- **Making them:** `tools/make-voices.mjs` holds the cast (voice or mix of voices, pitch, speed), how odd words are read ("RAWR", "Kuro", a shy "h-hello"), and writes both the MP3s and the list. After changing a line in `tamer-lines.js`, or an `intro`, `win` or signature name, run it again: `tests/voice.test.js` fails until you do.
+- **Playing them:** `speak(id, line)` in `src/client/audio/voice.js`. The music steps back while somebody talks. If the voice isn't loaded, can't play, or the Voices slider is at 0, the 3-note chirp plays. The game never waits for a voice; only a tap on a Tamer gives the download up to 1.5 s.
+- **Loading:** the Tamer you tap or pick, and on the lineup page and in battle both Tamers. The last 4 stay decoded. Nothing is fetched while the sound is muted.
+- **When they speak:** their catchphrase when you meet or pick them, the face-off, the name of their signature move, a sprung trap, the winner's line (on the result card only if you skipped it in the battle). The champion page says it only if you left the final before hearing it, so it's never said twice.
+- **Timing:** a cut-in stays until the line is over, and the mouth moves that long. The voice itself never speeds up or slows down. At 2× speed the cut-ins chirp, so fast battles stay fast. Pause holds the voice in mid-word; a tap on the field or Skip cuts it off.
+- **Reduced motion:** the face-off and signature names are spoken, with the lines in the message box or banner.

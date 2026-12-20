@@ -42,11 +42,13 @@ export function timeline(ms, tick, rate = () => 1, alive = () => true) {
 
 const ease = { out: (k) => 1 - (1 - k) ** 3, in: (k) => k ** 3 };
 
+const IN = 220; const OUT = 200;         // ms a cut-in takes to arrive and to leave
+
 /**
  * A Tamer's close-up slides in from their side, says `line` (typed out while the mouth moves), and slides out.
- * opts: { tamer, name, line, title, left, ms }. Resolves when it has left (or the scene was cut short).
+ * opts: { tamer, name, line, title, left, ms, voice }. voice: how long the recording takes (0 = none), and the mouth moves as long. Resolves when it has left (or the scene was cut short).
  */
-export async function talkCutIn(stage, { tamer, name, line, title = '', left, ms = 1500 }, rate, alive) {
+export async function talkCutIn(stage, { tamer, name, line, title = '', left, ms = 1500, voice = 0 }, rate, alive) {
   stage.querySelectorAll('.cutin').forEach((x) => x.remove());
   const c = document.createElement('div');
   c.className = `cutin talk ${left ? 'on-left' : 'on-right'} el-${tamer.element}`;
@@ -58,8 +60,7 @@ export async function talkCutIn(stage, { tamer, name, line, title = '', left, ms
   stage.appendChild(c);
   const said = c.querySelector('.said'); const unsaid = c.querySelector('.unsaid'); const face = c.querySelector('.close-up');
   const chars = [...line];
-  const IN = 220; const OUT = 200;
-  const talkMs = Math.min(ms - IN - OUT - 300, chars.length * 34);
+  const talkMs = voice || Math.min(ms - IN - OUT - 300, chars.length * 34);
   // Yours rises from the bottom edge, the rival's drops from the top; CSS sets where it stops (over its own team).
   const dir = left ? 1 : -1;
   const far = () => (left ? stage.clientHeight - c.offsetTop : c.offsetTop) + c.offsetHeight / 2 + 34;   // 34: hair above the band
@@ -215,7 +216,8 @@ export class BattleScene {
     if (v.reduced) {
       for (const [s, line] of lines ? [[me, lines[0]], [you, lines[1]]] : []) {
         v.say({ text: `“${line}”`, sub: v.tamer(s).name, side: s });
-        if (!(await v.sleep(1400 / v.speed))) return false;
+        const said = this.say(v.tamer(s), line);
+        if (!(await v.sleep(Math.max(1400 / v.speed, said * 1000 + 250)))) return false;
       }
       return true;
     }
@@ -299,12 +301,23 @@ export class BattleScene {
   async cut(s, line, opts, fresh) {
     const v = this.v; const tamer = v.tamer(s);
     if (!tamer) return;
-    v.o.chirp?.(tamer.id, 0.2);
+    const said = this.say(tamer, line, IN / 1000 / v.speed);
     if (!opts.quiet) v.snd('whoosh');
-    await talkCutIn(v.q('.stage'), { tamer, name: v.o.names[s], line, left: v.isLeft(s), ms: Math.max(1450, 950 + line.length * 26), ...opts }, this.rate, fresh);
+    // The scene's clock runs at the battle's speed, the voice never does.
+    const voice = said * 1000 * v.speed;
+    const ms = Math.max(opts.ms || Math.max(1450, 950 + line.length * 26), voice && IN + voice + 260 + OUT);
+    const whole = await talkCutIn(v.q('.stage'), { ...opts, tamer, name: v.o.names[s], line, left: v.isLeft(s), ms, voice }, this.rate, fresh);
+    if (said) v.o.stopVoice?.();                               // cut short by a tap
+    return whole && said > 0;
   }
 
-  talk(s, line, opts = {}) { return this.stage(() => this.cut(s, line, { quiet: true, ...opts }, this.fresh())); }
+  // Out loud, and how many seconds it takes. At double speed there's no time for a whole line, so it's a chirp.
+  say(tamer, line, at = 0) {
+    const v = this.v;
+    return v.o.speak?.(tamer.id, v.speed > 1 ? null : line, { at }) || 0;
+  }
+
+  talk(s, line, opts = {}) { return this.stage(async () => { this.saidAll = await this.cut(s, line, { quiet: true, ...opts }, this.fresh()); }); }
 
   async winner() {
     const v = this.v; const r = v.o.record;
@@ -314,7 +327,9 @@ export class BattleScene {
     v.spotlight();
     v.say({ text: v.o.me === s ? 'You win! 🎉' : `${v.o.names[s]} wins! 🎉`, side: s }, true);
     if (!(await v.sleep(350 / v.speed))) return false;
-    return this.talk(s, t.win, { title: '🏆 Winner!', ms: 2100, quiet: false });
+    const ok = await this.talk(s, t.win, { title: '🏆 Winner!', ms: 2100, quiet: false });
+    v.saidWin = ok && this.saidAll;                            // so the result card doesn't say it again
+    return ok;
   }
 
   // ---------- a trap springs ----------

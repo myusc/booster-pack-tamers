@@ -1,11 +1,11 @@
-// Shared Web Audio setup (M6): one AudioContext, master / sfx / music buses, and the saved settings.
+// Shared Web Audio setup (M6): one AudioContext, master / sfx / music / voice buses, and the saved settings.
 // The context is only created on the first user gesture (browser autoplay rules).
 // Phones: a touch only counts as a gesture when the finger lifts (touchend / click), not on touchstart or
 // pointerdown, so we listen for those too and keep resuming until the context is really running. iPhones
 // also mute Web Audio with the ring/silent switch unless the page asks for media playback (audioSession).
 
 const KEY = 'tamers.audio';
-const DEFAULTS = { master: 0.8, sfx: 0.8, music: 0.5, muted: false };
+const DEFAULTS = { master: 0.8, sfx: 0.8, music: 0.5, voice: 0.9, muted: false };
 
 function load() {
   try { return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ...DEFAULTS }; }
@@ -15,6 +15,7 @@ export const settings = load();
 let ctx = null;
 let buses = null;
 let noise = null;
+let ducked = false;                    // the music steps back while somebody talks
 const readyHooks = [];
 
 export const audio = () => ctx;
@@ -30,8 +31,11 @@ function apply() {
   const t = ctx.currentTime;
   buses.master.gain.setTargetAtTime(settings.muted ? 0 : level(settings.master), t, 0.03);
   buses.sfx.gain.setTargetAtTime(level(settings.sfx), t, 0.03);
-  buses.music.gain.setTargetAtTime(level(settings.music) * 0.6, t, 0.03);
+  buses.voice.gain.setTargetAtTime(level(settings.voice), t, 0.03);
+  buses.music.gain.setTargetAtTime(level(settings.music) * (ducked ? 0.24 : 0.6), t, ducked ? 0.05 : 0.2);
 }
+
+export function setDuck(d) { if (d !== ducked) { ducked = d; apply(); } }
 
 export function setSetting(key, value) {
   settings[key] = value;
@@ -66,7 +70,8 @@ export function unlock() {
   master.connect(comp).connect(ctx.destination);
   const sfx = ctx.createGain(); sfx.connect(master);
   const music = ctx.createGain(); music.connect(master);
-  buses = { master, sfx, music };
+  const voice = ctx.createGain(); voice.connect(master);
+  buses = { master, sfx, music, voice };
   noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const data = noise.getChannelData(0);
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;

@@ -400,6 +400,10 @@ test('end to end over WebSocket: create, join, start, and timers finish the game
     assert.equal((await fetch(`http://localhost:${srv.port}/`)).status, 200);
     assert.equal((await fetch(`http://localhost:${srv.port}/src/shared/engine.js`)).status, 200);
     assert.equal((await fetch(`http://localhost:${srv.port}/server/room.js`)).status, 404);
+    const voice = await fetch(`http://localhost:${srv.port}/src/voices/pako.mp3?v=1`);
+    assert.equal(voice.status, 200);
+    assert.equal(voice.headers.get('content-type'), 'audio/mpeg');
+    assert.match(voice.headers.get('cache-control'), /max-age/);
     assert.equal((await fetch(`http://localhost:${srv.port}/replay.html`)).status, 200);
     assert.equal((await fetch(`http://localhost:${srv.port}/SPEC.md`)).status, 404);
     assert.equal((await fetch(`http://localhost:${srv.port}/howto.html`)).status, 200);

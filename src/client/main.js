@@ -36,7 +36,7 @@ import { qrSvg } from '../shared/qr.js';
 import { cardHtml as cardHtmlBase } from './card-html.js';
 import { glint } from './glint.js';
 import { installFullscreen } from './fullscreen.js';
-import { sfx, chirp, playMusic, stopMusic, setMusicPaused, installSound } from './audio/index.js';
+import { sfx, speak, stopVoice, loadVoice, playMusic, stopMusic, setSoundPaused, installSound } from './audio/index.js';
 
 let ME = 0;
 // Online state: the connection, the seat session (for reconnects) and the latest server view.
@@ -161,7 +161,7 @@ function meetTamer(id, turn) {
     <p class="meet-goal">${won ? `🏆 You won the Sparkle Cup with ${esc(shortName(t))}!` : `🏆 Win the Sparkle Cup with ${esc(shortName(t))} to bring back their colors.`}</p>
   </div>`);
   if (turn) document.querySelector(`#overlay [data-turn="${turn}"]`).focus();
-  chirp(id);
+  speak(id, t.intro, { patient: true });
 }
 
 // ---------- The secret boss (../shared/boss.js) ----------
@@ -615,6 +615,7 @@ function renderLineup() {
   const mana = L.monsters.reduce((s, iid) => s + effectiveMana(cardOf(byIid[iid]), affinityOf(me())), 0)
     + L.spells.reduce((s, id) => s + SPELLS_BY_ID[id].mana, 0);
   const opp = player(opponentId());
+  for (const p of [me(), opp]) if (p.tamer) loadVoice(p.tamer.id);   // so they can talk when the battle opens
   const cards = L.monsters.map((iid) => cardOf(byIid[iid]));
   const setEl = setBonusElement(cards, cond.battlefield === 'rainbow' ? 2 : 3);
   const slotsUsed = L.monsters.length + L.spells.length;
@@ -750,7 +751,7 @@ function startPlayback(record) {
   render();
 }
 
-function stopPlayback() { viewer?.destroy(); viewer = null; stopCoach(); }
+function stopPlayback() { stopVoice(); viewer?.destroy(); viewer = null; stopCoach(); }
 
 // The "why you lost" tip is worked out in small pieces while the battle plays, so playback stays smooth.
 let coaching = null;   // { work, timer, tip }
@@ -787,20 +788,23 @@ function renderBattle() {
     <div id="after"></div>
   </div>`;
   viewer?.destroy();
+  for (const t of Object.values(tamers)) loadVoice(t.id);
   viewer = new BattleViewer(document.getElementById('stage'), {
     record: r,
     names, tamers,
     me: r.a === ME ? 'A' : r.b === ME ? 'B' : null,
-    describe, art: ART, sprite: spriteImg, abilityBadge, sfx, chirp,
+    describe, art: ART, sprite: spriteImg, abilityBadge, sfx, speak, stopVoice,
     speed: state.battleSpeed || 1,
     onSpeed: (s) => { state.battleSpeed = s; },
-    onPause: setMusicPaused,
+    onPause: setSoundPaused,
     onEnd: showBattleResult,
   });
   viewer.play();
   startCoach(r);
 }
 
+// The battle whose winner said their line, and when it could be heard: the champion page doesn't repeat it.
+let winHeard = null;
 function showBattleResult() {
   const r = state.match;
   const after = document.getElementById('after');
@@ -808,7 +812,9 @@ function showBattleResult() {
   const me = r.a === ME ? 'A' : r.b === ME ? 'B' : null;
   stopMusic();
   sfx(me && r.winnerId !== ME ? 'defeat' : 'victory');
-  chirp(player(r.winnerId).tamer.id, 1.5);
+  const champ = player(r.winnerId).tamer;
+  if (!viewer?.saidWin) speak(champ.id, champ.win, { at: 1.5, patient: true });
+  winHeard = { match: r, from: viewer?.saidWin ? 0 : performance.now() + 2000 };   // 1.5 s wait, then the line has begun
   const o = r.stage === 'semi' && state.otherSemi;
   const boss = r.stage === BOSS_KEY;
   const lost = r.winnerId !== ME;
@@ -844,7 +850,11 @@ function renderResults() {
   const g = state.game;
   const champ = player(g.bracket.champion);
   noteWin();                                  // in case the final was missed (a dropped connection)
-  if (lastChampion !== g) { lastChampion = g; chirp(champ.tamer.id, 0.6); }
+  if (lastChampion !== g) {
+    lastChampion = g;
+    const heard = state.match?.stage === 'final' && winHeard?.match === state.match && performance.now() >= winHeard.from;
+    if (!heard) speak(champ.tamer.id, champ.tamer.win, { at: 0.6, patient: true });
+  }
   app.innerHTML = `<div class="panel poster poster-page champion">${posterCorners}${confetti(36)}
     <div class="champ-art"><div class="crown">👑</div><div class="cup-frame">${spriteImg(portrait(champ.tamer.id), 'px-cup', champ.tamer.name)}</div></div>
     <h1 class="cup-title"><small>${champ.id === ME ? 'You are the' : `${esc(champ.name)} is the`}</small>Champion!</h1>
@@ -911,7 +921,8 @@ const actions = {
     go('tamerPick');
   },
   'pick-tamer'(el) {
-    chirp(me().dealt[Number(el.dataset.i)].id);
+    const picked = me().dealt[Number(el.dataset.i)];
+    speak(picked.id, picked.intro, { patient: true });
     if (online()) { send({ type: 'pickTamer', index: Number(el.dataset.i) }); return; }
     const g = state.game;
     me().tamer = me().dealt[Number(el.dataset.i)];
@@ -1085,14 +1096,14 @@ const actions = {
 // The secret boss
 Object.assign(actions, {
   boss() { bossDoor(); },
-  'boss-tamer'(el) { bossDoor(el.dataset.id); chirp(bossTamer); },
+  'boss-tamer'(el) { bossDoor(el.dataset.id); speak(bossTamer, TAMERS_BY_ID[bossTamer].intro, { patient: true }); },
   'boss-start'() {
     if (!wonTamers().has(bossTamer)) return;
     closeOverlay(); stopPlayback(); leaveOnline();
     ME = 0;
     Object.assign(state, { game: createBossGame(randomSeed(), TAMERS_BY_ID[bossTamer]), ui: {}, news: [], otherSemi: null, spoils: null, stage: BOSS_KEY, key: BOSS_KEY, luEl: null });
     emptyLineup();
-    chirp(PAKO.id);
+    speak(PAKO.id, PAKO.intro, { patient: true });
     go('lineup');
   },
   // The same team again, to change a thing or two.
@@ -1448,7 +1459,7 @@ const tamerTips = setupTamerTips((id) => {
 document.getElementById('overlay')?.addEventListener('click', (ev) => { if (ev.target.id === 'overlay') closeOverlay(); });
 document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') closeOverlay(); });
 
-// These actions make their own sound (pick, chirp…).
+// These actions make their own sound (pick, a voice…).
 const QUIET_ACTIONS = new Set(['draft-pick', 'bonus-pick', 'pick-tamer', 'meet-tamer', 'boss-tamer', 'take-spoils', 'after-perk']);
 
 document.addEventListener('click', (ev) => {

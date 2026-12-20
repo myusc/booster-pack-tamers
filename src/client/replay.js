@@ -7,7 +7,7 @@ import { ART, spriteImg, installPixelStyles } from './sprites.js';
 import { BattleViewer } from './battle-view.js';
 import { resultCard, battleTitle } from './battle-result.js';
 import { describe, abilityBadge, esc } from './battle-text.js';
-import { sfx, chirp, playMusic, stopMusic, setMusicPaused, installSound } from './audio/index.js';
+import { sfx, speak, stopVoice, loadVoice, playMusic, stopMusic, setSoundPaused, installSound } from './audio/index.js';
 import { installFullscreen } from './fullscreen.js';
 
 const app = document.getElementById('app');
@@ -51,15 +51,16 @@ function start() {
   </div>`;
   document.body.classList.add('in-battle');
   viewer?.destroy();
+  for (const s of ['A', 'B']) loadVoice(tamer(s).id);
   viewer = new BattleViewer(document.getElementById('stage'), {
     record, names: nm, tamers: { A: tamer('A'), B: tamer('B') }, me: null,
-    describe, art: ART, sprite: spriteImg, abilityBadge, sfx, chirp,
-    speed, onSpeed: (s) => { speed = s; }, onPause: setMusicPaused,
+    describe, art: ART, sprite: spriteImg, abilityBadge, sfx, speak, stopVoice,
+    speed, onSpeed: (s) => { speed = s; }, onPause: setSoundPaused,
     onEnd: () => {
       const win = tamer(result.winner);
       stopMusic();
       sfx('victory');
-      chirp(win.id, 1.5);
+      if (!viewer.saidWin) speak(win.id, win.win, { at: 1.5, patient: true });
       document.getElementById('after').innerHTML = resultCard({
         result, stage: replay.stage, names: nm, tamers: { A: tamer('A'), B: tamer('B') },
         actions: '<button data-action="again">▶ Watch again</button> <a class="button ghost" href="./">Play the game</a> <a class="button ghost" href="howto.html">📖 How to play</a>',
