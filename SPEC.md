@@ -492,6 +492,11 @@ The tables above are the **starting design**. After the M2 balance pass, the liv
   - Messages over 64 KB are refused, and each connection is rate-limited.
   - Draft choices are dry-run on a copy of the draft before they are accepted.
   - A heartbeat drops dead sockets.
+- **Idle players**: hosts such as Vercel charge for memory as long as any connection is open, so the server hangs up on players who do nothing.
+  - The limits are 5 minutes in the lobby, 2 minutes on the results page, and 1 minute without a room (`TIMERS.IDLE_…`). There is none during a game, because the phase timers keep it moving.
+  - Any message counts as activity. In the lobby and on the results page the client also sends `active`, at most every 15s, when you tap, type, scroll or come back to the tab. A friend joining restarts everyone's time.
+  - The server sends `idle` and closes. The client doesn't reconnect by itself: it shows "You were away" with a Reconnect button. The seat follows the normal reconnect rules above.
+  - Some hosts cut every connection after a few minutes, and the client then reconnects by itself. Its `resume` says how long the player has been away (`idleMs`), so this doesn't restart the limit.
 - **Not yet done**:
   - A 3rd-place match (optional in section 8).
   - Bo3 finals.

@@ -271,6 +271,54 @@ test('bad messages are rejected and change nothing', () => {
   assert.equal(room.pending.has(0), true);
 });
 
+test('idle: only the lobby and the results page have a limit, and a new phase starts it again', () => {
+  const { room, clock, seats } = makeRoom(1);
+  clock.advance(TIMERS.IDLE_LOBBY - 1);
+  assert.equal(room.isIdle(0), false);
+  clock.advance(1);
+  assert.equal(room.isIdle(0), true);
+  assert.equal(room.isIdle(clock.now() - 1000), false);  // someone who just tapped stays
+  start(room, seats);
+  while (room.phase !== 'DONE') { assert.equal(room.isIdle(0), false); clock.advance(1000); }
+  assert.equal(room.isIdle(0), false);                   // the final's watching time doesn't count
+  clock.advance(TIMERS.IDLE_DONE);
+  assert.equal(room.isIdle(0), true);
+  room.handle(seats[0], { type: 'rematch' });
+  assert.equal(room.phase, 'LOBBY');
+  assert.equal(room.isIdle(0), false);
+});
+
+test('idle over WebSocket: the server hangs up, taps keep you in, and reconnecting by itself is no tap', async () => {
+  const scale = 0.01;                                    // lobby limit 3s, no room 0.6s; checked every second
+  const srv = await startServer({ port: 0, timerScale: scale, log: () => {} });
+  const open = (first) => new Promise((resolve) => {
+    const ws = new WebSocket(`ws://localhost:${srv.port}/ws`);
+    const c = { ws, msgs: [], t: Date.now() };
+    c.closed = new Promise((r) => { ws.onclose = () => r(Date.now() - c.t); });
+    ws.onmessage = (e) => { const m = JSON.parse(e.data); c.msgs.push(m); if (m.type === 'joined' || m.type === 'error') resolve(c); };
+    ws.onopen = () => ws.send(JSON.stringify(first));
+  });
+  const idle = (c) => c.msgs.at(-1).type === 'idle';
+  try {
+    const [quiet, tapper, lost] = await Promise.all([open({ type: 'create', name: 'Ann' }), open({ type: 'create', name: 'Ben' }), open({ type: 'join', code: 'NOPEX', name: 'Cat' })]);
+    const taps = setInterval(() => tapper.ws.send('{"type":"active"}'), 500);
+    assert.ok(await lost.closed < 2900);                 // not in a room: much sooner
+    assert.ok(idle(lost));
+    assert.ok(await quiet.closed >= 2900);
+    assert.ok(idle(quiet));
+    const { code, token } = quiet.msgs.find((m) => m.type === 'joined');
+    const auto = await open({ type: 'resume', code, token, idleMs: 5000 });
+    assert.ok(await auto.closed < 2500);                 // still away: hung up at the next check
+    assert.ok(idle(auto));
+    const back = await open({ type: 'resume', code, token, idleMs: 0 }); // pressed Reconnect: the seat is still there
+    assert.equal(back.msgs[0].type, 'joined');
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.equal(back.ws.readyState, WebSocket.OPEN);
+    assert.equal(tapper.ws.readyState, WebSocket.OPEN);
+    clearInterval(taps);
+  } finally { await srv.close(); }
+});
+
 test('over WebSocket: a reloaded tab resumes its lobby seat, Leave gives it up', async () => {
   const srv = await startServer({ port: 0, log: () => {} });
   // Opens a connection, sends one message, and waits for the first reply of one of these types.

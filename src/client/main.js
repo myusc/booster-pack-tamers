@@ -42,7 +42,10 @@ let ME = 0;
 // Online state: the connection, the seat session (for reconnects) and the latest server view.
 const net = { conn: null, session: null, view: null, deadlineAt: null, status: 'offline' };
 const online = () => !!net.view;
-const send = (msg) => { if (!net.conn?.send(msg)) toast('Not connected — retrying…'); };
+const send = (msg) => {
+  if (net.status === 'away') showAway();
+  else if (!net.conn?.send(msg)) toast('Not connected — retrying…');
+};
 const app = document.getElementById('app');
 
 const state = {
@@ -1167,7 +1170,8 @@ Object.assign(actions, {
   ready() { send({ type: 'ready', ready: !net.view.seats[ME].ready }); },
   'start-online'() { send({ type: 'start' }); },
   rematch() { send({ type: 'rematch' }); },
-  leave() { send({ type: 'leave' }); leaveOnline(); history.replaceState(null, '', location.pathname); go('title'); },
+  reconnect() { closeOverlay(); goOnline(null); },
+  leave() { net.conn?.send({ type: 'leave' }); leaveOnline(); history.replaceState(null, '', location.pathname); go('title'); },
   'copy-link'() {
     const link = inviteLink(net.view.code);
     navigator.clipboard?.writeText(link).then(() => toast('Link copied!'), () => toast(link));
@@ -1180,18 +1184,48 @@ Object.assign(actions, {
 
 function goOnline(firstMessage) {
   if (net.conn) { net.session = null; net.conn.send(firstMessage); return; }
+  lastActive = Date.now();
   let pending = firstMessage;
   net.conn = connect({
     onStatus: (st) => { net.status = st; updateTopbar(); },
     onOpen: () => {
-      if (pending) { net.conn.send(pending); pending = null; } else if (net.session) net.conn.send({ type: 'resume', ...net.session });
+      if (pending) { net.conn.send(pending); pending = null; } else if (net.session) net.conn.send({ type: 'resume', ...net.session, idleMs: Date.now() - lastActive });
     },
     onMessage,
   });
 }
 
+// The server hangs up on players who do nothing for a while (TIMERS.IDLE_…). Taps in the lobby and on the
+// results page are often not messages, so tell it now and then that someone is here.
+let lastActive = Date.now();
+let toldActive = 0;
+function noteActive() {
+  lastActive = Date.now();
+  if (!['LOBBY', 'DONE'].includes(net.view?.phase) || lastActive - toldActive < 15000) return;
+  if (net.conn?.send({ type: 'active' })) toldActive = lastActive;
+}
+for (const type of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchmove']) document.addEventListener(type, noteActive, { passive: true, capture: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) noteActive(); });
+
+// Hung up for being away. The page stays as it was, and the seat's token is kept for coming back.
+function goAway() {
+  if (!net.view) { leaveOnline(); return; }
+  net.conn?.close();
+  net.conn = null;
+  net.status = 'away';
+  updateTopbar();
+  showAway();
+}
+function showAway() {
+  openOverlay(`<h2 class="cup-title center">You were away</h2>
+    ${pako('It was so quiet that I took a nap~ Tap Reconnect to go back to your room.')}
+    <div class="actions"><button data-action="reconnect">Reconnect</button></div>`);
+  document.querySelector('#overlay [data-action="reconnect"]').focus({ preventScroll: true });
+}
+
 function leaveOnline() {
   net.conn?.close();
+  net.status = 'offline';
   net.conn = null; net.view = null; net.session = null; net.deadlineAt = null;
   sessionStorage.removeItem('tamers.session');
   state.news = [];
@@ -1211,6 +1245,8 @@ function onMessage(m) {
   } else if (m.type === 'peek') {
     state.ui.peek = m.pack;
     if (state.screen === 'draft') render();
+  } else if (m.type === 'idle') {
+    goAway();
   } else if (m.type === 'error') {
     toast(m.message);
     if (m.fatal) { leaveOnline(); go('title'); }
@@ -1303,7 +1339,7 @@ function updateTopbar() {
   const left = net.deadlineAt ? Math.max(0, Math.ceil((net.deadlineAt - Date.now()) / 1000)) : null;
   if (left != null && left > 0 && left <= 5 && left !== lastTick && net.view?.pending?.[net.view.you]) sfx('tick');
   lastTick = left;
-  const dot = { online: '🟢', connecting: '🟡', offline: '🔴' }[net.status] || '';
+  const dot = { online: '🟢', connecting: '🟡', offline: '🔴', away: '💤' }[net.status] || '';
   topbar.innerHTML = `${net.view ? `<span>Room <b>${esc(net.view.code)}</b></span>` : ''}
     ${left != null ? `<span class="timer ${left <= 5 ? 'low' : ''}">⏳ ${left}s</span>` : ''}
     <span title="${net.status}">${dot}</span>`;

@@ -50,6 +50,7 @@ export class Room {
     this.seats = [];            // { name, token, human, connected, botControl, ready, conn, takeover }
     this.host = 0;
     this.phase = 'LOBBY';
+    this.phaseSince = clock.now();
     this.pending = new Set();
     this.deadline = null;
     this.timer = null;
@@ -137,6 +138,13 @@ export class Room {
     this.broadcast();
   }
 
+  // Has a player who last did something at `lastActive` been away too long? Only where nothing else moves the
+  // room along: the lobby and the results page. Time spent in the phase before this one doesn't count.
+  isIdle(lastActive) {
+    const limit = { LOBBY: TIMERS.IDLE_LOBBY, DONE: TIMERS.IDLE_DONE }[this.phase];
+    return !!limit && this.clock.now() - Math.max(lastActive, this.phaseSince) >= limit * this.timerScale;
+  }
+
   isAuto(i) { const s = this.seats[i]; return !s.human || s.botControl; }
 
   // ---------- phases ----------
@@ -145,6 +153,7 @@ export class Room {
 
   setPhase(phase) {
     this.phase = phase;
+    this.phaseSince = this.clock.now();
     if (this.timer) { this.clock.clearTimeout(this.timer); this.timer = null; }
     const h = this.H();
     this.pending = new Set(h.enter ? h.enter() : []);
@@ -464,6 +473,7 @@ export class Room {
     this.host = 0;
     this.game = null;
     this.phase = 'LOBBY';
+    this.phaseSince = this.clock.now();
     this.pending = new Set();
     this.deadline = null;
   }

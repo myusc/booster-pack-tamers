@@ -103,9 +103,15 @@ export function startServer({ port = 5173, host, timerScale = 1, log = console.l
     if (!conn) return;
     conn.room = null;
     conn.seat = null;
-    let tokens = 20; // simple rate limit: 20 messages, refilling 10 per second
-    const refill = setInterval(() => { tokens = Math.min(20, tokens + 10); }, 1000);
+    conn.lastActive = Date.now(); // when the player last did something; a browser answers pings by itself
     const reply = (msg) => send(conn, msg);
+    const isIdle = () => (conn.room ? conn.room.isIdle(conn.lastActive)
+      : Date.now() - conn.lastActive >= TIMERS.IDLE_NO_ROOM * timerScale);
+    let tokens = 20; // simple rate limit: 20 messages, refilling 10 per second
+    const everySecond = setInterval(() => {
+      tokens = Math.min(20, tokens + 10);
+      if (isIdle()) { reply({ type: 'idle' }); conn.close(); } // the game shows "You were away" and doesn't reconnect by itself
+    }, 1000);
     const join = (room, seat) => {
       if (conn.room && conn.seat && (conn.room !== room || conn.seat !== seat)) conn.room.leave(conn.seat, conn);
       conn.room = room; conn.seat = seat;
@@ -118,6 +124,8 @@ export function startServer({ port = 5173, host, timerScale = 1, log = console.l
       let msg;
       try { msg = JSON.parse(raw); } catch { reply({ type: 'error', message: 'Bad message.' }); return; }
       if (!msg || typeof msg !== 'object' || typeof msg.type !== 'string') return;
+      conn.lastActive = Date.now();
+      if (msg.type === 'active') return; // a tap that changes nothing in the room
       if (msg.type === 'create') {
         const room = makeRoom();
         const { seat } = room.addHuman(cleanName(msg.name));
@@ -127,15 +135,18 @@ export function startServer({ port = 5173, host, timerScale = 1, log = console.l
       }
       if (msg.type === 'join' || msg.type === 'resume') {
         const room = rooms.get(String(msg.code || '').toUpperCase().trim());
-        if (!room) { reply({ type: 'error', message: 'No room with that code.', fatal: msg.type === 'resume' }); return; }
+        if (!room) { reply({ type: 'error', message: msg.type === 'resume' ? 'That room has closed.' : 'No room with that code.', fatal: msg.type === 'resume' }); return; }
         if (msg.type === 'resume') {
           const seat = room.seatByToken(msg.token);
           if (!seat) { reply({ type: 'error', message: 'Your seat in that room is gone.', fatal: true }); return; }
+          // Hosts may cut long connections, and the game reconnects by itself. That must not look like a tap.
+          if (msg.idleMs > 0) conn.lastActive -= Math.min(Number(msg.idleMs), 3600000);
           join(room, seat);
           return;
         }
         const { seat, error } = room.addHuman(cleanName(msg.name));
         if (error) { reply({ type: 'error', message: error }); return; }
+        for (const s of room.seats) if (s.conn) s.conn.lastActive = Date.now(); // a friend arrived: worth staying for
         join(room, seat);
         return;
       }
@@ -161,7 +172,7 @@ export function startServer({ port = 5173, host, timerScale = 1, log = console.l
     }, 15000);
 
     conn.on('close', () => {
-      clearInterval(refill);
+      clearInterval(everySecond);
       clearInterval(beat);
       if (conn.room) conn.room.detach(conn.seat, conn);
     });

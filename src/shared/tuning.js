@@ -35,6 +35,11 @@ export const TIMERS = {
   BOT_TAKEOVER: 30000,  // a disconnected player's seat is played by a bot after this
   LOBBY_SEAT: 60000,    // a dropped connection in the lobby keeps its seat this long
   EMPTY_ROOM: 600000,   // a room with nobody connected is closed after this
+  // Hosts charge for every open connection, so the server hangs up on players who do nothing for this long.
+  // During a game the timers above already keep things moving.
+  IDLE_LOBBY: 300000,
+  IDLE_DONE: 120000,    // the results page after the final
+  IDLE_NO_ROOM: 60000,  // connected, but not in a room (a mistyped code)
 };
 
 export const RARITY_RANK = { common: 0, rare: 1, epic: 2, legendary: 3 };
