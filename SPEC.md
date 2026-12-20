@@ -458,6 +458,9 @@ The tables above are the **starting design**. After the M2 balance pass, the liv
 - **Open:** lineups containing a magic card win about 56%, against melee about 48% and ranged about 55%. The attack-type metric replaces the old "share of winning lineups" target.
 
 ## Appendix: M3 implementation notes (online play)
+- **Switched off for now** (`ONLINE_PLAY = false` in `src/shared/tuning.js`), because the host cut every connection after 5 minutes and the room was lost. Everything below still works when it's on.
+  - The main menu shows only Practice, without the name box. A room link opens "Rooms are closed", with a button to practice.
+  - The server answers every WebSocket with a fatal error and closes it, so copies of the game opened earlier stop trying.
 - **Server**: `npm start` runs `server/index.js`. It serves the client and runs rooms over WebSocket at `/ws`.
   - The WebSocket layer (`server/ws.js`) is a small implementation on Node built-ins instead of the `ws` package, so the project keeps zero dependencies.
   - Only `index.html` and `src/` are served over HTTP. Server code, tools and docs are not.

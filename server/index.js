@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { networkInterfaces } from 'node:os';
 import { acceptUpgrade } from './ws.js';
 import { Room } from './room.js';
-import { TIMERS } from '../src/shared/tuning.js';
+import { ONLINE_PLAY, TIMERS } from '../src/shared/tuning.js';
 
 // Private IPv4 addresses of this computer (home Wi-Fi first), for "scan to join" on the same network.
 export function lanAddresses() {
@@ -39,7 +39,7 @@ export function cleanName(name) {
   return s || 'Tamer';
 }
 
-export function startServer({ port = 5173, host, timerScale = 1, log = console.log } = {}) {
+export function startServer({ port = 5173, host, timerScale = 1, online = ONLINE_PLAY, log = console.log } = {}) {
   const rooms = new Map();
 
   function newCode() {
@@ -101,6 +101,11 @@ export function startServer({ port = 5173, host, timerScale = 1, log = console.l
     if (new URL(req.url, 'http://x').pathname !== '/ws') { socket.destroy(); return; }
     const conn = acceptUpgrade(req, socket);
     if (!conn) return;
+    if (!online) { // "fatal" also stops copies of the game that were opened earlier from trying again
+      send(conn, { type: 'error', message: 'Playing with friends is closed for now. Try practice!', fatal: true });
+      conn.close();
+      return;
+    }
     conn.room = null;
     conn.seat = null;
     conn.lastActive = Date.now(); // when the player last did something; a browser answers pings by itself

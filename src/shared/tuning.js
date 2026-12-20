@@ -23,6 +23,11 @@ export const TUNING = {
   HARD_ROUND_LIMIT: 100,
 };
 
+// Playing with friends. While this is false the main menu offers only practice, room links lead to practice, and
+// the server turns connections away. To bring it back: true here, and take out the "switched off" notes in
+// about.html and README.md.
+export const ONLINE_PLAY = false;
+
 // Online play timers (milliseconds). The server can scale them (TIMER_SCALE) for tests.
 export const TIMERS = {
   TAMER: 20000,

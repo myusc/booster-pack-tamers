@@ -2,7 +2,7 @@
 
 A cute 4-player booster-draft auto-battler for the browser. Rip packs, draft chibi monsters, set Trap Spells, and battle your friends for the Sparkle Cup.
 
-- **Play with friends**: one person creates a room and shares the 5-letter code. Empty seats are filled by bots.
+- **Play with friends**: one person creates a room and shares the 5-letter code. Empty seats are filled by bots. **Switched off for now:** set `ONLINE_PLAY` to `true` in `src/shared/tuning.js` to bring it back.
 - **Practice**: play against 3 bots, entirely in your browser.
 - **Share by QR code**: *📱 Share the game* on the main menu, and a *Scan to join* code in every room. When you run it at home, the code points phones to your computer's Wi-Fi address.
 - **How to play**: `howto.html` explains the rules and lists every Tamer, beast card, Trap Spell, Battlefield and ability.

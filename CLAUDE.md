@@ -71,6 +71,8 @@ These were chosen on purpose by the game's owner. Don't undo them without asking
 - One speed button (½×, 1×, 2×) beside the mana. The whole attack order runs along the bottom.
 
 **Rules and content**
+- Playing with friends is switched off for now, with `ONLINE_PLAY` in `src/shared/tuning.js`. Keep the online code and its
+  tests working: it comes back once the game has a host with one always-on server.
 - The same ability never stacks. Tamers use the same abilities and stats as beasts.
 - The 4 Tamers in a game are always different.
 - Lineups start empty; the player chooses, and Suggest is there to help.

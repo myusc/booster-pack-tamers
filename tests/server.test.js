@@ -290,7 +290,7 @@ test('idle: only the lobby and the results page have a limit, and a new phase st
 
 test('idle over WebSocket: the server hangs up, taps keep you in, and reconnecting by itself is no tap', async () => {
   const scale = 0.01;                                    // lobby limit 3s, no room 0.6s; checked every second
-  const srv = await startServer({ port: 0, timerScale: scale, log: () => {} });
+  const srv = await startServer({ port: 0, online: true, timerScale: scale, log: () => {} });
   const open = (first) => new Promise((resolve) => {
     const ws = new WebSocket(`ws://localhost:${srv.port}/ws`);
     const c = { ws, msgs: [], t: Date.now() };
@@ -319,8 +319,26 @@ test('idle over WebSocket: the server hangs up, taps keep you in, and reconnecti
   } finally { await srv.close(); }
 });
 
+test('with online play off, the server turns players away at once and still serves the game', async () => {
+  const srv = await startServer({ port: 0, online: false, log: () => {} });
+  try {
+    const msgs = [];
+    await new Promise((resolve) => {
+      const ws = new WebSocket(`ws://localhost:${srv.port}/ws`);
+      ws.onopen = () => ws.send(JSON.stringify({ type: 'create', name: 'Ann' }));
+      ws.onmessage = (e) => msgs.push(JSON.parse(e.data));
+      ws.onclose = resolve;
+    });
+    assert.equal(msgs.length, 1);
+    assert.equal(msgs[0].type, 'error');
+    assert.equal(msgs[0].fatal, true);
+    assert.equal(srv.rooms.size, 0);
+    assert.equal((await fetch(`http://localhost:${srv.port}/`)).status, 200);
+  } finally { await srv.close(); }
+});
+
 test('over WebSocket: a reloaded tab resumes its lobby seat, Leave gives it up', async () => {
-  const srv = await startServer({ port: 0, log: () => {} });
+  const srv = await startServer({ port: 0, online: true, log: () => {} });
   // Opens a connection, sends one message, and waits for the first reply of one of these types.
   const ask = (msg, types) => new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://localhost:${srv.port}/ws`);
@@ -347,7 +365,7 @@ test('over WebSocket: a reloaded tab resumes its lobby seat, Leave gives it up',
 });
 
 test('end to end over WebSocket: create, join, start, and timers finish the game', async () => {
-  const srv = await startServer({ port: 0, timerScale: 0.002, log: () => {} });
+  const srv = await startServer({ port: 0, online: true, timerScale: 0.002, log: () => {} });
   const url = `ws://localhost:${srv.port}/ws`;
   const client = () => new Promise((resolve) => {
     const ws = new WebSocket(url);

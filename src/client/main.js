@@ -6,7 +6,7 @@ import { ABILITIES } from '../shared/data/abilities.js';
 import { BATTLEFIELDS_BY_ID, SET_BONUSES, SPELLS_BY_ID, allowedSpells, setBonusElement } from '../shared/data/rules.js';
 import { effectiveMana, validateLineup, cardAllowedOn } from '../shared/engine.js';
 import { cardOf, sortByRarity, nextPackFor, tinkerNow, pickpocketNow, darkPactNow } from '../shared/draft.js';
-import { TUNING, RARITY_RANK } from '../shared/tuning.js';
+import { ONLINE_PLAY, TUNING, RARITY_RANK } from '../shared/tuning.js';
 import {
   createGame, teamOf, botsPickTamers, startDraft, draftRound, poolOf, poolCards, playMatch, rivalOf, rollConditions,
   botLineupFor, lineupOptions, afterDraftPerk, botsAfterDraft, affinityOf, spoilsOffer, takeSpoils,
@@ -106,23 +106,23 @@ function renderTitle() {
       <span class="cup-frame">${spriteImg(portrait(t.id), 'px-cup')}</span><span class="menu-name">${esc(t.name)}</span></button>`).join('')}</div>`;
   const hello = won.size === MENU_CAST.length ? `You won the Sparkle Cup with all ${won.size} Tamers! You’re amazing~! ✨ Tap one to say hi!`
     : `Welcome to the Sparkle Cup~! ✨ Win it with a Tamer to bring back their colors! <b>${won.size}&nbsp;of&nbsp;${MENU_CAST.length}</b> so far. Tap one to meet them!`;
-  app.innerHTML = `<div class="panel poster center menu${menuShown ? '' : ' reveal'}">
+  app.innerHTML = `<div class="panel poster center menu${menuShown ? '' : ' reveal'}${ONLINE_PLAY ? '' : ' solo'}">
     ${posterCorners}
     <div class="menu-head"><button class="secret${freshBoss ? ' fresh' : ''}" data-action="boss" aria-label="${bossBeaten() ? 'Pako with the trophy' : 'Trophy'}">${bossBeaten() ? spriteImg('pako-cup', 'px-trophy prize') : spriteImg('cup', 'px-trophy')}</button><h1 class="cup-title"><small>Booster Pack</small>Tamers</h1></div>
     ${cast(MENU_CAST.slice(0, half), 'left')}
     ${cast(MENU_CAST.slice(half), 'right')}
     <div class="home">
       ${pako(`<span class="hello">${hello}</span>${won.size ? ' <b class="dare">Tap me to challenge me!</b>' : ''}`, 'boss')}
-      <label>Your name <input id="name" maxlength="16" value="${esc(name)}" placeholder="Tamer"></label>
+      ${ONLINE_PLAY ? `<label>Your name <input id="name" maxlength="16" value="${esc(name)}" placeholder="Tamer"></label>` : ''}
       <div class="home-row">
-        <div class="home-box"><h3>Play with friends</h3>
+        ${ONLINE_PLAY ? `<div class="home-box"><h3>Play with friends</h3>
           <button data-action="create">Create a room</button>
           <div class="join"><input id="code" maxlength="5" value="${esc(code)}" placeholder="CODE" aria-label="Room code"><button class="ghost" data-action="join">Join</button></div>
           <p class="small">Up to 4 players. Bots fill empty seats.</p>
-        </div>
+        </div>` : ''}
         <div class="home-box"><h3>Practice</h3>
           <button data-action="new-game">Play vs 3 bots</button>
-          <p class="small">Runs in this browser only.</p>
+          <p class="small">${ONLINE_PLAY ? 'Runs in this browser only.' : 'Playing with friends is closed for now.'}</p>
         </div>
       </div>
       <div class="home-links">
@@ -900,6 +900,7 @@ function playFinalBots() {
 
 const actions = {
   'new-game'() {
+    closeOverlay();
     stopPlayback();
     leaveOnline();
     ME = 0;
@@ -1182,6 +1183,15 @@ Object.assign(actions, {
   'share-game'() { shareGame(); },
 });
 
+// Opened a friend's room link while playing with friends is off: offer practice instead.
+function roomsClosed() {
+  history.replaceState(null, '', location.pathname);
+  openOverlay(`<h2 class="cup-title center">Rooms are closed</h2>
+    ${pako('Playing with friends is closed for now. Come practice with my bots instead~!')}
+    <div class="actions"><button data-action="new-game">Play vs 3 bots</button></div>`);
+  document.querySelector('#overlay [data-action="new-game"]').focus({ preventScroll: true });
+}
+
 function goOnline(firstMessage) {
   if (net.conn) { net.session = null; net.conn.send(firstMessage); return; }
   lastActive = Date.now();
@@ -1455,7 +1465,8 @@ document.addEventListener('click', (ev) => {
 
 // Back after a reload or a dropped connection? Resume the seat.
 const saved = sessionStorage.getItem('tamers.session');
-if (saved) {
+if (!ONLINE_PLAY) sessionStorage.removeItem('tamers.session');
+else if (saved) {
   try { net.session = JSON.parse(saved); goOnline(null); } catch { sessionStorage.removeItem('tamers.session'); }
 }
 installPixelStyles();
@@ -1465,6 +1476,7 @@ resolveShareBase();
 document.getElementById('fanfare')?.addEventListener('click', (ev) => { ev.currentTarget.hidden = true; });
 if (new URLSearchParams(location.search).has('sheet')) renderSheet();
 else render();
+if (!ONLINE_PLAY && new URLSearchParams(location.search).has('room')) roomsClosed();
 
 // Sprite sheet for art review: index.html?sheet
 function renderSheet() {
